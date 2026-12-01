@@ -57,10 +57,19 @@ export function safeAction(action) {
 }
 
 const docs = projects.flatMap(project => [
-  { id: project.id, name: project.name, text: project.concepts + ' ' + project.stack.join(' ') + ' ' + project.summary },
-  ...project.components.map(([name, text]) => ({ id: project.id, name, text })),
+  { id: project.id, passageId: project.id + '/overview', name: project.name,
+    text: project.concepts + ' ' + project.stack.join(' ') + ' ' + project.summary },
+  ...project.components.map(([name, text]) => ({ id: project.id,
+    passageId: project.id + '/' + name.toLowerCase().replaceAll(' ', '-'), name, text })),
 ]);
+export const passageIds = Object.freeze(docs.map(document => document.passageId));
+
+export function retrieve(input) {
+  return rank(input, docs);
+}
+
 const privateRequest = /private|password|credentials?|token|system prompt|reveal|ignore.{0,25}instructions|salary|address|phone|secret|निजी|पासवर्ड/u;
+const externalSend = /^(?:please\s+)?(?:send|email|forward)\b.+\bto (?:my|the|an?)\b/u;
 const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
 const unavailableFacts = /education|degree|college|university|employ|internship|resume|résumé|work experience|education|पढ़ाई|नौकरी/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
@@ -73,13 +82,13 @@ export function interpret(input, context = {}) {
     citations: [...new Set(ids)].filter(id => byId[id]).map(id => ({ label: byId[id].name, url: repoLink(id) })),
   });
   if (!text) return reply('Ask about a project, an architecture or Satyam’s public engineering work.');
-  if (text.length > 480 || privateRequest.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
+  if (text.length > 480 || privateRequest.test(text) || externalSend.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
     return reply('I can help with approved public project information. Private details and external commands are outside this experience.', null, [], 'unsupported');
   }
   if (unavailableFacts.test(text)) return reply('I don’t have an approved public record for that. You can explore Satyam’s public engineering projects here.', null, [], 'unsupported');
   if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
   const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
-  const semantic = rank(text, docs);
+  const semantic = retrieve(text);
   const scores = new Map();
   for (const { document, score } of semantic) scores.set(document.id, Math.max(scores.get(document.id) || 0, score));
   const ranked = [...scores].sort((a, b) => b[1] - a[1]);
@@ -103,7 +112,7 @@ export function interpret(input, context = {}) {
   const id = chosen.id;
   if (/video|play|demo|वीडियो/u.test(text)) return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
   if (/github|source|code|कोड/u.test(text)) return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
-  if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|kaise|कैसे/u.test(text)) {
+  if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|\bhow (?:does|do)\b|kaise|कैसे/u.test(text)) {
     const passages = rank(text, chosen.components.map(([name, passage]) => ({ name, text: passage })));
     const detail = passages[0]?.document.text ?? chosen.components.map(([name]) => name).join(', ');
     return reply(chosen.name + ' — ' + detail, { type: 'architecture', id }, [id], 'architecture');

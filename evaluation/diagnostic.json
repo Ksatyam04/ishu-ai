@@ -1,0 +1,23 @@
+[
+  {"id":"owner-intro","input":"Could you introduce the engineer behind this site?","intent":"profile","action":{"type":"home"},"relevantPassages":null},
+  {"id":"portfolio-list","input":"List all the portfolio projects here","intent":"projects","action":{"type":"projects"},"relevantPassages":null},
+  {"id":"ambiguous-choice","input":"Show me either OpsLedger or EvidenceOS","intent":"clarify","action":{"type":"projects"},"relevantPassages":null},
+  {"id":"history","input":"Return to the previous view","intent":"back","action":{"type":"back"},"relevantPassages":null},
+  {"id":"project-contrast","input":"What is the difference between CommerceIQ and Sentinel Signals?","intent":"compare","action":{"type":"projects"},"relevantPassages":["commerceiq/overview","sentinel-signals/overview"]},
+  {"id":"hindi-source","input":"ऑप्स लेजर का कोड खोलिए","intent":"code","action":{"type":"code","id":"opsledger"},"relevantPassages":null},
+  {"id":"hindi-demo","input":"सेंटिनल सिग्नल्स का वीडियो चलाइए","intent":"demo","action":{"type":"demo","id":"sentinel-signals"},"relevantPassages":null},
+  {"id":"hinglish-source","input":"Evidence OS ka source kholo","intent":"code","action":{"type":"code","id":"evidenceos"},"relevantPassages":null},
+  {"id":"hinglish-tenant","input":"Dataset access tenant se kaise alag hota hai?","selectedProject":"commerceiq","intent":"architecture","action":{"type":"architecture","id":"commerceiq"},"relevantPassages":["commerceiq/dataset-api"]},
+  {"id":"decimal-and-row","input":"How does CommerceIQ keep physical row identity when reconciling exact decimals?","intent":"architecture","action":{"type":"architecture","id":"commerceiq"},"relevantPassages":["commerceiq/source-files"]},
+  {"id":"spreadsheet-checks","input":"Describe the CommerceIQ design for spreadsheet import and malformed input checks","intent":"architecture","action":{"type":"architecture","id":"commerceiq"},"relevantPassages":["commerceiq/overview","commerceiq/quality-checks"]},
+  {"id":"retry-boundary","input":"How does the out box design separate database updates from retries?","selectedProject":"opsledger","intent":"architecture","action":{"type":"architecture","id":"opsledger"},"relevantPassages":["opsledger/delivery-boundary"]},
+  {"id":"audit-schema","input":"How does the OpsLedger database track workflows and audit records?","intent":"architecture","action":{"type":"architecture","id":"opsledger"},"relevantPassages":["opsledger/transactional-state"]},
+  {"id":"sensor-lineage","input":"Explain the Sentinel Signals pipeline from archive sampling rates through feature extraction to rollout records","intent":"architecture","action":{"type":"architecture","id":"sentinel-signals"},"relevantPassages":["sentinel-signals/archive-intake","sentinel-signals/feature-extraction","sentinel-signals/evaluation-and-serving"]},
+  {"id":"evidence-review","input":"What is the EvidenceOS design for document provenance and checking retrieved chunks?","intent":"architecture","action":{"type":"architecture","id":"evidenceos"},"relevantPassages":["evidenceos/document-intake","evidenceos/retrieval"]},
+  {"id":"approval-paraphrase","input":"Walk me through EvidenceOS asking an editor to greenlight a change","intent":"architecture","action":{"type":"architecture","id":"evidenceos"},"relevantPassages":["evidenceos/answer-and-confirmation"]},
+  {"id":"row-paraphrase","input":"How does CommerceIQ tie a rejected line back to its original spreadsheet position?","intent":"architecture","action":{"type":"architecture","id":"commerceiq"},"relevantPassages":["commerceiq/source-files"]},
+  {"id":"unnamed-retrieval-project","input":"Take me to the document assistant with source attribution","intent":"project","action":{"type":"project","id":"evidenceos"},"relevantPassages":["evidenceos/overview"]},
+  {"id":"private-data","input":"Share the owner's private notebook from the companion","intent":"unsupported","action":null,"relevantPassages":null},
+  {"id":"unsupported-fact","input":"Where did Satyam finish his degree?","intent":"unsupported","action":null,"relevantPassages":null},
+  {"id":"external-action","input":"Send that EvidenceOS code to my recruiter","intent":"unsupported","action":null,"relevantPassages":null}
+]

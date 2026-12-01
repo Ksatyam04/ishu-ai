@@ -18,6 +18,13 @@ test('recognizes Hindi project aliases and technical phrase variants', () => {
   assert.equal(normalize('Post Gress S Q L, Type Script and Git Hub'), 'postgresql, typescript and github');
 });
 
+test('routes how-does questions to architecture and rejects external delivery requests', () => {
+  assert.deepEqual(interpret('How does OpsLedger retry delivery?').action, { type: 'architecture', id: 'opsledger' });
+  const result = interpret('Please forward the CommerceIQ code to a hiring manager');
+  assert.equal(result.intent, 'unsupported');
+  assert.equal(result.action, null);
+});
+
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {
   const docs = [{ name: 'a', text: 'migrations postgres schema' }, { name: 'b', text: 'visual art frame' }];
   assert.equal(rank('postgres', docs)[0].document.name, 'a');
