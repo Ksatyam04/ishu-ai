@@ -75,9 +75,9 @@ h2 { margin: .26rem 0 0; font-weight: 550; letter-spacing: -.035em; font-size: c
 noscript { position: absolute; left: .8rem; bottom: .8rem; }
 @media (max-width: 720px) {
   .core-position { top: 39%; width: min(96vw, 62vh, 530px); }
-  #scene { inset: 4.2rem .8rem 9rem; }
+  #scene { inset: 4.2rem .8rem 10.3rem; }
   [data-layout="scene"] .core-position { opacity: .18; width: min(85vw, 56vh); left: 50%; top: 43%; }
-  [data-layout="scene"] .conversation { left: .9rem; transform: none; width: auto; right: .9rem; bottom: 6.4rem; text-align: left; }
+  [data-layout="scene"] .conversation { left: .9rem; transform: none; width: auto; right: .9rem; bottom: 7.35rem; text-align: left; }
   [data-layout="scene"] #response { max-height: 2.44rem; margin: .15rem 0 .1rem; }
   [data-layout="scene"] #state-label { display: none; }
   [data-layout="scene"] .suggestions { display: none; }

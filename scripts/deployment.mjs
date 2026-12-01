@@ -5,7 +5,9 @@ const base = new URL(url);
 assert.ok(base.href === 'https://ksatyam04.github.io/ishu-ai/' ||
   (base.protocol === 'http:' && base.hostname === '127.0.0.1' && /^51\d{2}$/.test(base.port)));
 for (const [path, match] of [['', /id="workspace"/], ['app.mjs', /renderDetail/],
-  ['styles.css', /core-position/], ['knowledge/snapshot.json', /commerceiq/]]) {
+  ['styles.css', /core-position/], ['core.mjs', /createCore/],
+  ['state.mjs', /STANDBY/], ['sound.mjs', /createCues/], ['knowledge/snapshot.json', /commerceiq/],
+  ['knowledge/live-project-registry.json', /ishu-ai/]]) {
   const response = await fetch(new URL(path, base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
   assert.equal(response.status, 200, path);
   assert.match(await response.text(), match);

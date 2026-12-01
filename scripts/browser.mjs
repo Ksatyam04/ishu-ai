@@ -56,6 +56,14 @@ try {
     assert.deepEqual(critical.map(item => item.id), []);
     await ask('Open CommerceIQ');
     await ask('Show its architecture');
+    if (viewport.width <= 720) {
+      const regions = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        return { panelEnd: bounds('#scene').bottom, responseTop: bounds('#response').top,
+          responseEnd: bounds('#response').bottom, inputStart: bounds('#ask').top };
+      });
+      assert.ok(regions.panelEnd < regions.responseTop && regions.responseEnd < regions.inputStart);
+    }
     await page.screenshot({ path: resolve(assets, label + '-scene.png') });
     await ask('Return to standby');
     assert.equal(await page.locator('#scene').isVisible(), false);

@@ -1,5 +1,16 @@
 {
-  "approved": ["commerceiq", "opsledger", "sentinel-signals", "evidenceos"],
-  "excluded": ["Ksatyam04", "ishu-ai", "Globerra-testing"],
-  "earlier": []
+  "approved": [
+    "commerceiq",
+    "opsledger",
+    "sentinel-signals",
+    "evidenceos"
+  ],
+  "excluded": [
+    "Ksatyam04",
+    "ishu-ai",
+    "Globerra-testing"
+  ],
+  "earlier": [
+    "Book-wise-Book-recommender-system-"
+  ]
 }

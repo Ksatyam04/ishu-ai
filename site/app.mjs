@@ -16,8 +16,14 @@ const note = get('#voice-note');
 const response = get('#response');
 const introduction = 'Hello. I’m ISHU, Satyam Kumar’s personal intelligence assistant. I can introduce you to his work, explain his engineering projects, or help you find public evidence. What would you like to discover?';
 const views = [];
+const bookwiseId = 'Book-wise-Book-recommender-system-';
+function verifiedBookWise() {
+  const entry = registry[bookwiseId];
+  const expected = 'https://ksatyam04.github.io/' + bookwiseId + '/';
+  return entry?.url === expected && entry.status === 'verified-limited-demo' ? entry : null;
+}
 const history = [];
-const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github']);
+const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'bookwise']);
 let view = { type: 'home' };
 let selected;
 let prior;
@@ -211,11 +217,14 @@ function renderEarlier(latest) {
     const id = project.id ?? project.name;
     if (!/^[a-z0-9_.-]+$/i.test(id)) continue;
     if (latest && !project.updated) continue;
+    if (!latest && id === bookwiseId && verifiedBookWise()) continue;
     const group = node('p');
     group.append(external(project.name ?? id, 'https://github.com/' + owner + '/' + id));
     if (project.updated) group.append(' · ' + project.updated.slice(0, 10));
     content.append(group);
   }
+  const reviewed = verifiedBookWise();
+  if (reviewed && !latest) content.prepend(button('BookWise', () => navigate({ type: 'bookwise' })));
   if (!content.childElementCount) content.append(node('p', latest ?
     'No approved publication dates are available in the current snapshot.' :
     'No earlier projects are currently approved for this collection.'));
@@ -239,6 +248,16 @@ function render(action) {
       }
       break;
     case 'earlier': renderEarlier(false); break;
+    case 'bookwise': {
+      heading('Earlier engineering project', 'BookWise');
+      const demo = verifiedBookWise();
+      content.append(node('p', 'Explore item-to-item recommendations using a fictional library and synthetic reader ratings.'));
+      if (demo) content.append(external('Open BookWise static demo', demo.url));
+      else content.append(node('p', 'A verified public demo is pending.'));
+      content.append(node('p', 'The Flask source and the static demo use the same sample ranking calculation.', 'technical'));
+      content.append(external('BookWise GitHub repository', 'https://github.com/' + owner + '/' + bookwiseId));
+      break;
+    }
     case 'release': renderEarlier(true); break;
     case 'github':
       heading('Public source', 'GitHub');
@@ -250,6 +269,8 @@ function render(action) {
           registry['ishu-ai'].url === 'https://ksatyam04.github.io/ishu-ai/') {
         content.append(external('ISHU', registry['ishu-ai'].url));
       }
+      const demo = verifiedBookWise();
+      if (demo) content.append(external('BookWise static demo', demo.url));
       content.append(node('p', 'Flagship project deployment evidence is pending.'));
       break;
     default: {
@@ -304,6 +325,8 @@ function navigate(request, push = true) {
 }
 
 const special = [
+  [/^(?:(?:open|show)(?: me)? )?(?:book ?wise|the book recommender)[?!.]*$/u,
+    'Here is BookWise and its reviewed demonstration.', { type: 'bookwise' }],
   [/^(?:hi|hey|hello)[ !,.]*(?:ishu)?[!.]*$/u, 'Hello. How can I help you explore Satyam’s work?'],
   [/^(?:(?:return|go|back) to )?(?:standby|home)[!.]*$/u, 'Standing by.', { type: 'home' }],
   [/^(?:show(?: me)? |list )?(?:his |the )?(?:earlier|previous|older) (?:work|projects)[?!.]*$/u, 'Here is the earlier-work collection.', { type: 'earlier' }],

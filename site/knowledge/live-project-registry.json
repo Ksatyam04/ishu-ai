@@ -8,12 +8,59 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/ishu-ai/",
       "source": "https://github.com/Ksatyam04/ishu-ai",
-      "verified": ["Public HTML and project knowledge", "Static deployment"],
-      "limits": ["Speech compatibility varies by browser and installed voices"]
+      "verified": [
+        "Public HTML and project knowledge",
+        "Static deployment"
+      ],
+      "limits": [
+        "Speech compatibility varies by browser and installed voices"
+      ]
     },
-    "commerceiq": { "name": "CommerceIQ", "category": "Data engineering", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/commerceiq" },
-    "opsledger": { "name": "OpsLedger", "category": "Backend engineering", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/opsledger" },
-    "sentinel-signals": { "name": "Sentinel Signals", "category": "Industrial machine learning", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/sentinel-signals" },
-    "evidenceos": { "name": "EvidenceOS", "category": "Document intelligence", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/evidenceos" }
+    "commerceiq": {
+      "name": "CommerceIQ",
+      "category": "Data engineering",
+      "status": "in-development",
+      "url": null,
+      "source": "https://github.com/Ksatyam04/commerceiq"
+    },
+    "opsledger": {
+      "name": "OpsLedger",
+      "category": "Backend engineering",
+      "status": "in-development",
+      "url": null,
+      "source": "https://github.com/Ksatyam04/opsledger"
+    },
+    "sentinel-signals": {
+      "name": "Sentinel Signals",
+      "category": "Industrial machine learning",
+      "status": "in-development",
+      "url": null,
+      "source": "https://github.com/Ksatyam04/sentinel-signals"
+    },
+    "evidenceos": {
+      "name": "EvidenceOS",
+      "category": "Document intelligence",
+      "status": "in-development",
+      "url": null,
+      "source": "https://github.com/Ksatyam04/evidenceos"
+    },
+    "Book-wise-Book-recommender-system-": {
+      "name": "BookWise",
+      "category": "Recommender systems",
+      "status": "verified-limited-demo",
+      "provider": "GitHub Pages",
+      "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
+      "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/modernize/synthetic-library",
+      "version": "41c2e1b426652718d14ac5708a0b947acc264a46",
+      "verifiedAt": "2026-12-01T14:26:54.854734+00:00",
+      "verified": [
+        "Synthetic catalog",
+        "Item-to-item ranking",
+        "Desktop and mobile browser smoke"
+      ],
+      "limits": [
+        "Static demo uses a fixed synthetic library and reader profiles."
+      ]
+    }
   }
 }
