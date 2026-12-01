@@ -1,12 +1,12 @@
 export const states = Object.freeze({
-  BOOTING: ['Starting', 174, .35], STANDBY: ['Standing by', 180, .55],
-  AWAITING_INPUT: ['Ready for input', 186, .54], LISTENING: ['Listening', 163, .8],
-  VOICE_DETECTED: ['Voice detected', 143, .91], TRANSCRIBING: ['Transcribing', 158, .83],
-  UNDERSTANDING: ['Interpreting request', 202, .72], RETRIEVING: ['Retrieving evidence', 215, .85],
-  GENERATING: ['Assembling response', 191, .77], SPEAKING: ['Speaking', 173, 1],
-  PRESENTING: ['Presenting', 192, .62], NAVIGATING: ['Opening workspace', 199, .73],
-  PLAYING_MEDIA: ['Playing media', 208, .67], INTERRUPTED: ['Interrupted', 36, .53],
-  ERROR_RECOVERY: ['Text input available', 27, .62], OFFLINE: ['Offline / saved knowledge', 216, .42],
+  BOOTING: ['Starting', .35], STANDBY: ['Standing by', .55],
+  AWAITING_INPUT: ['Ready for input', .54], LISTENING: ['Listening', .8],
+  VOICE_DETECTED: ['Voice detected', .91], TRANSCRIBING: ['Transcribing', .83],
+  UNDERSTANDING: ['Interpreting request', .72], RETRIEVING: ['Retrieving evidence', .85],
+  GENERATING: ['Assembling response', .77], SPEAKING: ['Speaking', 1],
+  PRESENTING: ['Presenting', .62], NAVIGATING: ['Opening workspace', .73],
+  PLAYING_MEDIA: ['Playing media', .67], INTERRUPTED: ['Interrupted', .53],
+  ERROR_RECOVERY: ['Text input available', .62], OFFLINE: ['Offline / saved knowledge', .42],
 });
 
 /** @typedef {keyof typeof states} State */

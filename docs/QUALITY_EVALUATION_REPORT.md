@@ -8,17 +8,19 @@ The original regression set matched all 36 intent labels and all 14 expected des
 | --- | ---: | ---: | --- |
 | Intent accuracy | 19/21 (90.48%) | 90% | Met |
 | Exact navigation accuracy | 16/18 (88.89%) | 95% | Missed |
-| Mean passage recall@5 | 90.91% across 11 queries | 90% | Met |
+| Mean passage recall@5 | 90.91% across 11 queries (10 full hits, 1 miss) | 90% | Met |
 
 | Diagnostic case | Observed error |
 | --- | --- |
 | `approval-paraphrase` | The interpreter returned the EvidenceOS project overview action. The expected intent and action both called for architecture. |
-| `row-paraphrase` | Retrieval returned two passages and missed the labeled `commerceiq/source-files` passage. |
+| `row-paraphrase` | Retrieval returned `commerceiq/overview` and `sentinel-signals/feature-extraction` and missed the labeled `commerceiq/source-files` passage. |
 | `unnamed-retrieval-project` | The interpreter returned unsupported with no action. The label expected the EvidenceOS project. |
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent, the missing-review check returned `Independent human holdout review is missing.` and exited 1 before scoring. Held-out intent, navigation, recall@5 and case errors remain unmeasured. The scorer's synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, and a single reservation under concurrent attempts. [Evaluation protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before scoring. Held-out intent, navigation, recall@5 and case errors remain unmeasured.
+
+`py -3.12 scripts/project.py test` passed all 14 tests. The synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, a single reservation under concurrent attempts, and retry rejection when a recorded attempt or report exists and the review and cases are absent. `py -3.12 scripts/project.py verify` reproduced the development scores and validated the static artifact. [Evaluation protocol](../evaluation/README.md)
 
 ## Workstation verification
 

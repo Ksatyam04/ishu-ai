@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Satyam Kumar’s engineering work through ISHU, a voice-enabled intelligence workspace.">
-  <meta name="theme-color" content="#060c13">
+  <meta name="theme-color" content="#141312">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>ISHU · Satyam Kumar</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
@@ -21,14 +21,14 @@
     <div class="core-position" aria-hidden="true"><canvas id="core"></canvas></div>
     <section class="conversation" aria-label="ISHU intelligence core">
       <p id="state-label" role="status">Starting</p>
-      <h1>Intelligent System for<br>Human Understanding</h1>
-      <p id="response" aria-live="polite" tabindex="0">I’m ISHU, Satyam Kumar’s personal intelligence assistant. Ask about his work or explore an engineering project.</p>
-      <button type="button" id="initialize">Initialize voice <span aria-hidden="true">↗</span></button>
+      <h1>ISHU</h1>
+      <p id="response" aria-live="polite" tabindex="0">Explore Satyam Kumar’s engineering projects. Ask how something works, or follow an idea into the code.</p>
+      <button type="button" id="initialize" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h2m3-4v8m3-11v14m3-10v6m3-3h2"/></svg><span>Enable voice</span></button>
     </section>
     <section id="scene" aria-labelledby="scene-title" hidden>
       <header class="scene-header">
         <div><p id="scene-type"></p><h2 id="scene-title" tabindex="-1"></h2></div>
-        <button type="button" id="return">← Back</button>
+        <button type="button" id="return">Back</button>
       </header>
       <div id="scene-content" class="scene-content" tabindex="0" role="region" aria-label="Scene details"></div>
     </section>
@@ -40,7 +40,8 @@
     <section class="drawer" id="settings" aria-labelledby="settings-heading" hidden>
       <div class="drawer-header"><h2 id="settings-heading">Settings</h2><button type="button" id="close-settings">Close</button></div>
       <label>Recognition language<select id="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी</option></select></label>
-      <label>Speech voice<select id="voice-choice"><option value="">Browser default</option></select></label>
+      <label>Response voice<select id="voice-choice"><option value="">Recommended voice</option></select></label>
+      <div class="voice-preview"><button type="button" id="voice-sample">Preview voice</button><p id="voice-detail" role="status"></p></div>
       <label>Speech rate<input type="range" id="rate" min=".65" max="1.4" value=".95" step=".05"></label>
       <label>Speech volume<input type="range" id="volume" min="0" max="1" value=".8" step=".05"></label>
       <label class="toggle"><input type="checkbox" id="spoken">Spoken responses</label><label class="toggle"><input type="checkbox" id="sound">Interface sounds</label>
@@ -55,12 +56,12 @@
       </div>
       <form id="ask" autocomplete="off">
         <label class="sr-only" for="query">Ask ISHU a question</label>
-        <input id="query" type="text" maxlength="480" required placeholder="Ask ISHU anything about this portfolio…">
+        <input id="query" type="text" maxlength="480" required placeholder="Ask about a project…">
         <button type="button" id="stop" hidden>Stop</button>
         <button type="button" id="microphone" aria-label="Start voice input" aria-pressed="false" aria-describedby="voice-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg></button>
-        <button type="submit" class="send">Send <span aria-hidden="true">↗</span></button>
+        <button type="submit" class="send">Send</button>
       </form>
-      <p id="voice-note" aria-live="polite">Optional mic input may use your browser’s speech service. ISHU saves no recordings.</p>
+      <p id="voice-note" aria-live="polite">Voice uses your browser’s speech service. ISHU saves no recordings.</p>
     </div>
     <noscript><p>Enable JavaScript to use ISHU. <a href="https://github.com/Ksatyam04">Browse the public GitHub profile</a>.</p></noscript>
   </main>

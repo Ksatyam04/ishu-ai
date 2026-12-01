@@ -31,6 +31,11 @@ try {
     const drawn = await page.locator('#core').evaluate(canvas =>
       canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0);
     assert.equal(drawn, true);
+    if (viewport.width <= 720) {
+      const gap = await page.evaluate(() => document.querySelector('.suggestions').getBoundingClientRect().top -
+        document.querySelector('#initialize').getBoundingClientRect().bottom);
+      assert.ok(gap > 4, 'initial voice control must clear the mobile command strip');
+    }
     await page.screenshot({ path: resolve(assets, label + '-standby.png') });
 
     const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
@@ -94,9 +99,15 @@ try {
   });
   await page.goto(base, { waitUntil: 'load' });
   assert.deepEqual(await page.evaluate(() => voiceEvents), []);
-  await page.getByRole('button', { name: /Initialize voice/ }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Preview voice' }).click();
   await page.locator('#workspace[data-state="SPEAKING"]').waitFor();
-  assert.ok((await page.evaluate(() => voiceEvents)).some(item => item.includes('Hello. I’m ISHU')));
+  assert.equal(await page.getByLabel('Spoken responses').isChecked(), false);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.getByRole('button', { name: /Enable voice/ }).click();
+  await page.locator('#workspace[data-state="SPEAKING"]').waitFor();
+  assert.ok((await page.evaluate(() => voiceEvents)).some(item => item.includes('Hi, I’m Ishu')));
   await page.getByRole('button', { name: 'Start voice input' }).click();
   await page.locator('#workspace[data-state="LISTENING"]').waitFor();
   assert.deepEqual((await page.evaluate(() => voiceEvents)).slice(-2), ['cancel', 'listen']);
@@ -104,6 +115,42 @@ try {
   assert.equal(await page.locator('#workspace').getAttribute('data-state'), 'INTERRUPTED');
   await page.close();
   console.log('Voice adapter browser event simulation passed.');
+
+  const studio = await browser.newPage();
+  const audioRequests = [];
+  studio.on('request', request => {
+    if (request.url().endsWith('media/ishu-welcome.ogg')) audioRequests.push(request.url());
+  });
+  await studio.addInitScript(() => {
+    const NativeAudio = window.Audio;
+    window.Audio = function (url) {
+      const player = new NativeAudio(url);
+      window.studioAudio = player;
+      return player;
+    };
+  });
+  await studio.goto(base, { waitUntil: 'load' });
+  assert.deepEqual(audioRequests, []);
+  await studio.getByRole('button', { name: 'Enable voice' }).click();
+  await studio.waitForFunction(() => window.studioAudio?.currentTime > .35);
+  const info = await studio.evaluate(async () => {
+    const liveState = document.querySelector('#workspace').dataset.state;
+    const response = await fetch(window.studioAudio.src);
+    const context = new AudioContext();
+    try {
+      const decoded = await context.decodeAudioData(await response.arrayBuffer());
+      return { duration: decoded.duration, liveState };
+    } finally {
+      await context.close();
+    }
+  });
+  assert.ok(info.duration > 4 && info.duration < 6);
+  assert.equal(info.liveState, 'SPEAKING');
+  assert.ok(audioRequests.every(url => new URL(url).origin === new URL(base).origin));
+  await studio.getByRole('button', { name: 'Stop', exact: true }).click();
+  assert.equal(await studio.evaluate(() => window.studioAudio.paused), true);
+  console.log('Actual studio audio decoded, played and stopped:', info.duration.toFixed(2), 'seconds.');
+  await studio.close();
 } finally {
   await browser.close();
 }

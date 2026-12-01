@@ -35,6 +35,16 @@ function parseInput(data, label) {
   }
 }
 
+async function requireUnused(path, artifact) {
+  try {
+    await lstat(path);
+  } catch (error) {
+    if (error.code === 'ENOENT') return;
+    throw error;
+  }
+  throw new HoldoutError(`This holdout already has a recorded ${artifact}.`);
+}
+
 export async function runHoldout(privateRoot, datasetId, developmentInputs) {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(datasetId)) throw new HoldoutError('Invalid holdout dataset ID.');
   const directory = join(privateRoot, datasetId);
@@ -44,6 +54,11 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
     if (error.code === 'ENOENT') throw new HoldoutError('Independent human holdout review is missing.');
     throw error;
   }
+  const attemptPath = join(directory, 'attempt.json');
+  const reportPath = join(directory, 'report.json');
+  await requireUnused(reportPath, 'report');
+  await requireUnused(attemptPath, 'attempt');
+
   const review = parseInput(await readInput(directory, 'review.json', 'Independent human holdout review is missing.'),
     'the holdout review');
   if (review?.schemaVersion !== 1 || review.datasetId !== datasetId || review.approved !== true ||
@@ -67,18 +82,10 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
     throw new HoldoutError(error.message);
   }
 
-  const reportPath = join(directory, 'report.json');
-  try {
-    await lstat(reportPath);
-    throw new HoldoutError('This holdout already has a recorded report.');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-
   // Reserve before predictions. A failed scoring run still consumes this dataset.
   const report = { dataset: 'held-out', datasetId, datasetSha256, systemSha256, startedAt: new Date().toISOString() };
   try {
-    await writeFile(join(directory, 'attempt.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
+    await writeFile(attemptPath, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
   } catch (error) {
     if (error.code === 'EEXIST') throw new HoldoutError('This holdout already has a recorded attempt.');
     throw error;

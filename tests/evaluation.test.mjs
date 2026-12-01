@@ -77,6 +77,14 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
     independentlyLabeled: true, datasetSha256: digest(cases), systemSha256: await systemFingerprint() };
   const writeReview = (fields = {}) => writeFile(reviewPath, '\uFEFF' + JSON.stringify({ ...review, ...fields }));
   await assert.rejects(run, /human holdout review is missing/);
+
+  const existingReport = JSON.stringify({ datasetId, errorCases: 3 });
+  await writeFile(reportPath, existingReport);
+  await assert.rejects(run, /already has a recorded report/);
+  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  assert.equal(await readFile(reportPath, 'utf8'), existingReport);
+  await rm(reportPath);
+
   await writeReview({ independentlyLabeled: false });
   await assert.rejects(run, /complete independent human review/);
   await writeReview({ systemSha256: '0'.repeat(64) });
@@ -95,13 +103,6 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   await writeReview();
   await writeFile(casesPath, cases);
 
-  const existingReport = JSON.stringify({ datasetId, errorCases: 3 });
-  await writeFile(reportPath, existingReport);
-  await assert.rejects(run, /already has a recorded report/);
-  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
-  assert.equal(await readFile(reportPath, 'utf8'), existingReport);
-  await rm(reportPath);
-
   const runs = await Promise.allSettled([run(), run()]);
   assert.equal(runs.filter(result => result.status === 'fulfilled').length, 1);
   assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded (attempt|report)/);
@@ -111,6 +112,9 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   const saved = await readFile(reportPath, 'utf8');
   assert.equal(JSON.parse(saved).errors.length, summary.errorCases);
   assert.equal(fixtures.some(row => saved.includes(row.input)), false);
-  await rm(reportPath);
+  const attempt = await readFile(attemptPath, 'utf8');
+  await Promise.all([casesPath, reviewPath, reportPath].map(file => rm(file)));
   await assert.rejects(run, /recorded attempt/);
+  assert.equal(await readFile(attemptPath, 'utf8'), attempt);
+  await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
 });

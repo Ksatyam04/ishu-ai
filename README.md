@@ -25,6 +25,6 @@ Open the local URL printed by the preview server. The public renderer does not n
 
 Knowledge discovery is review-based. Run `npm run sync` to refresh approved public information and generate a local discovery queue.
 
-`npm run evaluate` runs the development regressions and scores intent accuracy, exact interpreter actions and passage recall@5 on a synthetic development diagnostic. The diagnostic met the intent and recall targets and missed the navigation target. [Scores and observed errors](docs/QUALITY_EVALUATION_REPORT.md)
+`npm run evaluate` runs the development regressions and scores intent accuracy, exact interpreter actions and passage recall@5 on a synthetic development diagnostic. The diagnostic scored 90.48% intent, 88.89% navigation and 90.91% recall@5. Navigation missed its 95% target. [Scores and observed errors](docs/QUALITY_EVALUATION_REPORT.md)
 
-The independent holdout is pending a human-authored dataset and review in private storage. `npm run evaluate -- --fingerprint` identifies the checkout to approve, and `npm run evaluate -- --holdout <dataset-id>` runs the approved dataset once. [Holdout protocol](evaluation/README.md)
+Held-out metrics are pending an independently human-labeled dataset and approval in private storage. `npm run evaluate -- --fingerprint` identifies the checkout to approve. `npm run evaluate -- --holdout <dataset-id>` reserves one scoring attempt, saves the detailed report locally and prints aggregate results. [Holdout protocol](evaluation/README.md)

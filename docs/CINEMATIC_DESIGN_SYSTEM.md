@@ -1,7 +1,7 @@
-# ISHU workstation
+# ISHU visual direction
 
-The standby view uses a single viewport. A projected particle field and segmented precision dial define the core. A lighting change and an explicit status label track recognition, retrieval, synthesis and presentation events. The core moves left for a desktop scene. At narrow widths, the scene occupies the foreground and the answer remains above the command dock.
+The single-viewport interface uses warm graphite, ivory type and a restrained copper accent. A large asymmetric ribbon defines the core. It is rendered as projected faces with depth, lighting and a restrained idle motion. Real microphone input or speech playback events control its response. The core shrinks and moves to the left when a project scene opens. On narrow displays, it sits behind the scene.
 
-The core uses Canvas 2D with projected depth. It caps rendering at 30 frames per second and device pixel ratio at 1.5 and pauses in hidden tabs. Reduced motion leaves a static core that redraws at state changes. The typography and layout use system fonts and static CSS. Scene content, transcript and settings have their own scrolling and focus controls.
+Clear text and the common voice controls come first. The command dock stays reachable by keyboard and touch. Scene content can scroll within its own region. Settings provide an audible voice preview and independent switches for speech, interface sounds and motion.
 
-The desktop and short-mobile smoke tests check the visible workspace and page bounds. The first mobile scene review found a clipped answer and missing focus for its scrolling region. The release adds answer space and keyboard focus. The primary heading remains available to assistive technology throughout.
+The browser checks cover desktop, tablet and two mobile viewports. They verify the command dock clears the voice controls and the mobile scene clears its response. Reduced-motion mode leaves a stationary ribbon and renders again when state changes. Hidden tabs pause drawing.

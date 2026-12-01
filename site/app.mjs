@@ -1,6 +1,6 @@
 import { byId, owner, profile, projects } from './catalog.mjs';
 import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
-import { speechControl } from './speech.mjs';
+import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
 import { sessionState, states } from './state.mjs';
 import { createCues } from './sound.mjs';
@@ -14,7 +14,8 @@ const query = get('#query');
 const mic = get('#microphone');
 const note = get('#voice-note');
 const response = get('#response');
-const introduction = 'Hello. I’m ISHU, Satyam Kumar’s personal intelligence assistant. I can introduce you to his work, explain his engineering projects, or help you find public evidence. What would you like to discover?';
+const introduction = 'Hi, I’m ISHU. Ask me about Satyam Kumar’s projects, or let’s look at the code.';
+const studioGreeting = new URL('./media/ishu-welcome.ogg', import.meta.url).href;
 const views = [];
 const bookwiseId = 'Book-wise-Book-recommender-system-';
 function verifiedBookWise() {
@@ -121,29 +122,55 @@ const speech = speechControl(window, {
   detect: true,
   boundary: () => core.beat(),
   notice: message => { note.textContent = message; },
+  voiceError: message => { note.textContent = message; get('#voice-detail').textContent = message; },
   transcript: message => { query.value = message; },
   submit: ask,
 });
 
-function voiceChoices() {
-  return window.speechSynthesis?.getVoices?.() ?? [];
+const voicePreference = 'ishu-response-voice';
+const voiceChoices = () => window.speechSynthesis?.getVoices?.() ?? [];
+const hasHindi = text => /\p{Script=Devanagari}/u.test(text);
+
+function savedVoice() {
+  try { return localStorage.getItem(voicePreference) ?? ''; }
+  catch { return ''; }
+}
+
+function describeVoice() {
+  const choices = voiceChoices();
+  const expected = get('#language').value;
+  const selected = choices.find(voice => voice.voiceURI === get('#voice-choice').value) ??
+    rankVoices(choices, expected)[0];
+  get('#voice-detail').textContent = selected ?
+    selected.name + (selected.localService ? ' · On this device' : ' · Online via browser') :
+    'Available voices are supplied by your browser.';
 }
 
 function refreshVoices() {
   const picker = get('#voice-choice');
-  const previous = picker.value;
-  picker.replaceChildren(new Option('Browser default', ''));
-  for (const item of voiceChoices()) picker.add(new Option(item.name + ' · ' + item.lang, item.voiceURI));
-  if ([...picker.options].some(option => option.value === previous)) picker.value = previous;
+  const previous = picker.value || savedVoice();
+  const all = voiceChoices();
+  const ranked = [...rankVoices(all, get('#language').value), ...all];
+  picker.replaceChildren(new Option('Recommended voice', ''));
+  const added = new Set();
+  for (const voice of ranked) {
+    if (added.has(voice.voiceURI)) continue;
+    added.add(voice.voiceURI);
+    picker.add(new Option(voice.name + ' · ' + voice.lang, voice.voiceURI));
+  }
+  if (added.has(previous)) picker.value = previous;
+  describeVoice();
 }
 
-function say(answer, language = get('#language').value) {
-  if (!voiceOn) return;
-  const available = voiceChoices();
-  const voice = available.find(option => option.voiceURI === get('#voice-choice').value) ??
-    available.find(option => option.localService && option.lang.toLowerCase() === language.toLowerCase()) ??
-    available.find(option => option.localService && option.lang.toLowerCase().startsWith(language.slice(0, 2)));
-  speech.speak(answer, { language, voice, rate: Number(get('#rate').value), volume: Number(get('#volume').value) });
+function say(answer, { preview = false, language = hasHindi(answer) ? 'hi-IN' : 'en-IN' } = {}) {
+  if (!voiceOn && !preview) return;
+  const all = voiceChoices();
+  const ranked = rankVoices(all, language);
+  const selected = all.find(voice => voice.voiceURI === get('#voice-choice').value);
+  const voice = preview && selected ? selected : ranked.find(option => option === selected) ?? ranked[0];
+  const fallbackVoice = rankVoices(all, voice?.lang ?? language).find(option => option !== voice && option.localService);
+  speech.speak(answer, { preview, language, voice, fallbackVoice,
+    rate: Number(get('#rate').value), volume: Number(get('#volume').value) });
 }
 
 function lists(rows) {
@@ -369,7 +396,7 @@ function ask(question) {
   showHistory();
   if (result.action) navigate(result.action);
   else settle();
-  say(result.text, result.language);
+  say(result.text);
 }
 
 function showHistory() {
@@ -393,9 +420,10 @@ function drawer(id, show) {
 
 function setVoice(enabled) {
   voiceOn = enabled;
-  get('#spoken').checked = enabled;
+  get('#spoken').checked = enabled && speech.canSpeak;
   speech.enable(enabled);
-  get('#initialize').textContent = enabled ? 'Mute voice' : 'Initialize voice ↗';
+  get('#initialize').setAttribute('aria-pressed', String(enabled));
+  get('#initialize span').textContent = enabled ? 'Mute voice' : 'Enable voice';
 }
 
 function interrupt() {
@@ -409,7 +437,10 @@ get('#initialize').addEventListener('click', () => {
   if (voiceOn) { setVoice(false); return; }
   setVoice(true);
   response.textContent = introduction;
-  say(introduction);
+  const speakGreeting = () => say(introduction);
+  if (get('#voice-choice').value || !speech.playRecording(studioGreeting, {
+    volume: Number(get('#volume').value), fallback: speakGreeting,
+  })) speakGreeting();
 });
 mic.addEventListener('click', () => {
   cues.unlock();
@@ -418,7 +449,6 @@ mic.addEventListener('click', () => {
     return;
   }
   if (machine.current === 'SPEAKING') interrupt();
-  if (speech.canSpeak) setVoice(true);
   if (speech.listen(get('#language').value)) startMeter();
 });
 get('#stop').addEventListener('click', interrupt);
@@ -453,8 +483,21 @@ document.addEventListener('keydown', event => {
 for (const name of ['online', 'offline']) window.addEventListener(name, settle);
 window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);
 refreshVoices();
-get('#initialize').disabled = !speech.canSpeak;
+get('#initialize').disabled = !speech.canSpeak && !speech.canPlayRecording;
 get('#spoken').disabled = !speech.canSpeak;
+get('#voice-sample').disabled = !speech.canSpeak;
+get('#voice-sample').addEventListener('click', () => {
+  const chosen = voiceChoices().find(voice => voice.voiceURI === get('#voice-choice').value);
+  const language = chosen?.lang ?? get('#language').value;
+  const sample = language.toLowerCase().startsWith('hi') ?
+    'नमस्ते। मैं ईशु हूँ। चलिए, एक प्रोजेक्ट देखते हैं।' : introduction;
+  say(sample, { preview: true, language });
+});
+get('#voice-choice').addEventListener('change', event => {
+  try { localStorage.setItem(voicePreference, event.target.value); } catch {}
+  describeVoice();
+});
+get('#language').addEventListener('change', refreshVoices);
 get('#spoken').addEventListener('change', event => setVoice(event.target.checked));
 mic.disabled = !speech.canListen;
 if (!speech.canListen) note.textContent = 'Voice input is unavailable in this browser. Type your question.';
