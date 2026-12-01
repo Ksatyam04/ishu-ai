@@ -2,6 +2,8 @@
 
 **Intelligent System for Human Understanding** is Satyam Kumar’s interactive engineering portfolio. The public app offers local grounded retrieval, context-aware project presentations, approved GitHub evidence and optional browser voice.
 
+[Open the published portfolio](https://ksatyam04.github.io/ishu-ai/)
+
 ```text
 npm ci
 npm test
@@ -18,5 +20,6 @@ Open the local URL printed by the preview server. The public renderer does not n
 - [Security and privacy](SECURITY.md)
 - [Improvement backlog](IMPROVEMENT_BACKLOG.md)
 - [Interview preparation](INTERVIEW.md)
+- [Recorded verification](docs/test-results.md)
 
 Knowledge discovery is review-based. Run `npm run sync` to refresh approved public information and generate a local discovery queue.
