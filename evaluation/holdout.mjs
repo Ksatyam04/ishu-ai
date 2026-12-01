@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { measure, validateCases } from './metrics.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
+const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 export async function systemFingerprint() {
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'scripts/evaluate.mjs',
@@ -28,9 +29,9 @@ async function readInput(directory, file, missingMessage) {
 
 function parseInput(data, label) {
   try {
-    return JSON.parse(data.toString('utf8'));
+    return JSON.parse(utf8.decode(data));
   } catch {
-    throw new HoldoutError(`Invalid JSON in ${label}.`);
+    throw new HoldoutError(`Invalid UTF-8 or JSON in ${label}.`);
   }
 }
 

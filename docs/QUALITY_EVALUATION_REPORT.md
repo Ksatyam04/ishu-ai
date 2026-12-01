@@ -2,7 +2,7 @@
 
 ## Development evaluation
 
-The original regression set matched all 36 intent labels and all 14 expected destination IDs. The synthetic development diagnostic adds exact interpreter actions and catalog passage judgments. It produced three error cases and zero unexpected actions among cases labeled to abstain.
+The original regression set matched all 36 intent labels and all 14 expected destination IDs. The synthetic development diagnostic adds exact interpreter actions and catalog passage judgments. The local run on 2026-12-01 with Node 24.18.0 reproduced three error cases and zero unexpected actions among cases labeled to abstain.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
@@ -16,12 +16,14 @@ The original regression set matched all 36 intent labels and all 14 expected des
 | `row-paraphrase` | Retrieval returned two passages and missed the labeled `commerceiq/source-files` passage. |
 | `unnamed-retrieval-project` | The interpreter returned unsupported with no action. The label expected the EvidenceOS project. |
 
-Both datasets are development fixtures. The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. The CLI stopped with `Independent human holdout review is missing.` No holdout metrics or case-level errors were produced. The [evaluation protocol](../evaluation/README.md) describes the required review, private data custody and scoring run.
+## Independent holdout status
+
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent, the missing-review check returned `Independent human holdout review is missing.` and exited 1 before scoring. Held-out intent, navigation, recall@5 and case errors remain unmeasured. The scorer's synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, and a single reservation under concurrent attempts. [Evaluation protocol](../evaluation/README.md)
 
 ## Workstation verification
 
 Verification on Windows with Node 24 and installed Edge used 1440×960, 768×1024, 390×844 and 360×640 viewports. The browser runner verified no page scroll, a painted canvas, text and key navigation, contextual architecture, project comparison, a missing live deployment, a blocked private request, reduced motion and the opt-in voice event path. Axe found zero violations at the audited desktop, tablet and mobile scene states after adjusting the heading and transcript accessibility. The loading measurements in the runner are loopback samples from four browser contexts and are unsuitable as public network performance estimates.
 
-The static build is approximately 61 kB uncompressed.
+The local verification build contained 12 allowlisted files totaling 63,959 uncompressed bytes.
 
 Browser provider event simulation verifies ordering and cancellation. Acoustic intelligibility, word error rate, lower-end GPU timing and cross-browser voice compatibility require separate observations.

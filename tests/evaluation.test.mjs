@@ -71,19 +71,28 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   });
 
   const run = () => runHoldout(root, datasetId, []);
-  const cases = JSON.stringify({ schemaVersion: 1, datasetId, cases: fixtures });
+  const cases = Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: fixtures }));
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
   const review = { schemaVersion: 1, datasetId, reviewer: 'Synthetic gate test', approved: true,
-    independentlyLabeled: true, datasetSha256: createHash('sha256').update(cases).digest('hex'),
-    systemSha256: await systemFingerprint() };
+    independentlyLabeled: true, datasetSha256: digest(cases), systemSha256: await systemFingerprint() };
+  const writeReview = (fields = {}) => writeFile(reviewPath, '\uFEFF' + JSON.stringify({ ...review, ...fields }));
   await assert.rejects(run, /human holdout review is missing/);
-  await writeFile(reviewPath, JSON.stringify({ ...review, independentlyLabeled: false }));
+  await writeReview({ independentlyLabeled: false });
   await assert.rejects(run, /complete independent human review/);
-  await writeFile(reviewPath, JSON.stringify({ ...review, systemSha256: '0'.repeat(64) }));
+  await writeReview({ systemSha256: '0'.repeat(64) });
   await assert.rejects(run, /system fingerprint/);
-  await writeFile(reviewPath, JSON.stringify(review));
-  await writeFile(casesPath, cases + ' ');
+  await writeReview();
+  await writeFile(casesPath, cases.subarray(3));
   await assert.rejects(run, /reviewed dataset digest/);
+
+  const invalidUtf8 = Buffer.from(cases);
+  invalidUtf8[invalidUtf8.indexOf(fixtures[0].input)] = 0xff;
+  await writeReview({ datasetSha256: digest(invalidUtf8) });
+  await writeFile(casesPath, invalidUtf8);
+  await assert.rejects(run, /Invalid UTF-8 or JSON in the holdout cases/);
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+
+  await writeReview();
   await writeFile(casesPath, cases);
 
   const existingReport = JSON.stringify({ datasetId, errorCases: 3 });

@@ -14,7 +14,7 @@ Cases that expect no action contribute to intent accuracy. Any action they produ
 
 ## Independent holdout
 
-1. Freeze the checkout used for scoring before examining holdout cases or predictions. Record the output of `npm run evaluate -- --fingerprint` from that checkout. The fingerprint binds the exact bytes of the interpreter, catalog, evaluator and development fixtures.
+1. Freeze the checkout used for scoring before examining holdout cases or predictions. Record the output of `npm run evaluate -- --fingerprint` from that checkout. The fingerprint binds the exact bytes of the interpreter, catalog, evaluator and development fixtures. Run the approved evaluation from that same checkout so the reviewed fingerprint also matches its on-disk line endings.
 2. Have an independent human write and label original synthetic cases from the product contract and the reviewed catalog. Include project destinations, unsupported requests, multi-passage relevance, and English, Hindi and Hinglish phrasing. Check for prompts and close paraphrases used during development, including fixtures and test examples. The evaluator rejects normalized overlaps with either development dataset. Human review covers semantic overlap and relevance judgments.
 3. The human reviewer keeps the cases and approval in the ignored `private/data/evaluation/<dataset-id>/` directory. Store cases in `cases.json` and bind the approval to the dataset digest and frozen system fingerprint. On Windows, get the lowercase SHA-256 of the exact case file with `(Get-FileHash -Algorithm SHA256 -LiteralPath $casesPath).Hash.ToLowerInvariant()`, where `$casesPath` is the local path to `cases.json`.
 4. After approval, run `npm run evaluate -- --holdout <dataset-id>` once. It reserves `attempt.json` before scoring, writes case-level errors to the private `report.json`, and prints aggregate metrics and an error count. The command exits nonzero if a target is missed or the gate cannot run. A scoring failure after reservation consumes that dataset. Either a recorded attempt or an existing report prevents another run for that dataset ID. The supervisor retains custody of these files and uses a fresh independently labeled dataset for a later evaluation after development changes.
@@ -22,6 +22,8 @@ Cases that expect no action contribute to intent accuracy. Any action they produ
 The [quality evaluation report](../docs/QUALITY_EVALUATION_REPORT.md) records the development results and the current holdout status.
 
 ### Local file contract
+
+Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and forms part of the exact `cases.json` digest. Compute the digest after saving the final file.
 
 `cases.json` is a JSON object with `schemaVersion` set to `1`, `datasetId` and a nonempty `cases` array. Dataset IDs and case IDs are lowercase alphanumeric identifiers with optional hyphens and a maximum length of 64 characters. Each case has these fields.
 
