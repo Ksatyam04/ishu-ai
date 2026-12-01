@@ -13,6 +13,8 @@ flowchart LR
 
 The public app uses a small static module graph and a reviewed catalog. BM25 ranks actual project terms and architecture passages. Templates and deterministic actions operate only on validated project identifiers. Browser voice is a separate adapter. Pages has no runtime credentials.
 
-The evaluator calls the same interpreter and catalog-wide BM25 retrieval used to resolve portfolio questions. Recall uses passage IDs before results are collapsed by project. The architecture answer performs a separate ranking within the selected project. The evaluator and its development fixtures live outside the Pages build. The independent holdout requires human approval for the exact dataset and evaluator fingerprint, then reserves the dataset before scoring.
+The evaluator calls the public interpreter and catalog-wide BM25 retrieval. Recall uses passage IDs before results are collapsed by project. The architecture answer performs a separate ranking within the selected project. Navigation scoring covers the interpreter action type and project ID. The browser also handles scene-specific commands and maps profile and compare results to dedicated scenes. Browser verification exercises those actions and history separately.
+
+The evaluator and its development fixtures live outside the Pages build. The holdout requires human approval for the exact dataset and evaluator fingerprint. It reserves the attempt before scoring, keeps case-level errors in the local report, and prints aggregate metrics.
 
 Private modules live separately. Deployment enumerates allowed files from `site/`; internal Autopilot data stays on the machine. The native PostgreSQL service is reserved for future private persistence under separately scoped roles.

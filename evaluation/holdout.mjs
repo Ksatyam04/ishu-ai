@@ -66,6 +66,14 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
     throw new HoldoutError(error.message);
   }
 
+  const reportPath = join(directory, 'report.json');
+  try {
+    await lstat(reportPath);
+    throw new HoldoutError('This holdout already has a recorded report.');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
   // Reserve before predictions. A failed scoring run still consumes this dataset.
   const report = { dataset: 'held-out', datasetId, datasetSha256, systemSha256, startedAt: new Date().toISOString() };
   try {
@@ -75,7 +83,7 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
     throw error;
   }
   const { errors, ...metrics } = measure(dataset.cases);
-  await writeFile(join(directory, 'report.json'), JSON.stringify({ ...report, ...metrics, errors }, null, 2) + '\n', { flag: 'wx' });
+  await writeFile(reportPath, JSON.stringify({ ...report, ...metrics, errors }, null, 2) + '\n', { flag: 'wx' });
   return { ...report, ...metrics, errorCases: errors.length };
 }
 

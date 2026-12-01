@@ -25,4 +25,4 @@ Open the local URL printed by the preview server. The public renderer does not n
 
 Knowledge discovery is review-based. Run `npm run sync` to refresh approved public information and generate a local discovery queue.
 
-`npm run evaluate` runs the existing development regression cases and reports intent accuracy, exact navigation and passage recall@5 on a separate synthetic development diagnostic. Independent holdout scoring requires a local human review and a one-time run. The recorded metrics are development results.
+`npm run evaluate` runs the development regression cases and scores intent accuracy, exact interpreter actions and passage recall@5 on a synthetic development diagnostic. The [quality evaluation report](docs/QUALITY_EVALUATION_REPORT.md) records the measured scores and errors. An independent human must supply and approve private labels for the frozen evaluator before the one-time holdout run. The holdout result is pending.

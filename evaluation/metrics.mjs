@@ -6,6 +6,17 @@ const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'c
   'demo', 'profile', 'project', 'projects', 'unsupported']);
 const knownPassages = new Set(passageIds);
 
+function gcd(a, b) {
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a;
+}
+
+// A common denominator preserves exact per-query recall fractions at the target boundary.
+let recallUnits = 1n;
+for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
+  recallUnits = recallUnits / gcd(recallUnits, size) * size;
+}
+
 function promptKey(input) {
   return normalize(input).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
 }
@@ -46,9 +57,17 @@ export function validateCases(cases, developmentInputs = []) {
   if (!hasNavigation || !hasRelevance) throw new Error('Include navigation and retrieval judgments.');
 }
 
-function metric(sum, cases, target) {
-  const rate = sum / cases;
-  return { sum, cases, rate, target, meetsTarget: rate >= target };
+function metric(earned, cases, target, unitsPerCase = 1n) {
+  const numerator = BigInt(earned);
+  const denominator = BigInt(cases) * unitsPerCase;
+  const targetPercent = BigInt(Math.round(target * 100));
+  return {
+    sum: Number(numerator) / Number(unitsPerCase),
+    cases,
+    rate: Number(numerator) / Number(denominator),
+    target,
+    meetsTarget: cases > 0 && numerator * 100n >= targetPercent * denominator,
+  };
 }
 
 export function measure(cases) {
@@ -57,7 +76,7 @@ export function measure(cases) {
   let navigationCases = 0;
   let unexpectedActions = 0;
   let retrievalCases = 0;
-  let sumRecall = 0;
+  let earnedRecallUnits = 0n;
   const errors = [];
   for (const row of cases) {
     const result = interpret(row.input, { project: row.selectedProject });
@@ -78,7 +97,8 @@ export function measure(cases) {
       const topFive = retrieve(row.input).slice(0, 5).map(({ document }) => document.passageId);
       const missing = row.relevantPassages.filter(id => !topFive.includes(id));
       retrievalCases++;
-      sumRecall += (row.relevantPassages.length - missing.length) / row.relevantPassages.length;
+      const hits = row.relevantPassages.length - missing.length;
+      earnedRecallUnits += BigInt(hits) * (recallUnits / BigInt(row.relevantPassages.length));
       if (missing.length) error.retrieval = { topFive, missing };
     }
     if (Object.keys(error).length > 1) errors.push(error);
@@ -86,7 +106,7 @@ export function measure(cases) {
   return {
     intent: metric(correctIntents, cases.length, targets.intent),
     navigation: metric(correctActions, navigationCases, targets.navigation),
-    recallAt5: metric(sumRecall, retrievalCases, targets.recallAt5),
+    recallAt5: metric(earnedRecallUnits, retrievalCases, targets.recallAt5, recallUnits),
     unexpectedActions,
     errors,
   };

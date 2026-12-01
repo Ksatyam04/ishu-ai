@@ -28,6 +28,24 @@ test('scoring compares full actions and counts a relevant passage at rank five b
   assert.deepEqual(result.errors.find(error => error.id === 'cutoff').retrieval.missing, ['commerceiq/overview']);
 });
 
+test('macro recall at the exact target passes regardless of case order', () => {
+  const relevant = ['evidenceos/retrieval', 'sentinel-signals/feature-extraction'];
+  const rows = Array.from({ length: 10 }, (_, index) => ({
+    ...fixtures[2],
+    id: `recall-${index}`,
+    input: `${fixtures[2].input} ${index}`,
+    relevantPassages: [0, 1, 9].includes(index) ? [...relevant, 'commerceiq/overview'] : relevant,
+  }));
+  rows[0].action = { type: 'architecture', id: 'commerceiq' };
+  validateCases(rows);
+  const atTarget = measure(rows).recallAt5;
+  assert.equal(atTarget.rate, 0.9);
+  assert.equal(atTarget.meetsTarget, true);
+  assert.deepEqual(measure(rows.toReversed()).recallAt5, atTarget);
+  rows[2].relevantPassages = rows[0].relevantPassages;
+  assert.equal(measure(rows).recallAt5.meetsTarget, false);
+});
+
 test('case validation rejects normalized development overlap and unknown relevance labels', () => {
   assert.throws(() => validateCases(fixtures, ['OPEN the EvidenceOS project!!!']), /overlapping prompt/);
   assert.throws(() => validateCases([{ ...fixtures[0], relevantPassages: ['unknown/overview'] }]), /Invalid passage/);
@@ -68,14 +86,22 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
   await writeFile(casesPath, cases);
 
+  const existingReport = JSON.stringify({ datasetId, errorCases: 3 });
+  await writeFile(reportPath, existingReport);
+  await assert.rejects(run, /already has a recorded report/);
+  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  assert.equal(await readFile(reportPath, 'utf8'), existingReport);
+  await rm(reportPath);
+
   const runs = await Promise.allSettled([run(), run()]);
   assert.equal(runs.filter(result => result.status === 'fulfilled').length, 1);
-  assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded attempt/);
+  assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded (attempt|report)/);
   const summary = runs.find(result => result.status === 'fulfilled').value;
   assert.equal(summary.errorCases, 3);
   assert.equal(Object.hasOwn(summary, 'errors'), false);
   const saved = await readFile(reportPath, 'utf8');
   assert.equal(JSON.parse(saved).errors.length, summary.errorCases);
   assert.equal(fixtures.some(row => saved.includes(row.input)), false);
+  await rm(reportPath);
   await assert.rejects(run, /recorded attempt/);
 });
