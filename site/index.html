@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ISHU is Satyam Kumar’s voice-enabled engineering portfolio. Explore projects, architecture and public evidence.">
+  <meta name="theme-color" content="#080d15">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>ISHU — Satyam Kumar’s engineering portfolio</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#main" data-nav="home"><img src="./mark.svg" alt="" width="37" height="37"><span>ISHU</span></a>
+    <nav aria-label="Main">
+      <a href="#projects" data-nav="projects">Projects</a>
+      <a href="https://github.com/Ksatyam04" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <button type="button" class="voice-top" id="voice-toggle" aria-pressed="false">Enable voice</button>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <p class="eyebrow">Intelligent System for Human Understanding</p>
+        <h1 id="hero-title">Human questions.<br><em>Engineering<br class="title-break"> answers.</em></h1>
+        <p class="intro">I’m ISHU, the personal AI assistant of Satyam Kumar. Explore his engineering projects, ask how they work, or inspect the evidence behind them.</p>
+        <form id="ask" class="ask" autocomplete="off">
+          <label class="visually-hidden" for="query">Ask ISHU a question</label>
+          <input id="query" name="query" type="text" maxlength="480" required placeholder="Ask about a project…" spellcheck="false">
+          <button type="button" id="microphone" aria-label="Start voice input" title="Start voice input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg></button>
+          <button type="submit">Ask ISHU</button>
+        </form>
+        <div class="suggestions" aria-label="Example questions">
+          <button type="button" data-query="Tell me about Satyam">About Satyam</button>
+          <button type="button" data-query="Show CommerceIQ">Show CommerceIQ</button>
+          <button type="button" data-query="Compare the machine learning and AI projects">Compare AI projects</button>
+        </div>
+        <p class="voice-disclosure" id="voice-note">Voice input is optional. Your browser may process audio remotely.</p>
+      </div>
+      <div class="core-stage" aria-label="ISHU status display">
+        <div class="core-shell" aria-hidden="true">
+          <svg id="core" viewBox="0 0 620 620" class="core-svg" role="presentation">
+            <defs>
+              <radialGradient id="atmosphere"><stop stop-color="#a7fff0" stop-opacity=".68"/><stop offset=".26" stop-color="#34d4ca" stop-opacity=".33"/><stop offset=".7" stop-color="#0a4e65" stop-opacity=".24"/><stop offset="1" stop-color="#071a2a" stop-opacity="0"/></radialGradient>
+              <radialGradient id="center"><stop stop-color="#fff"/><stop offset=".24" stop-color="#c9fffb"/><stop offset=".62" stop-color="#4affec"/><stop offset="1" stop-color="#38f0dc" stop-opacity="0"/></radialGradient>
+              <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#59e4d8" stop-opacity=".13"/><stop offset=".48" stop-color="#aafff3"/><stop offset="1" stop-color="#305b79" stop-opacity=".22"/></linearGradient>
+              <pattern id="squaregrid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M0 34V0H34" fill="none" stroke="#6d9eb4" stroke-opacity=".18" stroke-width=".6"/></pattern>
+              <clipPath id="coreclip"><circle cx="310" cy="310" r="278"/></clipPath>
+            </defs>
+            <circle cx="310" cy="310" r="280" fill="url(#atmosphere)"/>
+            <rect x="28" y="28" width="564" height="564" fill="url(#squaregrid)" clip-path="url(#coreclip)"/>
+            <g class="core-fixed" fill="none">
+              <circle cx="310" cy="310" r="269" stroke="#6d9eb4" opacity=".25"/>
+              <circle cx="310" cy="310" r="244" stroke="#6298a7" stroke-dasharray="1 8" opacity=".6"/>
+              <circle cx="310" cy="310" r="209" stroke="#76c0bf" opacity=".3"/>
+              <circle cx="310" cy="310" r="161" stroke="#7cbfbf" stroke-dasharray="2 6" opacity=".42"/>
+              <circle cx="310" cy="310" r="113" stroke="#93d7d2" opacity=".35"/>
+              <path d="M310 38V80m0 460v42M38 310H80m460 0h42M126 126l22 22m324 324 22 22m0-368-22 22m-324 324-22 22" stroke="#7ac5c6" opacity=".5"/>
+            </g>
+            <g class="core-orbits" stroke="url(#orbit)" fill="none">
+              <circle cx="310" cy="310" r="229" stroke-width="1.5" stroke-dasharray="149 46 193 320 83 648"/>
+              <ellipse cx="310" cy="310" rx="201" ry="114" transform="rotate(-32 310 310)" opacity=".84"/>
+              <ellipse cx="310" cy="310" rx="201" ry="114" transform="rotate(34 310 310)" opacity=".73"/>
+              <ellipse cx="310" cy="310" rx="194" ry="84" transform="rotate(90 310 310)" opacity=".86"/>
+            </g>
+            <g id="mesh" aria-hidden="true"></g>
+            <g class="core-nucleus">
+              <circle cx="310" cy="310" r="79" fill="url(#center)" opacity=".43"/>
+              <path d="M310 253 360 281 360 339 310 367 260 339 260 281Z M310 253v114m-50-86 100 58m0-58-100 58" fill="none" stroke="#adfff6" stroke-opacity=".78"/>
+              <circle cx="310" cy="310" r="26" fill="url(#center)"/>
+              <circle cx="310" cy="310" r="7" fill="#eaffff"/>
+            </g>
+            <g fill="#a3fff0"><circle cx="310" cy="81" r="3"/><circle cx="515" cy="411" r="3"/><circle cx="107" cy="418" r="2.5"/><circle cx="419" cy="137" r="2.5"/><circle cx="206" cy="478" r="2"/></g>
+          </svg>
+        </div>
+        <div class="core-caption"><span class="state-light" aria-hidden="true"></span><span id="core-state" role="status">Ready for input</span><span class="mode">Grounded retrieval</span></div>
+        <canvas id="waveform" width="124" height="24" hidden aria-hidden="true"></canvas>
+      </div>
+    </section>
+    <section id="response" class="response" aria-label="ISHU responses" aria-live="polite" hidden></section>
+    <section class="projects" id="projects" aria-labelledby="projects-title">
+      <div class="section-heading"><div><p class="eyebrow">Project intelligence</p><h2 id="projects-title" tabindex="-1">Explore the work.</h2></div><label class="filter"><span class="visually-hidden">Search projects or technologies</span><input type="search" id="project-search" placeholder="Search projects"></label></div>
+      <div class="project-list" id="project-list"></div>
+      <article class="project-detail" id="detail" hidden aria-labelledby="detail-title" tabindex="-1"></article>
+      <details id="discovery" hidden><summary>Approved earlier work</summary><ul id="earlier"></ul></details>
+    </section>
+  </main>
+  <footer><span>ISHU · Created by Satyam Kumar</span><button type="button" id="settings-button" aria-expanded="false" aria-controls="settings">Voice and display settings</button></footer>
+  <section id="settings" aria-label="Voice and display settings" hidden>
+    <label>Input language<select id="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी</option></select></label>
+    <label>Speech voice<select id="voice-choice"><option value="">Browser default</option></select></label>
+    <label>Speech rate<input type="range" id="rate" min=".65" max="1.4" value="1" step=".05"></label>
+    <label>Volume<input type="range" id="volume" min="0" max="1" value=".8" step=".05"></label>
+    <label class="checkbox"><input type="checkbox" id="low-motion">Low-motion mode</label>
+    <label class="checkbox"><input type="checkbox" id="meter">Show real microphone waveform</label>
+    <button type="button" id="clear-chat">Clear conversation</button>
+  </section>
+  <noscript><p>ISHU’s conversation requires JavaScript. Browse the public source on <a href="https://github.com/Ksatyam04">GitHub</a>.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,30 @@
+import { mkdir, copyFile, readFile, readdir, lstat } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const allowed = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
+  'catalog.mjs', 'speech.mjs', 'knowledge/snapshot.json']);
+const privateMarkers = /(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(?:ql)?:\/\/[^\s:/@]+:[^\s/@]+@)/i;
+const budget = 220 * 1024;
+let size = 0;
+for (const relative of allowed) {
+  const source = join(root, 'site', relative);
+  if (!(await lstat(source)).isFile() || (await lstat(source)).isSymbolicLink()) throw new Error('Invalid public build input.');
+  const data = await readFile(source);
+  if (privateMarkers.test(data.toString('utf8'))) throw new Error('Sensitive value found in a public build input.');
+  size += data.byteLength;
+  const to = join(root, 'dist', relative);
+  await mkdir(dirname(to), { recursive: true });
+  await copyFile(source, to);
+}
+async function inventory(path, prefix = '') {
+  for (const item of await readdir(path, { withFileTypes: true })) {
+    const relative = prefix + item.name;
+    if (item.isDirectory() && relative === 'knowledge') await inventory(join(path, item.name), relative + '/');
+    else if (!item.isFile() || !allowed.has(relative)) throw new Error('Unexpected file in deployment output: ' + relative);
+  }
+}
+await inventory(join(root, 'dist'));
+if (size > budget) throw new Error('Public static budget exceeded.');
+console.log('Validated static build:', allowed.size, 'files,', size, 'uncompressed bytes.');

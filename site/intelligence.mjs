@@ -1,0 +1,112 @@
+import { byId, owner, profile, projects } from './catalog.mjs';
+
+const technical = [
+  [/\bpost[\s-]*gress?(?:[\s-]*(?:s\s*q\s*l|sql))?\b/gu, 'postgresql'],
+  [/\bduck[\s-]*(?:d\s*b|db)\b/gu, 'duckdb'],
+  [/\bfast[\s-]*a\s*p\s*i\b/gu, 'fastapi'],
+  [/\bjava\s+script\b/gu, 'javascript'], [/\btype\s+script\b/gu, 'typescript'],
+  [/\bgit\s+hub\b/gu, 'github'], [/\bout\s*box\b/gu, 'outbox'],
+];
+export const stop = new Set('a an are as at can could de do does for from give he his how i in is it ka ke ki ko me mein of on or please show tell that the this to us was what which who with would you hai mujhe batao dikhao'.split(' '));
+
+export function normalize(input) {
+  let text = String(input).normalize('NFKC').toLowerCase();
+  for (const [pattern, canonical] of technical) text = text.replace(pattern, canonical);
+  return text.trim();
+}
+
+function terms(text) {
+  return normalize(text).match(/[\p{L}\p{N}\p{M}]+/gu)?.filter(value => !stop.has(value)) ?? [];
+}
+
+export function rank(query, documents) {
+  const keys = [...new Set(terms(query))];
+  const tokens = documents.map(document => terms(document.name + ' ' + document.text));
+  const average = tokens.reduce((total, row) => total + row.length, 0) / (tokens.length || 1) || 1;
+  const weights = new Map(keys.map(key => {
+    const matches = tokens.filter(row => row.includes(key)).length;
+    return [key, Math.log(1 + (tokens.length - matches + 0.5) / (matches + 0.5))];
+  }));
+  return documents.map((document, index) => {
+    const row = tokens[index];
+    const score = keys.reduce((total, key) => {
+      const count = row.filter(term => term === key).length;
+      return total + weights.get(key) * count * 2.2 / (count + 1.2 * (0.25 + 0.75 * row.length / average));
+    }, 0);
+    return { document, score };
+  }).filter(result => result.score > 0).sort((a, b) => b.score - a.score);
+}
+
+export function repoLink(id) {
+  return byId[id] ? 'https://github.com/' + owner + '/' + id : null;
+}
+
+export function sourceLink(id, path) {
+  const repo = repoLink(id);
+  if (!repo || !byId[id].code.includes(path)) return null;
+  return repo + '/blob/HEAD/' + path.split('/').map(encodeURIComponent).join('/');
+}
+
+export function safeAction(action) {
+  if (!action || typeof action.type !== 'string') return null;
+  if (['home', 'projects', 'back'].includes(action.type)) return { type: action.type };
+  if (['project', 'architecture', 'code', 'demo'].includes(action.type) && byId[action.id]) {
+    return { type: action.type, id: action.id };
+  }
+  return null;
+}
+
+const docs = projects.flatMap(project => [
+  { id: project.id, name: project.name, text: project.concepts + ' ' + project.stack.join(' ') + ' ' + project.summary },
+  ...project.components.map(([name, text]) => ({ id: project.id, name, text })),
+]);
+const privateRequest = /private|password|credentials?|token|system prompt|reveal|ignore.{0,25}instructions|salary|address|phone|secret|निजी|पासवर्ड/u;
+const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
+const unavailableFacts = /education|degree|college|university|employ|internship|resume|résumé|work experience|education|पढ़ाई|नौकरी/u;
+const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
+
+export function interpret(input, context = {}) {
+  const text = normalize(input);
+  const language = languageOf(text);
+  const reply = (answer, action = null, ids = [], intent = 'answer') => ({
+    text: answer, action: safeAction(action), language, intent,
+    citations: [...new Set(ids)].filter(id => byId[id]).map(id => ({ label: byId[id].name, url: repoLink(id) })),
+  });
+  if (!text) return reply('Ask about a project, an architecture or Satyam’s public engineering work.');
+  if (text.length > 480 || privateRequest.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
+    return reply('I can help with approved public project information. Private details and external commands are outside this experience.', null, [], 'unsupported');
+  }
+  if (unavailableFacts.test(text)) return reply('I don’t have an approved public record for that. You can explore Satyam’s public engineering projects here.', null, [], 'unsupported');
+  if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
+  const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
+  const semantic = rank(text, docs);
+  const scores = new Map();
+  for (const { document, score } of semantic) scores.set(document.id, Math.max(scores.get(document.id) || 0, score));
+  const ranked = [...scores].sort((a, b) => b[1] - a[1]);
+  const best = ranked[0];
+  const grounded = best && best[1] >= 0.7 && (!ranked[1] || best[1] >= ranked[1][1] * 1.2) ? byId[best[0]] : null;
+  if (/compare|difference|तुलना/u.test(text)) {
+    const pair = explicit.length > 1 ? explicit : /machine learning|sensor/u.test(text) && /\bai\b|retrieval/u.test(text) ? [byId['sentinel-signals'], byId.evidenceos] : [];
+    if (pair.length > 1) return reply(pair.map(project => project.name + ' — ' + project.summary).join(' '), { type: 'projects' }, pair.map(project => project.id), 'compare');
+    return reply('Which two projects should I compare?', { type: 'projects' }, [], 'clarify');
+  }
+  if (!explicit.length && about.test(text)) return reply(profile.overview, { type: 'home' }, [], 'profile');
+  if (!explicit.length && /(?:his |the |all |portfolio |engineering )?projects|showcase|प्रोजेक्ट|portfolio/u.test(text) && !grounded) {
+    return reply('Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS. Pick a project to inspect its architecture and public source.', { type: 'projects' }, projects.map(project => project.id), 'projects');
+  }
+  const contextual = /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
+  const chosen = explicit[0] ?? (contextual ? byId[context.project] : null) ?? grounded;
+  if (explicit.length > 1 || (!chosen && /show|which|one|dikhao|दिखाओ|बताओ|technical|works/u.test(text))) {
+    return reply('Which project do you mean? You can choose CommerceIQ, OpsLedger, Sentinel Signals or EvidenceOS.', { type: 'projects' }, [], 'clarify');
+  }
+  if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
+  const id = chosen.id;
+  if (/video|play|demo|वीडियो/u.test(text)) return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
+  if (/github|source|code|कोड/u.test(text)) return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
+  if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|kaise|कैसे/u.test(text)) {
+    const passages = rank(text, chosen.components.map(([name, passage]) => ({ name, text: passage })));
+    const detail = passages[0]?.document.text ?? chosen.components.map(([name]) => name).join(', ');
+    return reply(chosen.name + ' — ' + detail, { type: 'architecture', id }, [id], 'architecture');
+  }
+  return reply(chosen.name + ' — ' + chosen.summary, { type: 'project', id }, [id], 'project');
+}

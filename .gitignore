@@ -1,0 +1,12 @@
+.env
+.env.local
+.env.*.local
+.cache/
+.venv/
+node_modules/
+dist/
+__pycache__/
+evidence/checks/*.log
+private/data/
+test-results/
+playwright-report/

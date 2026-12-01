@@ -1,0 +1,5 @@
+{
+  "approved": ["commerceiq", "opsledger", "sentinel-signals", "evidenceos"],
+  "excluded": ["Ksatyam04", "ishu-ai", "Globerra-testing"],
+  "earlier": []
+}

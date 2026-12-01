@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-01T13:09:05.580Z",
+  "projects": {
+    "commerceiq": {
+      "commit": "771b5be051dbaf62e29a5aa4f47a33167b90ffbb",
+      "stage": "In development · public verification recorded",
+      "report": true,
+      "checks": [
+        "backend-unit"
+      ],
+      "ci": true,
+      "files": [
+        "backend/app/csv_source.py",
+        "backend/app/ingestion.py"
+      ],
+      "languages": [
+        "Python",
+        "PLpgSQL"
+      ],
+      "designDiagram": true,
+      "releasePublished": false,
+      "readmeSha256": "b919ff5c748dfda1394326bd42f23da8921bc3c177fef863d0937a8b0154a039"
+    },
+    "evidenceos": {
+      "commit": "50f12610c7d6cef2a3c7f6cd400e8adb8a2c51b4",
+      "stage": "In development · public verification recorded",
+      "report": true,
+      "checks": [
+        "doctor"
+      ],
+      "ci": true,
+      "files": [
+        "scripts/project.py",
+        "schema.sql"
+      ],
+      "languages": [
+        "PLpgSQL",
+        "Python"
+      ],
+      "designDiagram": true,
+      "releasePublished": false,
+      "readmeSha256": "f5ab71d8cd4bc03d64b049fea893079e64eefead96906b7052ef1d58b477dd14"
+    },
+    "opsledger": {
+      "commit": "7fcea62cdc6f093e84f6848b04aba36b7310731b",
+      "stage": "In development · public verification recorded",
+      "report": true,
+      "checks": [
+        "doctor",
+        "backend-unit",
+        "project-verify"
+      ],
+      "ci": true,
+      "files": [
+        "backend/app/main.py",
+        "schema.sql"
+      ],
+      "languages": [
+        "Python",
+        "PLpgSQL",
+        "JavaScript",
+        "TypeScript"
+      ],
+      "designDiagram": true,
+      "releasePublished": false,
+      "readmeSha256": "bf92812274b9b5edc60b96bdf9320b516c0ba673979fb6f0b4df71697564ad13"
+    },
+    "sentinel-signals": {
+      "commit": "b82fd8ff6455f74f1781580726660ff9fd3709e9",
+      "stage": "In development · public verification recorded",
+      "report": true,
+      "checks": [
+        "doctor",
+        "backend-unit",
+        "project-test",
+        "project-smoke",
+        "project-verify",
+        "npm-test",
+        "npm-build"
+      ],
+      "ci": true,
+      "files": [
+        "schema.sql",
+        "ML_EVALUATION.md"
+      ],
+      "languages": [
+        "PLpgSQL",
+        "Python",
+        "JavaScript"
+      ],
+      "designDiagram": true,
+      "releasePublished": false,
+      "readmeSha256": "0edaddc7d56642b24cf75145f9647633773dcf04212774cd92140f7d60e7cc32"
+    }
+  },
+  "earlier": []
+}
