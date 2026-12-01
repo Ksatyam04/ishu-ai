@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const allowed = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
-  'catalog.mjs', 'speech.mjs', 'knowledge/snapshot.json']);
+  'catalog.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'knowledge/live-project-registry.json', 'knowledge/snapshot.json']);
 const privateMarkers = /(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(?:ql)?:\/\/[^\s:/@]+:[^\s/@]+@)/i;
 const budget = 220 * 1024;
 let size = 0;

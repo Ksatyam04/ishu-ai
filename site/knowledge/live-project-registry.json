@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "projects": {
+    "ishu-ai": {
+      "name": "ISHU",
+      "category": "Portfolio intelligence",
+      "status": "verified-live",
+      "provider": "GitHub Pages",
+      "url": "https://ksatyam04.github.io/ishu-ai/",
+      "source": "https://github.com/Ksatyam04/ishu-ai",
+      "verified": ["Public HTML and project knowledge", "Static deployment"],
+      "limits": ["Speech compatibility varies by browser and installed voices"]
+    },
+    "commerceiq": { "name": "CommerceIQ", "category": "Data engineering", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/commerceiq" },
+    "opsledger": { "name": "OpsLedger", "category": "Backend engineering", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/opsledger" },
+    "sentinel-signals": { "name": "Sentinel Signals", "category": "Industrial machine learning", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/sentinel-signals" },
+    "evidenceos": { "name": "EvidenceOS", "category": "Document intelligence", "status": "in-development", "url": null, "source": "https://github.com/Ksatyam04/evidenceos" }
+  }
+}

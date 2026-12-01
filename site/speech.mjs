@@ -38,7 +38,7 @@ export function speechControl(browser, callbacks) {
     let final = '';
     let hasError = false;
     active.onstart = () => { if (recognition === active) callbacks.state('listening'); };
-    active.onspeechstart = () => { if (recognition === active) callbacks.state('transcribing'); };
+    active.onspeechstart = () => { if (recognition === active) callbacks.state(callbacks.detect ? 'detected' : 'transcribing'); };
     active.onresult = event => {
       if (recognition !== active) return;
       let interim = '';
@@ -47,6 +47,7 @@ export function speechControl(browser, callbacks) {
         if (result.isFinal) final += result[0].transcript + ' ';
         else interim += result[0].transcript;
       }
+      if (callbacks.detect) callbacks.state('transcribing');
       callbacks.transcript((final + interim).trim());
     };
     active.onerror = event => {
@@ -84,6 +85,7 @@ export function speechControl(browser, callbacks) {
     active.volume = settings.volume ?? 0.8;
     if (settings.voice) active.voice = settings.voice;
     active.onstart = () => { if (utterance === active) callbacks.state('speaking'); };
+    active.onboundary = () => { if (utterance === active) callbacks.boundary?.(); };
     active.onend = active.onerror = () => {
       if (utterance !== active) return;
       utterance = null;

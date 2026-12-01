@@ -1,300 +1,457 @@
-import { byId, profile, projects } from './catalog.mjs';
-import { interpret, normalize, repoLink, safeAction, sourceLink } from './intelligence.mjs';
+import { byId, owner, profile, projects } from './catalog.mjs';
+import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
 import { speechControl } from './speech.mjs';
+import { createCore } from './core.mjs';
+import { sessionState, states } from './state.mjs';
+import { createCues } from './sound.mjs';
 
 const get = selector => document.querySelector(selector);
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
-function link(label, url) {
-  const node = element('a', label);
-  node.href = url;
-  node.target = '_blank';
-  node.rel = 'noopener noreferrer';
-  return node;
-}
-const stage = get('.core-stage');
+const workspace = get('#workspace');
+const scene = get('#scene');
+const title = get('#scene-title');
+const content = get('#scene-content');
 const query = get('#query');
-const voiceNote = get('#voice-note');
 const mic = get('#microphone');
+const note = get('#voice-note');
 const response = get('#response');
-const detail = get('#detail');
-const breadcrumbs = [];
+const introduction = 'Hello. I’m ISHU, Satyam Kumar’s personal intelligence assistant. I can introduce you to his work, explain his engineering projects, or help you find public evidence. What would you like to discover?';
+const views = [];
+const history = [];
+const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github']);
 let view = { type: 'home' };
 let selected;
+let prior;
 let snapshot = { projects: {}, earlier: [] };
+let registry = {};
+let meter;
+let meterTicket = 0;
 let voiceOn = false;
-let audio;
-let meterSession = 0;
 
-function state(next) {
-  stage.dataset.state = next;
-  get('#core-state').textContent = {
-    idle: navigator.onLine ? 'Ready for input' : 'Offline · local knowledge',
-    listening: 'Listening', transcribing: 'Transcribing', searching: 'Retrieving project evidence',
-    speaking: 'Speaking', presenting: 'Project presentation', error: 'Text input available',
-  }[next];
-  const capturing = next === 'listening' || next === 'transcribing';
-  mic.setAttribute('aria-pressed', String(capturing));
-  mic.setAttribute('aria-label', capturing ? 'Stop voice input' : 'Start voice input');
-  if (['idle', 'error', 'presenting', 'speaking'].includes(next)) stopMeter();
+function node(tag, text, style) {
+  const value = document.createElement(tag);
+  if (text !== undefined) value.textContent = text;
+  if (style) value.className = style;
+  return value;
 }
 
+function external(label, url) {
+  const pointer = node('a', label);
+  pointer.href = url;
+  pointer.target = '_blank';
+  pointer.rel = 'noopener noreferrer';
+  return pointer;
+}
+
+function button(label, handler) {
+  const control = node('button', label);
+  control.type = 'button';
+  control.addEventListener('click', handler);
+  return control;
+}
+
+const core = createCore(get('#core'), { lowMotion: () => get('#low-motion').checked });
+const machine = sessionState(next => {
+  workspace.dataset.state = next;
+  const listening = ['LISTENING', 'VOICE_DETECTED', 'TRANSCRIBING'].includes(next);
+  get('#state-label').textContent = states[next][0];
+  mic.setAttribute('aria-pressed', String(listening));
+  mic.setAttribute('aria-label', listening ? 'Stop voice input' : 'Start voice input');
+  get('#stop').hidden = !(listening || next === 'SPEAKING' || next === 'PLAYING_MEDIA');
+  core.update(next);
+  if (!listening) stopMeter();
+});
+const settle = () => machine.set(!navigator.onLine ? 'OFFLINE' :
+  view.type !== 'home' ? 'PRESENTING' : query === document.activeElement ? 'AWAITING_INPUT' : 'STANDBY');
+const cues = createCues(() => get('#sound').checked, () => machine.current === 'SPEAKING');
+
 function stopMeter() {
-  meterSession++;
-  if (audio) {
-    for (const track of audio.stream.getTracks()) track.stop();
-    audio.context.close().catch(() => {});
-    audio = undefined;
+  meterTicket++;
+  if (meter) {
+    meter.stream.getTracks().forEach(track => track.stop());
+    meter.context.close().catch(() => {});
+    meter = undefined;
   }
-  get('#waveform').hidden = true;
+  core.level(0);
 }
 
 async function startMeter() {
   if (!get('#meter').checked || !navigator.mediaDevices?.getUserMedia || !window.AudioContext) return;
-  const session = ++meterSession;
+  const ticket = ++meterTicket;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (session !== meterSession || !speech.isListening()) {
-      for (const track of stream.getTracks()) track.stop();
+    if (ticket !== meterTicket || !speech.isListening()) {
+      stream.getTracks().forEach(track => track.stop());
       return;
     }
     const context = new AudioContext();
-    audio = { stream, context };
+    meter = { context, stream };
     await context.resume();
-    if (session !== meterSession) return;
-    const meter = context.createAnalyser();
-    meter.fftSize = 256;
-    context.createMediaStreamSource(stream).connect(meter);
-    const samples = new Uint8Array(meter.fftSize);
-    const canvas = get('#waveform');
-    const draw = canvas.getContext('2d');
-    if (!draw) { stopMeter(); return; }
-    canvas.hidden = false;
-    const frame = () => {
-      if (session !== meterSession) return;
-      meter.getByteTimeDomainData(samples);
-      draw.clearRect(0, 0, canvas.width, canvas.height);
-      draw.strokeStyle = '#96ffe5';
-      draw.beginPath();
-      samples.forEach((value, index) => {
-        const x = index * canvas.width / (samples.length - 1);
-        const y = value * canvas.height / 256;
-        if (index === 0) draw.moveTo(x, y);
-        else draw.lineTo(x, y);
-      });
-      draw.stroke();
-      requestAnimationFrame(frame);
-    };
-    frame();
+    if (ticket !== meterTicket) return;
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 128;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    function read() {
+      if (ticket !== meterTicket) return;
+      analyser.getFloatTimeDomainData(samples);
+      core.level(Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length));
+      requestAnimationFrame(read);
+    }
+    read();
   } catch {
-    if (session === meterSession) stopMeter();
+    if (ticket === meterTicket) stopMeter();
   }
 }
 
 const speech = speechControl(window, {
-  state, notice: value => { voiceNote.textContent = value; },
-  transcript: value => { query.value = value; },
+  state(next) {
+    const value = { listening: 'LISTENING', detected: 'VOICE_DETECTED', transcribing: 'TRANSCRIBING',
+      speaking: 'SPEAKING', error: 'ERROR_RECOVERY' }[next];
+    if (value) machine.set(value);
+    else settle();
+    if (next === 'listening') cues.play('listening');
+    if (next === 'error') cues.play('error');
+  },
+  detect: true,
+  boundary: () => core.beat(),
+  notice: message => { note.textContent = message; },
+  transcript: message => { query.value = message; },
   submit: ask,
 });
-mic.disabled = !speech.canListen;
-get('#voice-toggle').disabled = !speech.canSpeak;
-if (!speech.canListen) voiceNote.textContent = 'Voice input is unavailable in this browser. The text box is ready.';
-const getVoices = () => window.speechSynthesis?.getVoices?.() ?? [];
-function loadVoiceChoices() {
-  const select = get('#voice-choice');
-  const saved = select.value;
-  select.replaceChildren(new Option('Browser default', ''));
-  for (const voice of getVoices()) select.add(new Option(voice.name + ' · ' + voice.lang, voice.voiceURI));
-  if ([...select.options].some(option => option.value === saved)) select.value = saved;
-}
-window.speechSynthesis?.addEventListener('voiceschanged', loadVoiceChoices);
-loadVoiceChoices();
-function speakingSettings(language = get('#language').value) {
-  return {
-    language, voice: getVoices().find(voice => voice.voiceURI === get('#voice-choice').value),
-    rate: Number(get('#rate').value), volume: Number(get('#volume').value),
-  };
+
+function voiceChoices() {
+  return window.speechSynthesis?.getVoices?.() ?? [];
 }
 
-function renderList() {
-  const term = normalize(get('#project-search').value);
-  const match = projects.filter(project => normalize([project.name, project.area, ...project.stack, project.concepts,
-    snapshot.projects[project.id]?.stage ?? 'in development'].join(' ')).includes(term));
-  const target = get('#project-list');
-  target.replaceChildren(...match.map(project => {
-    const tile = element('button', undefined, 'project-card ' + project.color);
-    tile.type = 'button';
-    tile.dataset.project = project.id;
-    tile.setAttribute('aria-pressed', String(view.id === project.id));
-    tile.append(element('span', project.area, 'area'), element('strong', project.name), element('small', project.summary));
-    tile.addEventListener('click', () => navigate({ type: 'project', id: project.id }));
-    return tile;
-  }));
-  if (!match.length) target.append(element('p', 'No flagship projects match your search.'));
+function refreshVoices() {
+  const picker = get('#voice-choice');
+  const previous = picker.value;
+  picker.replaceChildren(new Option('Browser default', ''));
+  for (const item of voiceChoices()) picker.add(new Option(item.name + ' · ' + item.lang, item.voiceURI));
+  if ([...picker.options].some(option => option.value === previous)) picker.value = previous;
+}
+
+function say(answer, language = get('#language').value) {
+  if (!voiceOn) return;
+  const available = voiceChoices();
+  const voice = available.find(option => option.voiceURI === get('#voice-choice').value) ??
+    available.find(option => option.localService && option.lang.toLowerCase() === language.toLowerCase()) ??
+    available.find(option => option.localService && option.lang.toLowerCase().startsWith(language.slice(0, 2)));
+  speech.speak(answer, { language, voice, rate: Number(get('#rate').value), volume: Number(get('#volume').value) });
+}
+
+function lists(rows) {
+  const menu = node('div', undefined, 'scene-list');
+  for (const row of rows) {
+    const control = button('', () => navigate({ type: 'project', id: row.id }));
+    control.append(node('strong', row.name), node('span', row.area));
+    menu.append(control);
+  }
+  return menu;
+}
+
+function heading(kind, name) {
+  get('#scene-type').textContent = kind;
+  title.textContent = name;
 }
 
 function renderDetail(action) {
   const project = byId[action.id];
-  detail.hidden = false;
-  detail.replaceChildren();
   const info = snapshot.projects[project.id];
-  const heading = element('h3', project.name);
-  heading.id = 'detail-title';
-  detail.append(heading, element('p', project.summary), element('p', info?.stage || 'In development', 'detail-state'));
-  const tabs = element('div', undefined, 'detail-tabs');
-  for (const [type, label] of [['project', 'Overview'], ['architecture', 'Architecture'], ['code', 'Code'], ['demo', 'Demo']]) {
-    const button = element('button', label);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(type === action.type));
-    button.addEventListener('click', () => navigate({ type, id: project.id }));
-    tabs.append(button);
+  const live = registry[project.id];
+  heading(project.area, project.name);
+  const tabs = node('div', undefined, 'scene-tabs');
+  for (const [type, label] of [['project', 'Overview'], ['architecture', 'Architecture'], ['code', 'Source'], ['demo', 'Media and live']]) {
+    const tab = button(label, () => navigate({ type, id: project.id }));
+    tab.setAttribute('aria-pressed', String(type === action.type));
+    tabs.append(tab);
   }
-  detail.append(tabs);
+  content.append(tabs, node('p', info?.stage || 'In development', 'scene-meta'));
+  const links = node('div', undefined, 'scene-links');
   if (action.type === 'architecture') {
-    detail.append(element('p', 'Project architecture and implementation contracts.'));
-    const row = element('div', undefined, 'components');
     for (const [name, description] of project.components) {
-      const part = element('details');
-      part.append(element('summary', name), element('p', description));
-      row.append(part);
+      const part = node('details');
+      part.append(node('summary', name), node('p', description));
+      content.append(part);
     }
-    detail.append(row);
   } else if (action.type === 'code') {
     const files = Array.isArray(info?.files) ? info.files : [];
-    detail.append(element('p', 'Public source and design contracts.'));
     for (const path of project.code) {
       const url = sourceLink(project.id, path);
-      if (url && files.includes(path)) detail.append(link(path, url));
+      if (url && files.includes(path)) links.append(external(path, url));
     }
   } else if (action.type === 'demo') {
-    detail.append(element('p', 'A verified product video is pending for this project.'));
+    if (live?.url === 'https://ksatyam04.github.io/' + project.id + '/' && live.status === 'verified-live') {
+      links.append(external('Launch live application', live.url));
+    } else {
+      content.append(node('p', 'A verified live application is pending.'));
+    }
+    content.append(node('p', 'A verified product video is pending.'));
   } else {
-    detail.append(element('p', project.problem), element('p', project.stack.join(' · ')));
-    if (info?.checks?.length) {
-      const list = element('ul');
-      for (const check of info.checks) list.append(element('li', check));
-      detail.append(element('h4', 'Recorded verification'), list);
+    content.append(node('p', project.summary), node('p', project.problem),
+      node('p', project.stack.join(' · '), 'technical'));
+    if (Array.isArray(info?.checks) && info.checks.length) {
+      const list = node('ul');
+      for (const check of info.checks) list.append(node('li', check));
+      content.append(node('h3', 'Recorded verification'), list);
     }
   }
-  detail.append(link('Open GitHub repository', repoLink(project.id)));
-  if (info?.report === true) detail.append(link('Public test report', repoLink(project.id) + '/blob/HEAD/docs/test-results.md'));
+  links.append(external('GitHub repository', repoLink(project.id)));
+  if (info?.report === true) links.append(external('Public test report', repoLink(project.id) + '/blob/HEAD/docs/test-results.md'));
+  content.append(links);
 }
 
-function navigate(input, history = true, focus = true) {
-  const action = safeAction(input);
-  if (!action) return;
-  if (action.type === 'back') {
-    navigate(breadcrumbs.pop() || { type: 'home' }, false);
-    return;
+function renderEarlier(latest) {
+  heading('Repository collection', latest ? 'Recent public work' : 'Earlier projects');
+  const earlier = Array.isArray(snapshot.earlier) ? snapshot.earlier : [];
+  const rows = latest ? [...earlier, ...projects.map(project => ({ name: project.name, id: project.id,
+    github: repoLink(project.id), updated: snapshot.projects[project.id]?.updated }))].sort((a, b) =>
+    (b.updated || '').localeCompare(a.updated || '')) : earlier;
+  for (const project of rows.slice(0, latest ? 4 : 30)) {
+    const id = project.id ?? project.name;
+    if (!/^[a-z0-9_.-]+$/i.test(id)) continue;
+    if (latest && !project.updated) continue;
+    const group = node('p');
+    group.append(external(project.name ?? id, 'https://github.com/' + owner + '/' + id));
+    if (project.updated) group.append(' · ' + project.updated.slice(0, 10));
+    content.append(group);
   }
-  if (history && (view.type !== action.type || view.id !== action.id)) {
-    breadcrumbs.push(view);
-    if (breadcrumbs.length > 20) breadcrumbs.shift();
+  if (!content.childElementCount) content.append(node('p', latest ?
+    'No approved publication dates are available in the current snapshot.' :
+    'No earlier projects are currently approved for this collection.'));
+}
+
+function render(action) {
+  content.replaceChildren();
+  content.scrollTop = 0;
+  if (action.id) { renderDetail(action); return; }
+  switch (action.type) {
+    case 'profile':
+      heading('Professional profile', 'Satyam Kumar');
+      content.append(node('p', profile.overview), external('GitHub profile', 'https://github.com/' + owner));
+      break;
+    case 'comparison':
+      heading('Engineering comparison', action.ids.map(id => byId[id].name).join(' / '));
+      for (const id of action.ids) {
+        const project = byId[id];
+        content.append(node('h3', project.name), node('p', project.summary),
+          node('p', project.stack.join(' · '), 'technical'), button('Open ' + project.name, () => navigate({ type: 'project', id })));
+      }
+      break;
+    case 'earlier': renderEarlier(false); break;
+    case 'release': renderEarlier(true); break;
+    case 'github':
+      heading('Public source', 'GitHub');
+      content.append(external('Open Satyam Kumar’s GitHub profile', 'https://github.com/' + owner));
+      break;
+    case 'live':
+      heading('Deployment registry', 'Live applications');
+      if (registry['ishu-ai']?.status === 'verified-live' &&
+          registry['ishu-ai'].url === 'https://ksatyam04.github.io/ishu-ai/') {
+        content.append(external('ISHU', registry['ishu-ai'].url));
+      }
+      content.append(node('p', 'Flagship project deployment evidence is pending.'));
+      break;
+    default: {
+      heading('Repository collection', action.filter ? 'Projects using ' + action.filter : 'Flagship engineering');
+      const rows = projects.filter(project => !action.filter || project.stack.some(item => normalize(item).includes(action.filter)));
+      content.append(rows.length ? lists(rows) : node('p', 'No flagship projects list that technology.'));
+      if (!action.filter) content.append(button('Earlier projects', () => navigate({ type: 'earlier' })));
+    }
+  }
+}
+
+function validate(action) {
+  if (!action || typeof action !== 'object') return null;
+  if (action.type === 'comparison') {
+    if (!Array.isArray(action.ids)) return null;
+    const ids = [...new Set(action.ids)].filter(id => Object.hasOwn(byId, id)).slice(0, 4);
+    return ids.length > 1 ? { type: action.type, ids } : null;
+  }
+  if (localScenes.has(action.type)) return { type: action.type };
+  const permitted = safeAction(action);
+  if (permitted?.type === 'projects' && /^[a-z0-9.+-]{1,24}$/.test(action.filter ?? '')) permitted.filter = action.filter;
+  return permitted;
+}
+
+function navigate(request, push = true) {
+  const action = validate(request);
+  if (!action) return;
+  if (action.type === 'back') { navigate(views.pop() ?? { type: 'home' }, false); return; }
+  const different = JSON.stringify(action) !== JSON.stringify(view);
+  if (different && push) {
+    views.push(view);
+    if (views.length > 18) views.shift();
+  }
+  if (action.id && action.id !== selected) {
+    prior = selected;
+    selected = action.id;
   }
   view = action;
-  selected = action.id;
-  if (selected) {
-    renderDetail(action);
-    state('presenting');
-    if (focus) detail.focus();
+  const showing = action.type !== 'home';
+  machine.set('NAVIGATING');
+  scene.hidden = !showing;
+  workspace.dataset.layout = showing ? 'scene' : 'standby';
+  if (showing) {
+    render(action);
+    title.focus({ preventScroll: true });
+    if (different) cues.play('open');
   } else {
-    detail.hidden = true;
-    if (focus && action.type === 'projects') get('#projects-title').focus();
-    if (focus && action.type === 'home') query.focus();
+    if (different) cues.play('close');
+    query.focus({ preventScroll: true });
   }
-  renderList();
+  settle();
 }
+
+const special = [
+  [/^(?:hi|hey|hello)[ !,.]*(?:ishu)?[!.]*$/u, 'Hello. How can I help you explore Satyam’s work?'],
+  [/^(?:(?:return|go|back) to )?(?:standby|home)[!.]*$/u, 'Standing by.', { type: 'home' }],
+  [/^(?:show(?: me)? |list )?(?:his |the )?(?:earlier|previous|older) (?:work|projects)[?!.]*$/u, 'Here is the earlier-work collection.', { type: 'earlier' }],
+  [/^(?:show(?: me)? |what is )?(?:his |the )?(?:recent|newest|latest) projects?[?!.]*$/u, 'Here is the approved recent public work.', { type: 'release' }],
+  [/^(?:which|what) (?:applications|apps|projects) (?:are live|can i try)(?: right now)?[?!.]*$/u, 'Here are the verified live application links.', { type: 'live' }],
+  [/^(?:show(?: me)?|open) (?:his |satyam’s |satyam's )?(?:github|github profile)[?!.]*$/u, 'Here is Satyam’s public GitHub profile.', { type: 'github' }],
+  [/^(?:what has (?:he|satyam) built|show(?: me)? (?:his |the )?(?:best |top )?(?:four |4 )?projects)[?!.]*$/u,
+    'Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS.', { type: 'projects' }],
+];
 
 function ask(question) {
   const message = question.trim();
   if (!message) return;
+  cues.unlock();
   speech.cancel();
-  stopMeter();
-  state('searching');
-  const result = interpret(message, { project: selected });
-  const entry = element('article');
-  entry.append(element('p', message, 'query'), element('p', result.text));
-  for (const citation of result.citations) entry.append(link(citation.label, citation.url));
-  response.append(entry);
-  while (response.children.length > 12) response.firstElementChild.remove();
-  response.hidden = false;
-  response.scrollTop = response.scrollHeight;
   query.value = '';
-  if (result.action) navigate(result.action, true, result.action.type !== 'home');
-  else state('idle');
-  speech.speak(result.text, speakingSettings(result.language));
-}
-
-function drawMesh() {
-  const group = get('#mesh');
-  const ns = 'http://www.w3.org/2000/svg';
-  const points = Array.from({ length: 68 }, (_, index) => {
-    const y = 1 - 2 * (index + .5) / 68;
-    const radius = Math.sqrt(1 - y * y);
-    const angle = index * Math.PI * (3 - Math.sqrt(5));
-    return [310 + Math.cos(angle) * radius * 149, 310 + y * 149, Math.sin(angle) * radius];
-  });
-  for (const [index, [x, y, depth]] of points.entries()) {
-    for (const [otherX, otherY, otherDepth] of points.slice(index + 1)) {
-      const distance = Math.hypot(x - otherX, y - otherY, 125 * (depth - otherDepth));
-      if (distance > 48 || distance < 15) continue;
-      const line = document.createElementNS(ns, 'line');
-      for (const [key, val] of Object.entries({x1:x,y1:y,x2:otherX,y2:otherY,stroke:'#9ef7ee','stroke-opacity':depth > 0 ? .35 : .13})) line.setAttribute(key,val);
-      group.append(line);
-    }
-    const dot = document.createElementNS(ns, 'circle');
-    for (const [key, val] of Object.entries({cx:x,cy:y,r:depth > .4 ? 2.15 : 1.2,fill:'#8cf5e8',opacity:depth > 0 ? .85 : .25})) dot.setAttribute(key,val);
-    group.append(dot);
+  machine.set('UNDERSTANDING');
+  const text = normalize(message);
+  const matched = special.find(([pattern]) => pattern.test(text));
+  const contextLive = selected && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
+  const comparePrior = selected && prior && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
+  const technology = /^which projects use ([a-z0-9.+-]{1,24})[?!.]*$/u.exec(text);
+  let result;
+  if (matched) result = { text: matched[1], action: matched[2] };
+  else if (contextLive) result = { text: 'The project’s media and live panel lists verified options.', action: { type: 'demo', id: selected } };
+  else if (comparePrior) result = { text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
+    action: { type: 'comparison', ids: [selected, prior] } };
+  else if (technology) result = { text: 'I filtered the flagship projects by ' + technology[1] + '.',
+    action: { type: 'projects', filter: technology[1] } };
+  else {
+    machine.set('RETRIEVING');
+    result = interpret(message, { project: selected });
+    if (result.intent === 'profile') result.action = { type: 'profile' };
+    if (result.intent === 'compare') result.action = { type: 'comparison', ids: result.citations.map(item => item.url.split('/').at(-1)) };
   }
+  machine.set('GENERATING');
+  response.textContent = result.text;
+  history.unshift({ message, answer: result.text });
+  if (history.length > 12) history.pop();
+  showHistory();
+  if (result.action) navigate(result.action);
+  else settle();
+  say(result.text, result.language);
 }
 
+function showHistory() {
+  const list = get('#history-items');
+  list.replaceChildren(...history.map(({ message, answer }) => {
+    const item = node('article');
+    item.append(node('strong', message), node('p', answer));
+    return item;
+  }));
+  if (!history.length) list.append(node('p', 'No messages in this session.'));
+}
+
+function drawer(id, show) {
+  for (const name of ['settings', 'history']) {
+    const visible = show && name === id;
+    get('#' + name).hidden = !visible;
+    get('#' + name + '-button').setAttribute('aria-expanded', String(visible));
+  }
+  (show ? get('#close-' + id) : get('#' + id + '-button')).focus();
+}
+
+function setVoice(enabled) {
+  voiceOn = enabled;
+  get('#spoken').checked = enabled;
+  speech.enable(enabled);
+  get('#initialize').textContent = enabled ? 'Mute voice' : 'Initialize voice ↗';
+}
+
+function interrupt() {
+  speech.cancel();
+  machine.set('INTERRUPTED');
+  query.focus();
+}
+
+get('#initialize').addEventListener('click', () => {
+  cues.unlock();
+  if (voiceOn) { setVoice(false); return; }
+  setVoice(true);
+  response.textContent = introduction;
+  say(introduction);
+});
+mic.addEventListener('click', () => {
+  cues.unlock();
+  if (speech.isListening()) {
+    speech.listen(get('#language').value);
+    return;
+  }
+  if (machine.current === 'SPEAKING') interrupt();
+  if (speech.canSpeak) setVoice(true);
+  if (speech.listen(get('#language').value)) startMeter();
+});
+get('#stop').addEventListener('click', interrupt);
+get('#return').addEventListener('click', () => navigate({ type: 'back' }));
 get('#ask').addEventListener('submit', event => { event.preventDefault(); ask(query.value); });
-mic.addEventListener('click', () => { if (speech.listen(get('#language').value)) startMeter(); else stopMeter(); });
-get('#voice-toggle').addEventListener('click', event => {
-  voiceOn = !voiceOn;
-  speech.enable(voiceOn);
-  event.currentTarget.textContent = voiceOn ? 'Mute voice' : 'Enable voice';
-  event.currentTarget.setAttribute('aria-pressed', String(voiceOn));
-  if (voiceOn) speech.speak(profile.intro, speakingSettings());
+query.addEventListener('focus', () => {
+  if (['STANDBY'].includes(machine.current)) settle();
 });
-for (const button of document.querySelectorAll('[data-query]')) button.addEventListener('click', () => ask(button.dataset.query));
-for (const item of document.querySelectorAll('[data-nav]')) item.addEventListener('click', event => { event.preventDefault(); navigate({type:item.dataset.nav}); });
-get('#project-search').addEventListener('input', renderList);
-get('#settings-button').addEventListener('click', event => {
-  const panel = get('#settings');
-  panel.hidden = !panel.hidden;
-  event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
-  if (!panel.hidden) get('#language').focus();
+for (const control of document.querySelectorAll('[data-query]')) control.addEventListener('click', () => ask(control.dataset.query));
+for (const id of ['settings', 'history']) {
+  get('#' + id + '-button').addEventListener('click', () => drawer(id, get('#' + id).hidden));
+  get('#close-' + id).addEventListener('click', () => drawer(id, false));
+}
+get('#clear-chat').addEventListener('click', () => {
+  history.length = 0;
+  response.textContent = introduction;
+  showHistory();
 });
-get('#low-motion').addEventListener('change', event => document.documentElement.classList.toggle('reduced', event.target.checked));
-get('#clear-chat').addEventListener('click', () => { speech.cancel(); response.replaceChildren(); response.hidden = true; breadcrumbs.length = 0; navigate({type:'home'}, false); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape') { speech.cancel(); stopMeter(); } });
-window.addEventListener('offline', () => { if (!speech.isListening()) state('idle'); });
-window.addEventListener('online', () => { if (!speech.isListening()) state('idle'); });
-window.addEventListener('pagehide', () => { speech.cancel(); stopMeter(); });
-drawMesh();
-renderList();
-state('idle');
-fetch('./knowledge/snapshot.json').then(result => {
-  if (!result.ok) throw new Error('Snapshot unavailable');
-  return result.json();
-}).then(data => {
-  if (data.schema !== 1 || !data.projects || typeof data.projects !== 'object') return;
-  snapshot = data;
-  renderList();
-  if (view.id) renderDetail(view);
-  const items = Array.isArray(data.earlier) ? data.earlier : [];
-  const earlier = get('#earlier');
-  for (const item of items) {
-    if (!item || !/^[a-zA-Z0-9_.-]{1,100}$/.test(item.id) || typeof item.area !== 'string') continue;
-    const row = element('li');
-    row.append(link(item.id, 'https://github.com/Ksatyam04/' + encodeURIComponent(item.id)),
-      document.createTextNode(' · ' + item.area));
-    earlier.append(row);
+get('#sound').addEventListener('change', () => { cues.unlock(); cues.play('initialize'); });
+get('#low-motion').addEventListener('change', event => {
+  workspace.dataset.lowMotion = String(event.target.checked);
+  core.refresh();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  for (const id of ['settings', 'history']) {
+    if (!get('#' + id).hidden) { drawer(id, false); return; }
   }
-  get('#discovery').hidden = earlier.children.length === 0;
-}).catch(() => {});
+  if (!get('#stop').hidden) { interrupt(); return; }
+  if (view.type !== 'home') navigate({ type: 'back' });
+});
+for (const name of ['online', 'offline']) window.addEventListener(name, settle);
+window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);
+refreshVoices();
+get('#initialize').disabled = !speech.canSpeak;
+get('#spoken').disabled = !speech.canSpeak;
+get('#spoken').addEventListener('change', event => setVoice(event.target.checked));
+mic.disabled = !speech.canListen;
+if (!speech.canListen) note.textContent = 'Voice input is unavailable in this browser. Type your question.';
+showHistory();
+settle();
+
+async function readKnowledge(file, assign) {
+  try {
+    const result = await fetch('./knowledge/' + file);
+    if (!result.ok) return;
+    const value = await result.json();
+    assign(value);
+    if (view.type !== 'home') render(view);
+  } catch {
+    // Embedded reviewed passages remain available during a network failure.
+  }
+}
+readKnowledge('snapshot.json', value => {
+  if (value && value.projects && Array.isArray(value.earlier)) snapshot = value;
+});
+readKnowledge('live-project-registry.json', value => {
+  if (value && value.schema === 1 && value.projects) registry = value.projects;
+});

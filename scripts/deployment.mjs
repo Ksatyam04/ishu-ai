@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 const url = process.argv[2] || 'https://ksatyam04.github.io/ishu-ai/';
 const base = new URL(url);
 assert.ok(base.href === 'https://ksatyam04.github.io/ishu-ai/' ||
-  (base.protocol === 'http:' && base.hostname === '127.0.0.1' && base.port === '5105'));
-for (const [path, match] of [['', /ISHU.*engineering portfolio/], ['app.mjs', /renderDetail/],
-  ['styles.css', /core-shell/], ['knowledge/snapshot.json', /commerceiq/]]) {
+  (base.protocol === 'http:' && base.hostname === '127.0.0.1' && /^51\d{2}$/.test(base.port)));
+for (const [path, match] of [['', /id="workspace"/], ['app.mjs', /renderDetail/],
+  ['styles.css', /core-position/], ['knowledge/snapshot.json', /commerceiq/]]) {
   const response = await fetch(new URL(path, base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
   assert.equal(response.status, 200, path);
   assert.match(await response.text(), match);

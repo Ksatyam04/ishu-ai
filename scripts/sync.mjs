@@ -95,8 +95,9 @@ export async function synchronize(output, cacheFile) {
     if (!sha.test(commit.sha) || !sha.test(commit.commit?.tree?.sha)) throw new Error('Unexpected public GitHub commit.');
     const project = projects.find(item => item.id === repo.name);
     const existing = previous.projects?.[repo.name];
+    const updated = /^\d{4}-\d\d-\d\dT/.test(repo.pushed_at ?? '') ? repo.pushed_at : null;
     if (project && existing?.commit === commit.sha) {
-      content.projects[repo.name] = existing;
+      content.projects[repo.name] = { ...existing, updated };
       continue;
     }
     const [languages, tree] = await Promise.all([
@@ -104,7 +105,7 @@ export async function synchronize(output, cacheFile) {
     ]);
     const available = new Set(tree.tree?.filter(item => item.type === 'blob').map(item => item.path));
     if (!project) {
-      content.earlier.push({ id: repo.name, area: classify(repo, languages), commit: commit.sha });
+      content.earlier.push({ id: repo.name, area: classify(repo, languages), commit: commit.sha, updated });
       continue;
     }
     const report = available.has('docs/test-results.md');
@@ -115,7 +116,7 @@ export async function synchronize(output, cacheFile) {
     const checks = verifiedChecks(evidence);
     const ci = workflow?.workflow_runs?.some(run => run.head_sha === commit.sha && run.conclusion === 'success') ?? false;
     content.projects[repo.name] = {
-      commit: commit.sha, stage: checks.length || ci ? 'In development · public verification recorded' : 'In development',
+      commit: commit.sha, updated, stage: checks.length || ci ? 'In development · public verification recorded' : 'In development',
       report, checks, ci, files: project.code.filter(path => available.has(path)),
       languages: Object.keys(languages).filter(language => /^[A-Za-z+# .-]{1,25}$/.test(language)).slice(0, 12),
       designDiagram: available.has('docs/architecture.md'), releasePublished: Boolean(release?.published_at),
