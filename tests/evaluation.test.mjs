@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
 import { recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
+import { browserPrompts, interpreterPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 
 test('scoring compares full actions and counts a relevant passage at rank five but not six', () => {
   validateCases(scoringCases);
@@ -55,7 +56,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     await rmdir(root);
   });
 
-  const fixture = { id: 'gate-report-error', input: 'Bring up the OpsLedger overview for the local gate check',
+  const fixture = { id: 'gate-report-error', input: `Bring up the OpsLedger overview for gate check ${randomUUID()}`,
     intent: 'project', action: { type: 'architecture', id: 'opsledger' }, relevantPassages: ['opsledger/overview'] };
   const run = () => runHoldout(root, datasetId);
   const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
@@ -89,7 +90,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
 
   for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
-    scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input]) {
+    scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input,
+    interpreterPrompts.retryDelivery.toUpperCase(), unsupportedPrompts[0], browserPrompts.pythonProjects]) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);
@@ -105,9 +107,15 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded (attempt|report)/);
   const summary = runs.find(result => result.status === 'fulfilled').value;
   assert.equal(summary.errorCases, 1);
+  assert.equal(summary.intent.meetsTarget, true);
+  assert.equal(summary.navigation.meetsTarget, false);
+  assert.equal(summary.recallAt5.meetsTarget, true);
   assert.equal(Object.hasOwn(summary, 'errors'), false);
   const saved = await readFile(reportPath, 'utf8');
-  assert.equal(JSON.parse(saved).errors.length, summary.errorCases);
+  assert.deepEqual(JSON.parse(saved).errors, [{ id: fixture.id, action: {
+    expected: fixture.action,
+    actual: { type: 'project', id: 'opsledger' },
+  } }]);
   assert.equal(saved.includes(fixture.input), false);
   const attempt = await readFile(attemptPath, 'utf8');
   await Promise.all([casesPath, reviewPath, reportPath].map(file => rm(file)));

@@ -20,9 +20,9 @@ The original regression set matched all 36 intent labels and all 14 expected des
 
 The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent on 2026-12-02, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before reserving an attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured.
 
-The direct holdout entry point previously accepted a development prompt when the caller supplied an empty exclusion list. The runner now loads the exclusions itself. The synthetic gate test rejects overlaps from both development sets and the scorer fixtures before reservation. It also verifies exact file digests, UTF-8 input from Windows editors, a single reservation under concurrent attempts, and retry rejection from a recorded attempt or report.
+The overlap check previously accepted an existing interpreter regression prompt about OpsLedger delivery retries. The runner now reads the same typed prompts as the interpreter tests and browser checks. The synthetic gate test verifies that interpreter, browser, scorer and bundled development prompts are rejected before reservation. It also checks exact file digests, UTF-8 input from Windows editors, a single reservation under concurrent attempts, and retry rejection from a recorded attempt or report. Its accepted synthetic fixture verified a missed navigation target and a case error saved only in the local report.
 
-`py -3.12 scripts/project.py test` passed all 18 tests. `py -3.12 scripts/project.py verify` reproduced the development scores and validated a static artifact of 13 allowlisted files and 100,876 uncompressed bytes. [Evaluation protocol](../evaluation/README.md)
+`py -3.12 scripts/project.py test` passed all 18 tests. `py -3.12 scripts/project.py verify` reproduced the development scores and validated a static artifact of 13 allowlisted files and 101,460 uncompressed bytes. [Evaluation protocol](../evaluation/README.md)
 
 ## Workstation verification
 

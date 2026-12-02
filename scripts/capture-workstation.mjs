@@ -3,6 +3,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { chromium } from 'playwright-core';
+import { browserPrompts } from '../evaluation/regression-prompts.mjs';
 
 const target = new URL(process.argv[2] ?? 'http://127.0.0.1:5105/ishu-ai/');
 const output = resolve(process.argv[3] ?? 'test-results/media');
@@ -42,15 +43,15 @@ try {
   });
   await step('Open CommerceIQ and inspect an architecture component.', async () => {
     await page.getByRole('button', { name: /CommerceIQ/ }).click();
-    await ask('Show its architecture');
+    await ask(browserPrompts.architecture);
     await page.getByText('Source files', { exact: true }).click();
   });
   await step('Compare CommerceIQ and OpsLedger using their reviewed public descriptions.', async () => {
-    await ask('Compare CommerceIQ and OpsLedger');
+    await ask(browserPrompts.compare);
     await page.getByRole('heading', { name: 'CommerceIQ / OpsLedger' }).waitFor();
   });
   await step('Return to standby restores the core.', async () => {
-    await ask('Return to standby');
+    await ask(browserPrompts.standby);
     await page.locator('#scene').waitFor({ state: 'hidden' });
   }, 2100);
   await context.close();
