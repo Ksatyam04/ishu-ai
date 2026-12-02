@@ -67,6 +67,16 @@ try {
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
     await ask('Open BookWise');
     await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    await ask('Which projects use Python?');
+    await page.getByRole('heading', { name: 'Projects using python' }).waitFor();
+    for (const name of [/CommerceIQ/, /BookWise/, /BillSense/, /Office & Inventory/]) {
+      await list.getByRole('button', { name }).waitFor();
+    }
+    await ask('Which projects use MySQL?');
+    await list.getByRole('button', { name: /Office & Inventory/ }).waitFor();
+    assert.equal(await list.getByRole('button').count(), 1);
+    await ask('Which projects use Elixir?');
+    await list.getByText('No approved projects list that technology.').waitFor();
     await ask('Return to standby');
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await page.getByRole('button', { name: /CommerceIQ/ }).click();

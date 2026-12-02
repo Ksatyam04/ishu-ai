@@ -69,7 +69,8 @@ export const byId = Object.assign(Object.create(null), Object.fromEntries(projec
 export const earlierProjects = [
   {
     id: 'bookwise', repository: 'Book-wise-Book-recommender-system-', name: 'BookWise',
-    area: 'Recommender systems', aliases: ['bookwise', 'book wise', 'the book recommender'],
+    area: 'Recommender systems', stack: ['Python', 'Flask', 'JavaScript'],
+    aliases: ['bookwise', 'book wise', 'the book recommender'],
     summary: 'Book recommendations from a fictional library and synthetic reader ratings.',
     workflow: 'Choose a title to inspect its item-to-item recommendations.',
     limitation: 'The demo uses a fixed sample of fictional books and readers.',
@@ -78,7 +79,8 @@ export const earlierProjects = [
   },
   {
     id: 'billsense', repository: 'BillSense-AI-Electricity-Bill-Analyser', name: 'BillSense',
-    area: 'Electricity bill analysis', aliases: ['billsense', 'bill sense', 'electricity bill analyser', 'electricity bill calculator'],
+    area: 'Electricity bill analysis', stack: ['Python', 'Flask', 'JavaScript'],
+    aliases: ['billsense', 'bill sense', 'electricity bill analyser', 'electricity bill calculator'],
     summary: 'An electricity bill explorer. Compare usage scenarios and see how progressive rates, fixed charges, fuel surcharges and duties change the total.',
     workflow: 'Choose a sample tariff. Compare two usage levels, then read the charge and slab breakdowns.',
     limitation: 'Sample tariffs are fictional. The original application is written in Flask. This demo runs locally in your browser.',
@@ -87,7 +89,8 @@ export const earlierProjects = [
   },
   {
     id: 'inventory', repository: 'Office-and-Inventory-managenent-system', name: 'Office & Inventory Management',
-    area: 'Inventory workflows', aliases: ['office & inventory management', 'office and inventory management',
+    area: 'Inventory workflows', stack: ['Python', 'Tkinter', 'MySQL', 'JavaScript'],
+    aliases: ['office & inventory management', 'office and inventory management',
       'office inventory management', 'office and inventory', 'office inventory', 'inventory management', 'stock register'],
     summary: 'A stock register for office supplies. Record a receipt or issue and watch quantities, reorder status and the movement journal update.',
     workflow: 'Filter the register, select a stock item, and apply a stock-in or stock-out movement.',

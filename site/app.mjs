@@ -331,9 +331,20 @@ function render(action) {
       break;
     default: {
       heading('Repository collection', action.filter ? 'Projects using ' + action.filter : 'Flagship engineering');
-      const rows = projects.filter(project => !action.filter || project.stack.some(item => normalize(item).includes(action.filter)));
-      content.append(rows.length ? lists(rows) : node('p', 'No flagship projects list that technology.'));
-      if (!action.filter) content.append(button('Earlier projects', () => navigate({ type: 'earlier' })));
+      if (!action.filter) {
+        content.append(lists(projects), button('Earlier projects', () => navigate({ type: 'earlier' })));
+        break;
+      }
+      const matches = project => project.stack.some(item => normalize(item).includes(action.filter));
+      const flags = projects.filter(matches);
+      const older = earlierProjects.filter(matches);
+      if (flags.length) content.append(node('h3', 'Flagship projects'), lists(flags));
+      if (older.length) {
+        const group = node('div', undefined, 'scene-list');
+        for (const item of older) group.append(earlierRow(item));
+        content.append(node('h3', 'Earlier projects'), group);
+      }
+      if (!flags.length && !older.length) content.append(node('p', 'No approved projects list that technology.'));
     }
   }
 }
@@ -423,7 +434,7 @@ function ask(question) {
   else if (contextLive) result = { text: 'The project’s media and live panel lists verified options.', action: { type: 'demo', id: selected } };
   else if (comparePrior) result = { text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
     action: { type: 'comparison', ids: [selected, prior] } };
-  else if (technology) result = { text: 'I filtered the flagship projects by ' + technology[1] + '.',
+  else if (technology) result = { text: 'I filtered the approved projects by ' + technology[1] + '.',
     action: { type: 'projects', filter: technology[1] } };
   else {
     machine.set('RETRIEVING');
