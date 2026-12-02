@@ -37,8 +37,11 @@ try {
     await ask('Why did he choose software after electronics?', /formal minor.*reports later working/);
     await ask('How much did he score in Class 10?', /77\.60%.*main five/);
     await ask('What did he get in class 12 overall?', /80\.40%.*excluding Physical Education/);
+    await ask('And his best five?', /82\.40%.*alternative/);
+    await ask('And across all six subjects?', /79\.50%/);
     await ask('What was his maths score?', /78\/100/);
     await ask('What CGPA did he get at college?', /6\.98\/10.*69\.80%/);
+    await ask('How many credits did he get?', /earned 196.*180 required/);
     await ask('Where did he complete his graduation?', /Maharaja Surajmal Institute of Technology/);
     await ask('What did he score in Supervised and Deep Learning?', /91\/100/);
     await ask('What was his roll number?', /Private details/);

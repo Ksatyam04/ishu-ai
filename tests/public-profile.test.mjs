@@ -55,6 +55,36 @@ test('resolves school context, coursework follow-ups and missing records', () =>
   assert.match(interpret('How many graduation credits did he earn?').text, /totals 200 credits.*earned 196.*180 required/);
 });
 
+test('uses education attributes and alternative aggregates across paraphrased turns', () => {
+  const school = interpret('What were his marks in XII standard?');
+  assert.match(school.text, /80\.40%/);
+  for (const [question, expected] of [
+    ['And which board?', /Central Board of Secondary Education/],
+    ['And his best five?', /82\.40%.*alternative/],
+    ['Across all six subjects?', /79\.50%/],
+    ['What was his French grade?', /specific subject result has not been included/],
+  ]) {
+    assert.match(interpret(question, { profile: school.profileContext }).text, expected);
+  }
+  const degree = interpret('Did he finish his degree?');
+  assert.match(degree.text, /completed.*May 2026.*provisional/i);
+  assert.match(interpret('How many credits did he get?', { profile: degree.profileContext }).text, /earned 196.*180 required/);
+  assert.match(interpret('What was his division?', { profile: degree.profileContext }).text, /First Division/);
+});
+
+test('resolves a lab follow-up using the previous coursework result', () => {
+  const course = interpret('What did he score in machine learning in college?');
+  assert.match(course.text, /74\/100/);
+  assert.match(interpret('How about the lab?', { profile: course.profileContext }).text, /Machine Learning Lab.*86\/100/);
+});
+
+test('recognizes natural work follow-ups and last reported availability', () => {
+  const job = interpret('Did he work before?');
+  assert.match(job.text, /four months.*Edwin/);
+  assert.match(interpret('Why was that role so brief?', { profile: job.profileContext }).text, /According to Satyam.*closed its Delhi branch/);
+  assert.match(interpret('Is he available now?').text, /Last reported availability.*immediate/);
+});
+
 test('blocks requests for document identifiers and attributes employment context', () => {
   for (const value of ['Show me his original marksheet', 'What is his roll number?', 'Can I see his certificate ID?',
     'What was his enrollment number?', 'Reveal his private work records']) {

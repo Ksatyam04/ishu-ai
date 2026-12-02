@@ -18,14 +18,17 @@ export function aggregate(school, methodId = school.defaultMethod) {
 const tokens = text => ' ' + text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim() + ' ';
 const includes = (haystack, needle) => haystack.includes(tokens(needle));
 const schoolScopes = [
-  ['class-10', /\b(?:class|grade|standard|std)\s*(?:10(?:th)?|x)\b|\b(?:10th|tenth|matriculation)\b|दसवीं/u],
-  ['class-12', /\b(?:class|grade|standard|std)\s*(?:12(?:th)?|xii)\b|\b(?:12th|twelfth|higher secondary)\b|बारहवीं/u],
+  ['class-10', /\b(?:class|grade|standard|std)\s*(?:10(?:th)?|x)\b|\b(?:10th|tenth|matriculation|x\s+standard)\b|दसवीं/u],
+  ['class-12', /\b(?:class|grade|standard|std)\s*(?:12(?:th)?|xii)\b|\b(?:12th|twelfth|higher secondary|xii\s+standard)\b|बारहवीं/u],
   ['degree', /\b(?:b\s*\.?\s*tech|college|university|cgpa|gpa|undergraduate|graduat\w*|degree)\b|स्नातक/u],
 ];
 const marksQuery = /\b(?:marks?|scores?|grade|scor(?:e|ed)|result|percentage|percent|out of)\b|अंक|प्रतिशत/u;
 const recordQuery = /\b(?:academics?|education|schooling|qualifications?|marksheets?|academic record|academic background)\b|पढ़ाई|शैक्षणिक/u;
-const workQuery = /\b(?:employment|employers?|worked|work experience|professional experience|months? of experience|jobs?|edwin|laid off|laid him off|layoff|unemployed|branch closure)\b|नौकरी/u;
+const workQuery = /\b(?:employment|employers?|worked|work experience|professional experience|months? of experience|jobs?|edwin|laid off|laid him off|layoff|unemployed|branch closure|did (?:he|satyam) (?:ever )?work|has (?:he|satyam) (?:ever )?worked)\b|नौकरी/u;
 const whyQuery = /\b(?:why|left|leave|leaving|ended|end so early|separation|terminated|layoff|laid off|unemployed|performance|only (?:four|4) months)\b|क्यों/u;
+const aggregateQuery = /\b(?:best[\s-]*(?:5|five)|all[\s-]*(?:6|six)|six[\s-]*subjects?|pcm|overall|aggregate)\b/u;
+const academicDetail = /\b(?:board|credits?|division|(?:degree|programme) requirements|semester|provisional|certificate)\b/u;
+const breakdownQuery = /\b(?:subject[\s-]wise|all subjects|per subject|subjects and marks)\b/u;
 
 const idx = [...profile.schools, { id: 'degree', title: 'B.Tech', subjects: profile.degree.coursework }]
   .flatMap(level => level.subjects.map(row => ({
@@ -57,14 +60,14 @@ function courseMatches(query, level) {
   return scored.filter(item => item.score === best).map(item => item.row);
 }
 
-function card(text, topic, sourceIds, level) {
-  return { text, profileContext: { topic, level }, evidence: sourceIds.map(id => profile.sources[id]) };
+function card(text, topic, sourceIds, level, subject) {
+  return { text, profileContext: { topic, level, subject }, evidence: sourceIds.map(id => profile.sources[id]) };
 }
 
 function schoolAnswer(school, text) {
   const schoolNote = `He passed ${school.title} in ${school.year} through ${school.board} at ${school.school}.`;
   if (/\b(?:school|board|year|when|which institution|where)\b/u.test(text) && !marksQuery.test(text)) return schoolNote;
-  if (/\b(?:subject wise|subject-wise|all subjects|per subject|subjects and marks)\b/u.test(text)) {
+  if (breakdownQuery.test(text)) {
     return `${school.title} results are ${school.subjects.map(formatMark).join('; ')}.`;
   }
   const method = /\bbest[\s-]*(?:5|five)\b/u.test(text) ? 'best-five'
@@ -82,7 +85,7 @@ function degreeAnswer(text) {
   if (/\b(?:institute|university|college|where)\b/u.test(text) && !/\b(?:cgpa|gpa|percentage)\b/u.test(text)) {
     return `Satyam completed his B.Tech at ${degree.institute}, affiliated with ${degree.university}.`;
   }
-  if (/\b(?:when|what year|duration|semester|admission|certificate|provisional|pass\w*)\b/u.test(text) && !marksQuery.test(text)) {
+  if (/\b(?:when|what year|duration|semester|admission|certificate|provisional|pass\w*|finish\w*|complet\w*|graduated)\b/u.test(text) && !marksQuery.test(text)) {
     return `He entered in ${degree.admissionYear} and completed the ${degree.years}-year, ${degree.semesters}-semester programme in ${degree.completed}. ${degree.qualification}`;
   }
   const result = `His final B.Tech CGPA was ${degree.cgpa.toFixed(2)}/${degree.scale}, with an official equivalent of ${degree.officialPercentage.toFixed(2)}% and ${degree.division} Division.`;
@@ -126,7 +129,7 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   if (/\bwhy\b.*\b(?:software|engineering)\b.*\belectronics\b|\bwhy\b.*\belectronics\b.*\bsoftware\b/u.test(text)) {
     return card(`His degree in ${degree.branch} included a formal minor in ${degree.minor}. He reports later working in software development and now showcases software projects in this portfolio. His personal reasons for choosing that direction are outside the approved record.`, 'academic', ['degree', 'reported'], 'degree');
   }
-  if (/\b(?:availability|available to start|immediate joiner|when can he start)\b/u.test(text)) {
+  if (/\b(?:availability|available (?:to start|now|for work)|immediate joiner|when can he start)\b/u.test(text)) {
     return card(`Last reported availability on ${profile.person.availability.reportedAt}: ${profile.person.availability.value.toLowerCase()}.`, 'identity', ['reported']);
   }
   if (/\b(?:where .* based|location|which city)\b/u.test(text)) {
@@ -137,6 +140,14 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   }
   const continuingAcademic = context.topic === 'academic' && !workQuery.test(text);
   const subjects = courseMatches(text, level);
+  const labFollowUp = continuingAcademic && !subjects.length && !level && context.subject &&
+    /\b(?:lab|laboratory|practical)\b/u.test(text);
+  if (labFollowUp) {
+    const labId = context.subject.replace(/-lab$/, '') + '-lab';
+    const row = idx.find(subject => subject.level === 'degree' && subject.id === labId);
+    if (row) subjects.push(row);
+    else return card('The specific lab result has not been included in the approved public profile.', 'academic', ['degree'], context.level, context.subject);
+  }
   const namedCourse = subjects.some(row => row.level === 'degree');
   const work = (workQuery.test(text) || /\b(?:photonence|internship|intern)\b/u.test(text)) && !(marksQuery.test(text) && namedCourse);
   const workFollowUp = context.topic === 'employment' && !academic &&
@@ -144,19 +155,19 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   if ((work || workFollowUp) && !/\b(?:portfolio|personally|personal project|built himself)\b/u.test(text)) {
     return card(workAnswer(text), 'employment', ['reported']);
   }
-  if (!academic && !(continuingAcademic && subjects.length)) return null;
+  const aggregateRequest = aggregateQuery.test(text);
+  const explicitBreakdown = breakdownQuery.test(text);
+  if (!academic && !(continuingAcademic && (subjects.length || aggregateRequest || explicitBreakdown || academicDetail.test(text)))) return null;
 
   if (/\b(?:minor|speciali[sz]ation)\b/u.test(text) && !/\b(?:project|score|marks?)\b/u.test(text)) {
     const detail = subjects.length ? ' His results include ' + subjects.map(formatMark).join(' and ') + '.' : '';
     return card(`Yes. His formal B.Tech minor specialization was ${degree.minor}.${detail}`, 'academic', ['degree'], 'degree');
   }
-  const aggregateRequest = /\b(?:best[\s-]*(?:5|five)|all six|pcm|overall|aggregate)\b/u.test(text);
-  const explicitBreakdown = /\b(?:subject wise|subject-wise|all subjects|per subject|subjects and marks)\b/u.test(text);
-  if (subjects.length && !aggregateRequest && !explicitBreakdown && (!level || marksQuery.test(text) || level === 'degree')) {
+  if (subjects.length && !aggregateRequest && !explicitBreakdown && (!level || marksQuery.test(text) || level === 'degree' || continuingAcademic)) {
     const preferred = !level && context.level && subjects.some(row => row.level === context.level)
       ? subjects.filter(row => row.level === context.level) : subjects;
     const render = preferred.map(row => `${row.scopeTitle} ${formatMark(row)}`);
-    if (preferred.length === 1 && preferred[0].level === 'degree' && !/-lab$/.test(preferred[0].id) && continuingAcademic) {
+    if (preferred.length === 1 && preferred[0].level === 'degree' && !/-lab$/.test(preferred[0].id) && continuingAcademic && !marksQuery.test(text)) {
       const lab = idx.find(row => row.level === 'degree' && row.id === preferred[0].id + '-lab');
       if (lab) render.push(formatMark(lab));
     }
@@ -164,7 +175,8 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
       render.unshift('His formal minor was ' + degree.minor);
     }
     return card(render.join('; ') + '.', 'academic', [...new Set(preferred.map(row => row.level === 'degree' ? 'degree' : 'school'))],
-      preferred.every(row => row.level === preferred[0].level) ? preferred[0].level : undefined);
+      preferred.every(row => row.level === preferred[0].level) ? preferred[0].level : undefined,
+      preferred.length === 1 && preferred[0].level === 'degree' ? preferred[0].id : undefined);
   }
   if (/\b(?:coursework|subjects studied|academic exposure)\b/u.test(text) && !marksQuery.test(text)) {
     return card(`His formal minor covered ${degree.minor}. Coursework also included ${degree.exposure.join(', ')}.`, 'academic', ['degree'], 'degree');
@@ -172,7 +184,9 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   const scope = level ?? (continuingAcademic ? context.level : undefined);
   const school = profile.schools.find(row => row.id === scope);
   const subjectQuery = schoolScopes.reduce((remaining, [, marker]) => remaining.replace(marker, ''), text);
-  const requestedSubject = /\b(?:marks?|scor(?:e|ed))\s+(?:in|for|at)\s+\p{L}/u.test(subjectQuery);
+  const unnamedResult = /\b(?:his|satyam['’]s)\s+(?:overall |final |total )?(?:grade|marks?|score|percentage)\b/u;
+  const requestedSubject = /\b(?:grade|marks?|scor(?:e|ed))\s+(?:in|for|at)\s+\p{L}/u.test(subjectQuery) ||
+    (/\b(?:his|satyam['’]s)\s+\p{L}+(?:[\s-]+\p{L}+){0,3}\s+(?:grade|marks?|score)\b/u.test(subjectQuery) && !unnamedResult.test(subjectQuery));
   if (requestedSubject && !explicitBreakdown && !aggregateRequest) {
     return card('The specific subject result has not been included in the approved public profile.', 'academic',
       scope === 'degree' ? ['degree'] : ['school'], scope);
