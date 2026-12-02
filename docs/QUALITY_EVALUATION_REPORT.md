@@ -2,7 +2,7 @@
 
 ## Development evaluation
 
-The original regression set matched all 36 intent labels and all 14 expected destination IDs. The synthetic development diagnostic adds exact interpreter actions and catalog passage judgments. The local run on 2026-12-01 with Node 24.18.0 reproduced three error cases and zero unexpected actions among cases labeled to abstain.
+The original regression set matched all 36 intent labels and all 14 expected destination IDs. The synthetic development diagnostic adds exact interpreter actions and catalog passage judgments. The local run on 2026-12-02 with Node 24.18.0 reproduced three error cases and zero unexpected actions among cases labeled to abstain.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
@@ -20,7 +20,7 @@ The original regression set matched all 36 intent labels and all 14 expected des
 
 The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before scoring. Held-out intent, navigation, recall@5 and case errors remain unmeasured.
 
-`py -3.12 scripts/project.py test` passed all 14 tests. The synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, a single reservation under concurrent attempts, and retry rejection when a recorded attempt or report exists and the review and cases are absent. `py -3.12 scripts/project.py verify` reproduced the development scores and validated the static artifact. [Evaluation protocol](../evaluation/README.md)
+`py -3.12 scripts/project.py test` passed all 18 tests. The synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, rejection of scorer fixture overlaps before reservation, a single reservation under concurrent attempts, and retry rejection from a recorded attempt or report. `py -3.12 scripts/project.py verify` reproduced the development scores and validated the static artifact. [Evaluation protocol](../evaluation/README.md)
 
 ## Workstation verification
 

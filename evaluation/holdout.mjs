@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { measure, validateCases } from './metrics.mjs';
+import { recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 export async function systemFingerprint() {
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'scripts/evaluate.mjs',
-    'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json'];
+    'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
+    'evaluation/development.json', 'evaluation/diagnostic.json'];
   const digests = await Promise.all(files.map(async file =>
     [file, sha256(await readFile(new URL('../' + file, import.meta.url)))]));
   return sha256(JSON.stringify(digests));
@@ -77,7 +79,8 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
     throw new HoldoutError('The holdout dataset version or ID is invalid.');
   }
   try {
-    validateCases(dataset.cases, developmentInputs);
+    const scoringInputs = [...scoringCases, ...recallBoundaryCases()].map(({ input }) => input);
+    validateCases(dataset.cases, [...developmentInputs, ...scoringInputs]);
   } catch (error) {
     throw new HoldoutError(error.message);
   }

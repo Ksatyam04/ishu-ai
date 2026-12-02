@@ -6,19 +6,11 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
-
-const fixtures = [
-  { id: 'same-project-wrong-panel', input: 'Open the EvidenceOS project', intent: 'project',
-    action: { type: 'architecture', id: 'evidenceos' }, relevantPassages: null },
-  { id: 'no-action-expected', input: 'Show me Commerce IQ', intent: 'unsupported',
-    action: null, relevantPassages: null },
-  { id: 'cutoff', input: 'The public data design records evidence and database versions', intent: 'unsupported',
-    action: null, relevantPassages: ['sentinel-signals/feature-extraction', 'commerceiq/overview'] },
-];
+import { recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
 
 test('scoring compares full actions and counts a relevant passage at rank five but not six', () => {
-  validateCases(fixtures);
-  const result = measure(fixtures);
+  validateCases(scoringCases);
+  const result = measure(scoringCases);
   assert.equal(result.navigation.cases, 1);
   assert.equal(result.navigation.sum, 0);
   assert.equal(result.navigation.meetsTarget, false);
@@ -29,14 +21,7 @@ test('scoring compares full actions and counts a relevant passage at rank five b
 });
 
 test('macro recall at the exact target passes regardless of case order', () => {
-  const relevant = ['evidenceos/retrieval', 'sentinel-signals/feature-extraction'];
-  const rows = Array.from({ length: 10 }, (_, index) => ({
-    ...fixtures[2],
-    id: `recall-${index}`,
-    input: `${fixtures[2].input} ${index}`,
-    relevantPassages: [0, 1, 9].includes(index) ? [...relevant, 'commerceiq/overview'] : relevant,
-  }));
-  rows[0].action = { type: 'architecture', id: 'commerceiq' };
+  const rows = recallBoundaryCases();
   validateCases(rows);
   const atTarget = measure(rows).recallAt5;
   assert.equal(atTarget.rate, 0.9);
@@ -47,9 +32,9 @@ test('macro recall at the exact target passes regardless of case order', () => {
 });
 
 test('case validation rejects normalized development overlap and unknown relevance labels', () => {
-  assert.throws(() => validateCases(fixtures, ['OPEN the EvidenceOS project!!!']), /overlapping prompt/);
-  assert.throws(() => validateCases([{ ...fixtures[0], relevantPassages: ['unknown/overview'] }]), /Invalid passage/);
-  assert.throws(() => validateCases([{ ...fixtures[0], action: { type: 'project', id: ['evidenceos'] } }]), /Invalid case/);
+  assert.throws(() => validateCases(scoringCases, ['OPEN the EvidenceOS project!!!']), /overlapping prompt/);
+  assert.throws(() => validateCases([{ ...scoringCases[0], relevantPassages: ['unknown/overview'] }]), /Invalid passage/);
+  assert.throws(() => validateCases([{ ...scoringCases[0], action: { type: 'project', id: ['evidenceos'] } }]), /Invalid case/);
 });
 
 test('the holdout gate requires review, rejects altered inputs, and scores once under concurrent attempts', async t => {
@@ -70,8 +55,11 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
     await rmdir(root);
   });
 
+  const fixture = { id: 'gate-report-error', input: 'Bring up the OpsLedger overview for the local gate check',
+    intent: 'project', action: { type: 'architecture', id: 'opsledger' }, relevantPassages: ['opsledger/overview'] };
   const run = () => runHoldout(root, datasetId, []);
-  const cases = Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: fixtures }));
+  const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
+  const cases = caseFile(fixture);
   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
   const review = { schemaVersion: 1, datasetId, reviewer: 'Synthetic gate test', approved: true,
     independentlyLabeled: true, datasetSha256: digest(cases), systemSha256: await systemFingerprint() };
@@ -94,11 +82,19 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   await assert.rejects(run, /reviewed dataset digest/);
 
   const invalidUtf8 = Buffer.from(cases);
-  invalidUtf8[invalidUtf8.indexOf(fixtures[0].input)] = 0xff;
+  invalidUtf8[invalidUtf8.indexOf(fixture.input)] = 0xff;
   await writeReview({ datasetSha256: digest(invalidUtf8) });
   await writeFile(casesPath, invalidUtf8);
   await assert.rejects(run, /Invalid UTF-8 or JSON in the holdout cases/);
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+
+  for (const input of [scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input]) {
+    const overlappingCases = caseFile({ ...fixture, input });
+    await writeReview({ datasetSha256: digest(overlappingCases) });
+    await writeFile(casesPath, overlappingCases);
+    await assert.rejects(run, /overlapping prompt/);
+    await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  }
 
   await writeReview();
   await writeFile(casesPath, cases);
@@ -107,11 +103,11 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   assert.equal(runs.filter(result => result.status === 'fulfilled').length, 1);
   assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded (attempt|report)/);
   const summary = runs.find(result => result.status === 'fulfilled').value;
-  assert.equal(summary.errorCases, 3);
+  assert.equal(summary.errorCases, 1);
   assert.equal(Object.hasOwn(summary, 'errors'), false);
   const saved = await readFile(reportPath, 'utf8');
   assert.equal(JSON.parse(saved).errors.length, summary.errorCases);
-  assert.equal(fixtures.some(row => saved.includes(row.input)), false);
+  assert.equal(saved.includes(fixture.input), false);
   const attempt = await readFile(attemptPath, 'utf8');
   await Promise.all([casesPath, reviewPath, reportPath].map(file => rm(file)));
   await assert.rejects(run, /recorded attempt/);
