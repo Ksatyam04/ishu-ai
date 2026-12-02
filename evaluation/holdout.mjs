@@ -7,9 +7,10 @@ import { browserPrompts, interpreterPrompts, unsupportedPrompts } from './regres
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const utf8 = new TextDecoder('utf-8', { fatal: true });
+const examplePage = 'site/index.html';
 
 export async function systemFingerprint() {
-  const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'scripts/evaluate.mjs',
+  const files = ['site/catalog.mjs', 'site/intelligence.mjs', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
     'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json'];
   const digests = await Promise.all(files.map(async file =>
@@ -83,8 +84,10 @@ export async function runHoldout(privateRoot, datasetId) {
   const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
   const scoringInputs = [...scoringCases, ...recallBoundaryCases()].map(({ input }) => input);
   const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts)];
+  const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
+  const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
   try {
-    validateCases(dataset.cases, [...developmentInputs, ...scoringInputs, ...regressionInputs]);
+    validateCases(dataset.cases, [...developmentInputs, ...scoringInputs, ...regressionInputs, ...exampleInputs]);
   } catch (error) {
     throw new HoldoutError(error.message);
   }

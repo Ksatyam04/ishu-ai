@@ -91,7 +91,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
 
   for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
     scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input,
-    interpreterPrompts.retryDelivery.toUpperCase(), unsupportedPrompts[0], browserPrompts.pythonProjects]) {
+    interpreterPrompts.retryDelivery.toUpperCase(), unsupportedPrompts[0], browserPrompts.pythonProjects,
+    'SHOW HIS PROJECTS!', 'Show his earlier projects']) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);
