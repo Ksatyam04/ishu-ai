@@ -40,6 +40,34 @@ try {
 
     const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
     async function ask(question) { await box.fill(question); await box.press('Enter'); }
+    await ask('Show all projects');
+    await page.getByRole('heading', { name: 'All projects' }).waitFor();
+    assert.equal(await page.locator('#scene-content .scene-list button').count(), 7);
+    await ask('Return to standby');
+    await page.locator('.suggestions').getByRole('button', { name: 'Earlier projects' }).click();
+    await page.getByRole('heading', { name: 'Earlier projects' }).waitFor();
+    const list = page.locator('#scene-content');
+    await list.getByRole('button', { name: /BillSense/ }).click();
+    await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
+    const bill = page.getByRole('link', { name: 'Try the BillSense calculator' });
+    assert.equal(await bill.getAttribute('href'), 'https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/');
+    assert.equal(await bill.getAttribute('target'), '_blank');
+    await ask('Open its live demo');
+    await bill.waitFor();
+    await ask('Show Office and Inventory Management');
+    await page.getByRole('heading', { name: 'Office & Inventory Management' }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Try the inventory register' }).getAttribute('href'),
+      'https://ksatyam04.github.io/Office-and-Inventory-managenent-system/');
+    assert.equal(page.url(), base);
+    await ask('Which applications are live?');
+    await page.getByRole('heading', { name: 'Live applications' }).waitFor();
+    assert.equal(await page.locator('#scene-content ul li').count(), 3);
+    assert.ok(await page.getByRole('link', { name: 'Try the inventory register' }).isVisible());
+    await ask('Tell me about Bill Sense');
+    await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
+    await ask('Open BookWise');
+    await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    await ask('Return to standby');
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await page.getByRole('button', { name: /CommerceIQ/ }).click();
     await page.getByRole('heading', { name: 'CommerceIQ' }).waitFor();

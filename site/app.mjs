@@ -1,4 +1,4 @@
-import { byId, owner, profile, projects } from './catalog.mjs';
+import { byId, earlierAction, earlierById, earlierProjects, owner, profile, projects } from './catalog.mjs';
 import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
@@ -17,14 +17,13 @@ const response = get('#response');
 const introduction = 'Hi, I’m ISHU. Ask me about Satyam Kumar’s projects, or let’s look at the code.';
 const studioGreeting = new URL('./media/ishu-welcome.ogg', import.meta.url).href;
 const views = [];
-const bookwiseId = 'Book-wise-Book-recommender-system-';
-function verifiedBookWise() {
-  const entry = registry[bookwiseId];
-  const expected = 'https://ksatyam04.github.io/' + bookwiseId + '/';
-  return entry?.url === expected && entry.status === 'verified-limited-demo' ? entry : null;
+function verifiedEarlier(project) {
+  const entry = Object.hasOwn(registry, project.repository) ? registry[project.repository] : null;
+  const expected = 'https://ksatyam04.github.io/' + project.repository + '/';
+  return entry?.url === expected && entry.status === project.status ? entry : null;
 }
 const history = [];
-const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'bookwise']);
+const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'portfolio']);
 let view = { type: 'home' };
 let selected;
 let prior;
@@ -234,27 +233,51 @@ function renderDetail(action) {
   content.append(links);
 }
 
+function earlierRow(project, date) {
+  const control = button('', () => navigate({ type: 'earlier-project', legacyId: project.id }));
+  const detail = date ? project.area + ' · ' + date : project.area +
+    (verifiedEarlier(project) ? ' · Playable demo' : ' · Overview');
+  control.append(node('strong', project.name), node('span', detail));
+  return control;
+}
+
 function renderEarlier(latest) {
   heading('Repository collection', latest ? 'Recent public work' : 'Earlier projects');
-  const earlier = Array.isArray(snapshot.earlier) ? snapshot.earlier : [];
-  const rows = latest ? [...earlier, ...projects.map(project => ({ name: project.name, id: project.id,
-    github: repoLink(project.id), updated: snapshot.projects[project.id]?.updated }))].sort((a, b) =>
-    (b.updated || '').localeCompare(a.updated || '')) : earlier;
-  for (const project of rows.slice(0, latest ? 4 : 30)) {
-    const id = project.id ?? project.name;
-    if (!/^[a-z0-9_.-]+$/i.test(id)) continue;
-    if (latest && !project.updated) continue;
-    if (!latest && id === bookwiseId && verifiedBookWise()) continue;
-    const group = node('p');
-    group.append(external(project.name ?? id, 'https://github.com/' + owner + '/' + id));
-    if (project.updated) group.append(' · ' + project.updated.slice(0, 10));
-    content.append(group);
+  const available = new Map(snapshot.earlier.map(project => [project.id, project.updated]));
+  const earlier = new Map(earlierProjects.map(project => [project.repository, project]));
+  const menu = node('div', undefined, 'scene-list');
+  if (!latest) {
+    for (const project of earlierProjects) menu.append(earlierRow(project));
+    content.append(menu);
+    return;
   }
-  const reviewed = verifiedBookWise();
-  if (reviewed && !latest) content.prepend(button('BookWise', () => navigate({ type: 'bookwise' })));
-  if (!content.childElementCount) content.append(node('p', latest ?
-    'No approved publication dates are available in the current snapshot.' :
-    'No earlier projects are currently approved for this collection.'));
+  const candidates = [
+    ...earlierProjects.map(project => ({ id: project.repository, updated: available.get(project.repository) })),
+    ...projects.map(project => ({ id: project.id, updated: snapshot.projects[project.id]?.updated })),
+  ].filter(item => /^\d{4}-\d\d-\d\dT/.test(item.updated ?? ''))
+    .sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 4);
+  for (const item of candidates) {
+    const date = item.updated.slice(0, 10);
+    if (earlier.has(item.id)) menu.append(earlierRow(earlier.get(item.id), date));
+    else {
+      const control = button('', () => navigate({ type: 'project', id: item.id }));
+      control.append(node('strong', byId[item.id].name), node('span', date));
+      menu.append(control);
+    }
+  }
+  content.append(candidates.length ? menu : node('p', 'No approved dates are available in the project snapshot.'));
+}
+
+function renderEarlierProject(project) {
+  heading(project.area, project.name);
+  content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
+  const demo = verifiedEarlier(project);
+  const links = node('div', undefined, 'scene-links');
+  if (demo) links.append(external(project.demoLabel, demo.url));
+  else content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
+  if (project.source) links.append(external('BookWise GitHub repository', 'https://github.com/' + owner + '/' + project.repository));
+  content.append(node('p', project.limitation, 'technical'), links,
+    button('All earlier projects', () => navigate({ type: 'earlier' })));
 }
 
 function render(action) {
@@ -274,17 +297,15 @@ function render(action) {
           node('p', project.stack.join(' · '), 'technical'), button('Open ' + project.name, () => navigate({ type: 'project', id })));
       }
       break;
-    case 'earlier': renderEarlier(false); break;
-    case 'bookwise': {
-      heading('Earlier engineering project', 'BookWise');
-      const demo = verifiedBookWise();
-      content.append(node('p', 'Explore item-to-item recommendations using a fictional library and synthetic reader ratings.'));
-      if (demo) content.append(external('Open BookWise static demo', demo.url));
-      else content.append(node('p', 'A verified public demo is pending.'));
-      content.append(node('p', 'The Flask source and the static demo use the same sample ranking calculation.', 'technical'));
-      content.append(external('BookWise GitHub repository', 'https://github.com/' + owner + '/' + bookwiseId));
+    case 'portfolio': {
+      heading('Repository collection', 'All projects');
+      const earlier = node('div', undefined, 'scene-list');
+      for (const project of earlierProjects) earlier.append(earlierRow(project));
+      content.append(node('h3', 'Flagship projects'), lists(projects), node('h3', 'Earlier projects'), earlier);
       break;
     }
+    case 'earlier': renderEarlier(false); break;
+    case 'earlier-project': renderEarlierProject(earlierById[action.legacyId]); break;
     case 'release': renderEarlier(true); break;
     case 'github':
       heading('Public source', 'GitHub');
@@ -296,8 +317,16 @@ function render(action) {
           registry['ishu-ai'].url === 'https://ksatyam04.github.io/ishu-ai/') {
         content.append(external('ISHU', registry['ishu-ai'].url));
       }
-      const demo = verifiedBookWise();
-      if (demo) content.append(external('BookWise static demo', demo.url));
+      const links = node('ul');
+      for (const project of earlierProjects) {
+        const demo = verifiedEarlier(project);
+        if (demo) {
+          const item = node('li');
+          item.append(external(project.demoLabel, demo.url));
+          links.append(item);
+        }
+      }
+      if (links.childElementCount) content.append(node('h3', 'Earlier project demos'), links);
       content.append(node('p', 'Flagship project deployment evidence is pending.'));
       break;
     default: {
@@ -315,6 +344,9 @@ function validate(action) {
     if (!Array.isArray(action.ids)) return null;
     const ids = [...new Set(action.ids)].filter(id => Object.hasOwn(byId, id)).slice(0, 4);
     return ids.length > 1 ? { type: action.type, ids } : null;
+  }
+  if (action.type === 'earlier-project') {
+    return Object.hasOwn(earlierById, action.legacyId) ? { type: action.type, legacyId: action.legacyId } : null;
   }
   if (localScenes.has(action.type)) return { type: action.type };
   const permitted = safeAction(action);
@@ -352,8 +384,8 @@ function navigate(request, push = true) {
 }
 
 const special = [
-  [/^(?:(?:open|show)(?: me)? )?(?:book ?wise|the book recommender)[?!.]*$/u,
-    'Here is BookWise and its reviewed demonstration.', { type: 'bookwise' }],
+  [/^(?:show(?: me)? |list )?all (?:his |the )?projects[?!.]*$/u,
+    'Here are the flagship and earlier projects in one view.', { type: 'portfolio' }],
   [/^(?:hi|hey|hello)[ !,.]*(?:ishu)?[!.]*$/u, 'Hello. How can I help you explore Satyam’s work?'],
   [/^(?:(?:return|go|back) to )?(?:standby|home)[!.]*$/u, 'Standing by.', { type: 'home' }],
   [/^(?:show(?: me)? |list )?(?:his |the )?(?:earlier|previous|older) (?:work|projects)[?!.]*$/u, 'Here is the earlier-work collection.', { type: 'earlier' }],
@@ -361,7 +393,7 @@ const special = [
   [/^(?:which|what) (?:applications|apps|projects) (?:are live|can i try)(?: right now)?[?!.]*$/u, 'Here are the verified live application links.', { type: 'live' }],
   [/^(?:show(?: me)?|open) (?:his |satyam’s |satyam's )?(?:github|github profile)[?!.]*$/u, 'Here is Satyam’s public GitHub profile.', { type: 'github' }],
   [/^(?:what has (?:he|satyam) built|show(?: me)? (?:his |the )?(?:best |top )?(?:four |4 )?projects)[?!.]*$/u,
-    'Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS.', { type: 'projects' }],
+    'Explore the four flagship projects or open Earlier projects for BookWise, BillSense and Office and Inventory Management.', { type: 'projects' }],
 ];
 
 function ask(question) {
@@ -373,11 +405,21 @@ function ask(question) {
   machine.set('UNDERSTANDING');
   const text = normalize(message);
   const matched = special.find(([pattern]) => pattern.test(text));
-  const contextLive = selected && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
-  const comparePrior = selected && prior && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
+  const namedEarlier = earlierAction(text);
+  const earlierFollowUp = view.type === 'earlier-project' &&
+    /^(?:show|open|launch|try)(?: me)? (?:the |its )?(?:live )?(?:demo|application|app|version)[?!.]*$/u.test(text);
+  const previousProject = view.type === 'earlier-project' ? null : selected;
+  const contextLive = previousProject && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
+  const comparePrior = previousProject && prior && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
   const technology = /^which projects use ([a-z0-9.+-]{1,24})[?!.]*$/u.exec(text);
   let result;
   if (matched) result = { text: matched[1], action: matched[2] };
+  else if (namedEarlier || earlierFollowUp) {
+    const action = namedEarlier ?? view;
+    const item = earlierById[action.legacyId];
+    result = { text: earlierFollowUp && verifiedEarlier(item) ?
+      'You can open the verified demo from this showcase.' : item.summary, action };
+  }
   else if (contextLive) result = { text: 'The project’s media and live panel lists verified options.', action: { type: 'demo', id: selected } };
   else if (comparePrior) result = { text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
     action: { type: 'comparison', ids: [selected, prior] } };
@@ -385,7 +427,7 @@ function ask(question) {
     action: { type: 'projects', filter: technology[1] } };
   else {
     machine.set('RETRIEVING');
-    result = interpret(message, { project: selected });
+    result = interpret(message, { project: previousProject });
     if (result.intent === 'profile') result.action = { type: 'profile' };
     if (result.intent === 'compare') result.action = { type: 'comparison', ids: result.citations.map(item => item.url.split('/').at(-1)) };
   }

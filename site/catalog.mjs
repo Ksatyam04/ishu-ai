@@ -65,3 +65,43 @@ export const projects = [
 ];
 
 export const byId = Object.assign(Object.create(null), Object.fromEntries(projects.map(project => [project.id, project])));
+
+export const earlierProjects = [
+  {
+    id: 'bookwise', repository: 'Book-wise-Book-recommender-system-', name: 'BookWise',
+    area: 'Recommender systems', aliases: ['bookwise', 'book wise', 'the book recommender'],
+    summary: 'Book recommendations from a fictional library and synthetic reader ratings.',
+    workflow: 'Choose a title to inspect its item-to-item recommendations.',
+    limitation: 'The demo uses a fixed sample of fictional books and readers.',
+    demoLabel: 'Open BookWise static demo',
+    status: 'verified-limited-demo', source: true,
+  },
+  {
+    id: 'billsense', repository: 'BillSense-AI-Electricity-Bill-Analyser', name: 'BillSense',
+    area: 'Electricity bill analysis', aliases: ['billsense', 'bill sense', 'electricity bill analyser', 'electricity bill calculator'],
+    summary: 'An electricity bill explorer. Compare usage scenarios and see how progressive rates, fixed charges, fuel surcharges and duties change the total.',
+    workflow: 'Choose a sample tariff. Compare two usage levels, then read the charge and slab breakdowns.',
+    limitation: 'Sample tariffs are fictional. The original application is written in Flask. This demo runs locally in your browser.',
+    demoLabel: 'Try the BillSense calculator',
+    status: 'verified-interactive-demo',
+  },
+  {
+    id: 'inventory', repository: 'Office-and-Inventory-managenent-system', name: 'Office & Inventory Management',
+    area: 'Inventory workflows', aliases: ['office & inventory management', 'office and inventory management',
+      'office inventory management', 'office and inventory', 'office inventory', 'inventory management', 'stock register'],
+    summary: 'A stock register for office supplies. Record a receipt or issue and watch quantities, reorder status and the movement journal update.',
+    workflow: 'Filter the register, select a stock item, and apply a stock-in or stock-out movement.',
+    limitation: 'The demo uses fictional stock and resets on reload. The original application is a Tkinter and MySQL desktop system.',
+    demoLabel: 'Try the inventory register',
+    status: 'verified-interactive-demo',
+  },
+];
+
+export const earlierById = Object.assign(Object.create(null), Object.fromEntries(earlierProjects.map(item => [item.id, item])));
+
+export function earlierAction(text) {
+  const name = text.replace(/[?!.]+$/u, '')
+    .replace(/^(?:(?:open|show|try)(?: me)?|tell me about)\s+/u, '');
+  const item = earlierProjects.find(project => project.aliases.includes(name));
+  return item ? { type: 'earlier-project', legacyId: item.id } : null;
+}

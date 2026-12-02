@@ -12,13 +12,13 @@ export function rankVoices(voices, language) {
 }
 
 const pronounced = {
-  ISHU: 'Ishu', CommerceIQ: 'Commerce I Q', OpsLedger: 'Ops Ledger',
+  ISHU: 'Ishu', BillSense: 'Bill Sense', BookWise: 'Book Wise', CommerceIQ: 'Commerce I Q', OpsLedger: 'Ops Ledger',
   EvidenceOS: 'Evidence O S', PostgreSQL: 'Postgres', DuckDB: 'Duck D B',
   FastAPI: 'Fast A P I', BM25: 'B M twenty-five',
 };
 
 export function speechPhrases(text, limit = 190) {
-  const normalized = text.replace(/\b(?:ISHU|CommerceIQ|OpsLedger|EvidenceOS|PostgreSQL|DuckDB|FastAPI|BM25)\b/g,
+  const normalized = text.replace(/\b(?:ISHU|BillSense|BookWise|CommerceIQ|OpsLedger|EvidenceOS|PostgreSQL|DuckDB|FastAPI|BM25)\b/g,
     term => pronounced[term]).replace(/\s+[—–]\s+/gu, '. ').replace(/\s+/gu, ' ').trim();
   const phrases = [];
   let current = '';

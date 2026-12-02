@@ -61,6 +61,42 @@
       "limits": [
         "Static demo uses a fixed synthetic library and reader profiles."
       ]
+    },
+    "BillSense-AI-Electricity-Bill-Analyser": {
+      "name": "BillSense",
+      "category": "Electricity bill analysis",
+      "status": "verified-interactive-demo",
+      "provider": "GitHub Pages",
+      "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
+      "source": "https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/modernize/synthetic-demo",
+      "version": "330d11fb26c6dd8ff561aa842d1f417870c16471",
+      "verifiedAt": "2026-12-02T06:54:20.279735+00:00",
+      "verified": [
+        "Progressive slab billing",
+        "Two-scenario comparison",
+        "Charge breakdown"
+      ],
+      "limits": [
+        "Uses fictional tariffs and typed kWh values. The original Flask application is separate."
+      ]
+    },
+    "Office-and-Inventory-managenent-system": {
+      "name": "Office & Inventory Management",
+      "category": "Inventory workflows",
+      "status": "verified-interactive-demo",
+      "provider": "GitHub Pages",
+      "url": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
+      "source": "https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/modernize/synthetic-demo",
+      "version": "2e6e83cfeb0496c93be61966e9eb8eaaa3d3c0f6",
+      "verifiedAt": "2026-12-02T06:54:24.563039+00:00",
+      "verified": [
+        "Stock-in and stock-out",
+        "Reorder status",
+        "Session movement journal"
+      ],
+      "limits": [
+        "Uses fictional stock and resets on reload. The original desktop application is separate."
+      ]
     }
   }
 }
