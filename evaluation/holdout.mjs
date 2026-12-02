@@ -8,6 +8,7 @@ import { browserPrompts, interpreterPrompts, unsupportedPrompts } from './regres
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const examplePage = 'site/index.html';
+const retiredExampleInputs = ['Tell me about Satyam', 'Show his projects', 'Show his earlier projects'];
 
 export async function systemFingerprint() {
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', examplePage, 'scripts/evaluate.mjs',
@@ -87,7 +88,9 @@ export async function runHoldout(privateRoot, datasetId) {
   const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
   const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
   try {
-    validateCases(dataset.cases, [...developmentInputs, ...scoringInputs, ...regressionInputs, ...exampleInputs]);
+    validateCases(dataset.cases, [
+      ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
+    ]);
   } catch (error) {
     throw new HoldoutError(error.message);
   }

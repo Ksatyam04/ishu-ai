@@ -32,11 +32,17 @@ try {
     const drawn = await page.locator('#core').evaluate(canvas =>
       canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0);
     assert.equal(drawn, true);
-    if (viewport.width <= 720) {
-      const gap = await page.evaluate(() => document.querySelector('.suggestions').getBoundingClientRect().top -
-        document.querySelector('#initialize').getBoundingClientRect().bottom);
-      assert.ok(gap > 4, 'initial voice control must clear the mobile command strip');
-    }
+    const composition = await page.evaluate(() => {
+      const core = document.querySelector('#core').getBoundingClientRect();
+      const input = document.querySelector('#ask').getBoundingClientRect();
+      const caption = document.querySelector('#response').getBoundingClientRect();
+      return { coreOffset: Math.abs(core.x + core.width / 2 - innerWidth / 2),
+        inputOffset: Math.abs(input.x + input.width / 2 - innerWidth / 2),
+        captionGap: input.top - caption.bottom,
+        wordmarkHeight: document.querySelector('h1').getBoundingClientRect().height };
+    });
+    assert.ok(composition.coreOffset < 2 && composition.inputOffset < 2);
+    assert.ok(composition.captionGap > 4 && composition.wordmarkHeight <= 44);
     await page.screenshot({ path: resolve(assets, label + '-standby.png') });
 
     const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
@@ -49,7 +55,7 @@ try {
     await ask('Show me all my projects, including earlier projects, together');
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
     await ask(browserPrompts.standby);
-    await page.locator('.suggestions').getByRole('button', { name: 'Earlier projects' }).click();
+    await ask('Show earlier projects');
     await page.getByRole('heading', { name: 'Earlier projects' }).waitFor();
     const list = page.locator('#scene-content');
     await list.getByRole('button', { name: /BillSense/ }).click();

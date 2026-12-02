@@ -36,19 +36,19 @@ try {
   };
   const command = page.getByRole('textbox', { name: 'Ask ISHU a question' });
   const ask = async text => { await command.fill(text); await command.press('Enter'); };
-  await step('ISHU waits for a command in the intelligence workspace.', async () => {});
-  await step('The Projects command opens the four flagship presentations.', async () => {
+  await step('Three curved Lacuna blades form the center of ISHU’s idle workspace.', async () => {});
+  await step('Projects shifts the core to the side and opens the complete public collection.', async () => {
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
-    await page.getByRole('heading', { name: 'Flagship engineering' }).waitFor();
+    await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
   });
   await step('Open CommerceIQ and inspect an architecture component.', async () => {
     await page.getByRole('button', { name: /CommerceIQ/ }).click();
     await ask(browserPrompts.architecture);
     await page.getByText('Source files', { exact: true }).click();
   });
-  await step('Compare CommerceIQ and OpsLedger using their reviewed public descriptions.', async () => {
-    await ask(browserPrompts.compare);
-    await page.getByRole('heading', { name: 'CommerceIQ / OpsLedger' }).waitFor();
+  await step('BookWise links to its verified static recommendation demo.', async () => {
+    await ask('Open BookWise');
+    await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
   });
   await step('Return to standby restores the core.', async () => {
     await ask(browserPrompts.standby);
