@@ -67,6 +67,7 @@ try {
     const list = page.locator('#scene-content');
     await list.getByRole('button', { name: /BillSense/ }).click();
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
+    assert.match(await page.locator('#scene-content').innerText(), /import the synthetic sample bill/i);
     const bill = page.getByRole('link', { name: 'Try the BillSense calculator' });
     assert.equal(await bill.getAttribute('href'), 'https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/');
     assert.equal(await bill.getAttribute('target'), '_blank');
@@ -74,6 +75,7 @@ try {
     await bill.waitFor();
     await ask(browserPrompts.inventory);
     await page.getByRole('heading', { name: 'Office & Inventory Management' }).waitFor();
+    assert.match(await page.locator('#scene-content').innerText(), /saved in this browser/i);
     assert.equal(await page.getByRole('link', { name: 'Try the inventory register' }).getAttribute('href'),
       'https://ksatyam04.github.io/Office-and-Inventory-managenent-system/');
     assert.equal(page.url(), base);

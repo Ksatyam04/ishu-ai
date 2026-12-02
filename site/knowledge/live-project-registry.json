@@ -51,11 +51,12 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
       "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/modernize/synthetic-library",
-      "version": "41c2e1b426652718d14ac5708a0b947acc264a46",
-      "verifiedAt": "2026-12-01T14:26:54.854734+00:00",
+      "version": "0e4989b31e459cde494f311e9f4bfd0ae981c093",
+      "verifiedAt": "2026-12-02T15:28:57.371Z",
       "verified": [
         "Synthetic catalog",
         "Item-to-item ranking",
+        "Reading list persists across reloads",
         "Desktop and mobile browser smoke"
       ],
       "limits": [
@@ -69,15 +70,16 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
       "source": "https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/modernize/synthetic-demo",
-      "version": "330d11fb26c6dd8ff561aa842d1f417870c16471",
-      "verifiedAt": "2026-12-02T06:54:20.279735+00:00",
+      "version": "afb6db3176b13ef039948d620b7905c4a0c71805",
+      "verifiedAt": "2026-12-02T15:28:57.420Z",
       "verified": [
         "Progressive slab billing",
         "Two-scenario comparison",
-        "Charge breakdown"
+        "Charge breakdown",
+        "Synthetic text bill import and validation"
       ],
       "limits": [
-        "Uses fictional tariffs and typed kWh values. The original Flask application is separate."
+        "Uses fictional tariffs. The browser import accepts the synthetic BillSense text format. The Flask PDF workflow is separate."
       ]
     },
     "Office-and-Inventory-managenent-system": {
@@ -87,15 +89,15 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
       "source": "https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/modernize/synthetic-demo",
-      "version": "2e6e83cfeb0496c93be61966e9eb8eaaa3d3c0f6",
-      "verifiedAt": "2026-12-02T06:54:24.563039+00:00",
+      "version": "ab68aae6f7f1882fc78ae224e0cee421d52e875f",
+      "verifiedAt": "2026-12-02T15:28:57.498Z",
       "verified": [
         "Stock-in and stock-out",
         "Reorder status",
-        "Session movement journal"
+        "Browser-local movement journal that persists across reloads"
       ],
       "limits": [
-        "Uses fictional stock and resets on reload. The original desktop application is separate."
+        "Uses fictional stock and browser-local storage. The original MySQL-backed desktop application is separate."
       ]
     }
   }
