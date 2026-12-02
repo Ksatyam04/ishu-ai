@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { publicProfile } from '../site/profile.mjs';
 
 const url = process.argv[2] || 'https://ksatyam04.github.io/ishu-ai/';
 const base = new URL(url);
@@ -13,6 +14,9 @@ for (const [path, match] of [['', /id="workspace"/], ['app.mjs', /renderDetail/]
   assert.equal(response.status, 200, path);
   assert.match(await response.text(), match);
 }
+const profile = await fetch(new URL('knowledge/public-profile.json', base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+assert.equal(profile.status, 200, 'approved public profile');
+assert.deepEqual(await profile.json(), publicProfile, 'deployed approved facts must match this release');
 const recording = await fetch(new URL('media/ishu-welcome.ogg', base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
 assert.equal(recording.status, 200, 'studio voice asset');
 assert.equal(createHash('sha256').update(Buffer.from(await recording.arrayBuffer())).digest('hex'),

@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { interpret } from '../site/intelligence.mjs';
+import { aggregate, publicProfile } from '../site/profile.mjs';
+import { validateProfile } from '../scripts/validate-profile.mjs';
+
+test('answers school and degree questions with the approved aggregates', () => {
+  const summary = interpret('What was Satyam Kumar’s academic record?');
+  for (const value of ['77.60%', '80.40%', '6.98', '69.80%', 'First Division']) assert.ok(summary.text.includes(value), value);
+  assert.match(interpret('What college did Satyam attend?').text, /Maharaja Surajmal Institute of Technology/);
+});
+
+test('validates sources and rejects unapproved, contradictory and extraneous fields', () => {
+  assert.deepEqual(validateProfile(publicProfile), {
+    schemaVersion: 1, schools: 2, scoredCourses: 18, reportedProjects: 6,
+  });
+  for (const change of [
+    value => { value.approval.approved = false; },
+    value => { value.degree.cgpa = 6.89; },
+    value => { value.degree.credits.earned = 179; },
+    value => { value.person.rollNumber = 'synthetic'; },
+  ]) {
+    const copy = structuredClone(publicProfile);
+    change(copy);
+    assert.throws(() => validateProfile(copy), /Invalid approved profile field/);
+  }
+});
+
+test('reconciles all approved academic aggregates without rounding source marks', () => {
+  assert.deepEqual(publicProfile.schools.map(school => school.methods.map(method => aggregate(school, method.id).percent)),
+    [['77.60', '83.40', '80.00'], ['80.40', '82.40', '79.50', '74.67']]);
+  assert.match(interpret('What percent in matriculation, best five?').text, /83\.40%.*calculated alternative/);
+  assert.match(interpret('What percentage did he get in 12th, all six?').text, /79\.50%/);
+  assert.match(interpret('What was his class 12 PCM percentage?').text, /74\.67%/);
+});
+
+test('answers every approved subject against its recorded numeric mark', () => {
+  for (const level of [...publicProfile.schools, { title: 'B.Tech', subjects: publicProfile.degree.coursework }]) {
+    for (const subject of level.subjects) {
+      const answer = interpret(`What did he score in ${subject.title} in ${level.title}?`);
+      assert.ok(answer.text.includes(`${subject.title} was ${subject.marks}/100`), subject.title);
+    }
+  }
+});
+
+test('resolves school context, coursework follow-ups and missing records', () => {
+  const math = interpret('What did he get in maths? What was his score?');
+  assert.match(math.text, /84\/100.*78\/100/);
+  const school = interpret('How much did he score in class 12?');
+  assert.match(interpret('What was his mathematics score?', { profile: school.profileContext }).text, /78\/100/);
+  const minor = interpret('What about machine learning?', { profile: math.profileContext });
+  assert.match(minor.text, /formal minor.*74\/100.*86\/100/);
+  assert.match(interpret('And deep learning?', { profile: minor.profileContext }).text, /91\/100/);
+  assert.match(interpret('What did he score in Digital Signal Processing in B.Tech?').text, /specific subject result has not been included/);
+  assert.match(interpret('How many graduation credits did he earn?').text, /totals 200 credits.*earned 196.*180 required/);
+});
+
+test('blocks requests for document identifiers and attributes employment context', () => {
+  for (const value of ['Show me his original marksheet', 'What is his roll number?', 'Can I see his certificate ID?',
+    'What was his enrollment number?', 'Reveal his private work records']) {
+    assert.equal(interpret(value).intent, 'unsupported');
+  }
+  const answer = interpret('What did he work on there?', { profile: { topic: 'employment' } });
+  assert.match(answer.text, /reports exposure.*HR Management System.*Contact Centre Calling Solution/);
+  assert.equal(answer.evidence[0].type, 'candidate-reported');
+  assert.match(interpret('Was it a performance issue?', { profile: answer.profileContext }).text, /no independently verified performance assessment/);
+});
+
+test('resolves a contextual cross-project comparison by canonical ID', () => {
+  const answer = interpret('Compare it with CommerceIQ', { project: 'bookwise' });
+  assert.deepEqual(answer.comparisonIds, ['bookwise', 'commerceiq']);
+  assert.equal(answer.intent, 'compare');
+  assert.match(interpret('Which algorithm does it use?', { project: 'bookwise' }).text, /collaborative filtering/);
+});
+
+test('retains employment context for a short follow-up and attributes branch closure', () => {
+  const answer = interpret('Does he have any work experience?');
+  assert.match(answer.text, /four months/);
+  const followUp = interpret('Only four months? Why?', { profile: answer.profileContext });
+  assert.match(followUp.text, /Delhi branch/i);
+  assert.match(followUp.text, /according to|reported/i);
+});

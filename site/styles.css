@@ -65,6 +65,10 @@ a { color: var(--text); text-underline-offset: 4px; text-decoration-color: var(-
   margin: .38rem auto 0; max-width: 62ch; max-height: 5.6rem; overflow: auto; text-wrap: pretty;
 }
 #workspace[data-layout="standby"][data-state="STANDBY"] #response { color: var(--muted); }
+#knowledge-source { color: var(--muted); font-size: .75rem; line-height: 1.4; margin: .35rem 0 0; }
+[data-view="profile"] #response, [data-view="profile"] #knowledge-source {
+  position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden;
+}
 .dock {
   position: absolute; z-index: 2; bottom: var(--dock-bottom); left: 50%;
   transform: translateX(-50%); width: min(43vw, 42.5rem);

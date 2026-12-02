@@ -1,4 +1,5 @@
-import { byId, earlierById, earlierProjects, owner, profile, projects, selfProject } from './catalog.mjs';
+import { byId, earlierById, earlierProjects, owner, projects, selfProject } from './catalog.mjs';
+import { academicOverview, ownerOverview, publicProfile } from './profile.mjs';
 import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
@@ -14,6 +15,7 @@ const query = get('#query');
 const mic = get('#microphone');
 const note = get('#voice-note');
 const response = get('#response');
+const attribution = get('#knowledge-source');
 const introduction = 'Hi, I’m ISHU. Ask me about Satyam Kumar’s projects, or let’s look at the code.';
 const studioGreeting = new URL('./media/ishu-welcome.ogg', import.meta.url).href;
 const views = [];
@@ -27,6 +29,8 @@ const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'liv
 let view = { type: 'home' };
 let selected;
 let prior;
+let profileContext;
+let profileResponse;
 let snapshot = { projects: {}, earlier: [] };
 let registry = {};
 let meter;
@@ -286,15 +290,25 @@ function render(action) {
   if (action.id) { renderDetail(action); return; }
   switch (action.type) {
     case 'profile':
-      heading('Professional profile', 'Satyam Kumar');
-      content.append(node('p', profile.overview), external('GitHub profile', 'https://github.com/' + owner));
+      heading('Professional profile', publicProfile.person.name);
+      content.append(node('p', profileResponse?.text ?? ownerOverview()));
+      if (profileResponse?.evidence?.length) {
+        content.append(node('p', profileResponse.evidence.map(source => source.label).join(' · '), 'technical'));
+      }
+      if (profileResponse?.text !== academicOverview()) {
+        const details = node('details');
+        details.append(node('summary', 'Academic overview'), node('p', academicOverview()));
+        content.append(details);
+      }
+      content.append(external('GitHub profile', 'https://github.com/' + owner));
       break;
     case 'comparison':
-      heading('Engineering comparison', action.ids.map(id => byId[id].name).join(' / '));
+      heading('Engineering comparison', action.ids.map(id => (byId[id] ?? earlierById[id]).name).join(' / '));
       for (const id of action.ids) {
-        const project = byId[id];
+        const project = byId[id] ?? earlierById[id];
+        const target = byId[id] ? { type: 'project', id } : { type: 'earlier-project', legacyId: id };
         content.append(node('h3', project.name), node('p', project.summary),
-          node('p', project.stack.join(' · '), 'technical'), button('Open ' + project.name, () => navigate({ type: 'project', id })));
+          node('p', project.stack.join(' · '), 'technical'), button('Open ' + project.name, () => navigate(target)));
       }
       break;
     case 'portfolio': {
@@ -371,7 +385,7 @@ function validate(action) {
   if (!action || typeof action !== 'object') return null;
   if (action.type === 'comparison') {
     if (!Array.isArray(action.ids)) return null;
-    const ids = [...new Set(action.ids)].filter(id => Object.hasOwn(byId, id)).slice(0, 4);
+    const ids = [...new Set(action.ids)].filter(id => Object.hasOwn(byId, id) || Object.hasOwn(earlierById, id)).slice(0, 4);
     return ids.length > 1 ? { type: action.type, ids } : null;
   }
   if (action.type === 'earlier-project') {
@@ -390,12 +404,14 @@ function navigate(request, push = true) {
     const saved = views.pop();
     selected = saved?.selected;
     prior = saved?.prior;
+    profileContext = saved?.profileContext;
+    profileResponse = saved?.profileResponse;
     navigate(saved?.view ?? { type: 'home' }, false);
     return;
   }
   const different = JSON.stringify(action) !== JSON.stringify(view);
   if (different && push) {
-    views.push({ view, selected, prior });
+    views.push({ view, selected, prior, profileContext, profileResponse });
     if (views.length > 18) views.shift();
   }
   const focus = action.id ?? action.legacyId;
@@ -403,7 +419,9 @@ function navigate(request, push = true) {
     prior = selected;
     selected = focus;
   }
+  if (focus || action.type === 'portfolio' || (push && action.type === 'home')) profileContext = undefined;
   view = action;
+  workspace.dataset.view = action.type;
   const showing = action.type !== 'home';
   machine.set('NAVIGATING');
   scene.hidden = !showing;
@@ -453,21 +471,28 @@ function ask(question) {
     action: { type: 'projects', filter: technology[1] } };
   else {
     machine.set('RETRIEVING');
-    result = interpret(message, { project: selected });
-    if (result.intent === 'profile') result.action = { type: 'profile' };
+    result = interpret(message, { project: selected, profile: profileContext });
+    if (result.profileContext) {
+      profileResponse = result;
+      result.action = { type: 'profile' };
+    }
     if (result.intent === 'projects') {
       result.action = { type: 'portfolio' };
-      result.text = 'Here is the complete public collection.';
+      if (!result.relatedProjects) result.text = 'Here is the complete public collection.';
     }
-    if (result.intent === 'compare') result.action = { type: 'comparison', ids: result.citations.map(item => item.url.split('/').at(-1)) };
+    if (result.intent === 'compare') result.action = { type: 'comparison',
+      ids: result.comparisonIds ?? result.citations.map(item => item.url.split('/').at(-1)) };
   }
   machine.set('GENERATING');
   response.textContent = result.text;
+  attribution.textContent = result.evidence?.map(source => source.label).join(' · ') ?? '';
+  attribution.hidden = !attribution.textContent;
   history.unshift({ message, answer: result.text });
   if (history.length > 12) history.pop();
   showHistory();
   if (result.action) navigate(result.action);
   else settle();
+  if (result.profileContext) profileContext = result.profileContext;
   say(result.text);
 }
 
@@ -539,8 +564,11 @@ get('#clear-chat').addEventListener('click', () => {
   views.length = 0;
   selected = undefined;
   prior = undefined;
+  profileContext = undefined;
+  profileResponse = undefined;
   navigate({ type: 'home' }, false);
   response.textContent = introduction;
+  attribution.hidden = true;
   showHistory();
 });
 get('#sound').addEventListener('change', () => { cues.unlock(); cues.play('initialize'); });

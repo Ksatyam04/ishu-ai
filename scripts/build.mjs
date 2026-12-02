@@ -2,10 +2,14 @@ import { createHash } from 'node:crypto';
 import { mkdir, copyFile, readFile, readdir, lstat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateProfile } from './validate-profile.mjs';
+import { publicProfile } from '../site/profile.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const allowed = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
-  'catalog.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'media/ishu-welcome.ogg']);
+  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs',
+  'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'knowledge/public-profile.json', 'media/ishu-welcome.ogg']);
+validateProfile(publicProfile);
 const studioHash = '0c4390eabc85d7a98d5930fe75fa4809169353fa6aab931848d72472afb3926b';
 const privateMarkers = /(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(?:ql)?:\/\/[^\s:/@]+:[^\s/@]+@)/i;
 const budget = 220 * 1024;

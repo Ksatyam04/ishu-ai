@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
 const files = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
-  'catalog.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'media/ishu-welcome.ogg']);
+  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs',
+  'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'knowledge/public-profile.json', 'media/ishu-welcome.ogg']);
 const types = { '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.ogg': 'audio/ogg' };
 const port = Number(process.env.ISHU_PREVIEW_PORT || 5105);

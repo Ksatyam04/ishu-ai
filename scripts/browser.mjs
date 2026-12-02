@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { browserPrompts } from '../evaluation/regression-prompts.mjs';
+import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:5105/ishu-ai/';
 const assets = resolve('test-results');
@@ -49,7 +50,13 @@ try {
     async function ask(question) { await box.fill(question); await box.press('Enter'); }
     await ask(browserPrompts.allProjects);
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
-    assert.equal(await page.locator('#scene-content .scene-list button').count(), 8);
+    const collection = page.locator('#scene-content .scene-list button');
+    const expected = [...projects, ...earlierProjects, selfProject].map(project => project.name);
+    assert.ok(expected.includes('Globerra') && expected.includes('BookWise') && expected.includes('BillSense'));
+    for (const name of expected) {
+      await collection.getByText(name, { exact: true }).waitFor();
+    }
+    assert.equal(await collection.count(), expected.length);
     await page.locator('#scene-content').getByRole('button', { name: /ISHU/ }).click();
     await page.getByRole('heading', { name: 'ISHU', exact: true, level: 2 }).waitFor();
     await ask('Show me all my projects, including earlier projects, together');

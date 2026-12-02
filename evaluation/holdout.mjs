@@ -4,16 +4,18 @@ import { join, relative } from 'node:path';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
 import { recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 import { browserPrompts, interpreterPrompts, unsupportedPrompts } from './regression-prompts.mjs';
+import { publicProfile } from '../site/profile.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const examplePage = 'site/index.html';
 const retiredExampleInputs = ['Tell me about Satyam', 'Show his projects', 'Show his earlier projects'];
+const profileRegressionInputs = ['scripts/profile-journey.mjs', 'tests/public-profile.test.mjs'];
 
 export async function systemFingerprint() {
-  const files = ['site/catalog.mjs', 'site/intelligence.mjs', examplePage, 'scripts/evaluate.mjs',
+  const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'site/profile.mjs', 'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
-    'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json'];
+    'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json', ...profileRegressionInputs];
   const digests = await Promise.all(files.map(async file =>
     [file, sha256(await readFile(new URL('../' + file, import.meta.url)))]));
   return sha256(JSON.stringify(digests));
@@ -87,9 +89,17 @@ export async function runHoldout(privateRoot, datasetId) {
   const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts)];
   const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
   const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
+  const profiles = await Promise.all(profileRegressionInputs.map(file =>
+    readFile(new URL('../' + file, import.meta.url), 'utf8')));
+  const profileQuestions = profiles.flatMap(module =>
+    Array.from(module.matchAll(/(?:await ask|interpret)\('([^'\r\n]+)'/gu), match => match[1]));
+  const scoredLevels = [...publicProfile.schools, { title: 'B.Tech', subjects: publicProfile.degree.coursework }];
+  const scoreQuestions = scoredLevels.flatMap(level =>
+    level.subjects.map(subject => `What did he score in ${subject.title} in ${level.title}?`));
   try {
     validateCases(dataset.cases, [
       ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
+      ...profileQuestions, ...scoreQuestions,
     ]);
   } catch (error) {
     throw new HoldoutError(error.message);

@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-02",
+  "approval": {
+    "scope": "public-professional-profile",
+    "approved": true,
+    "approvedAt": "2026-12-02",
+    "source": "Explicit owner authorization for these supplied facts"
+  },
+  "sources": {
+    "school": {
+      "type": "document-derived",
+      "label": "Owner-supplied CBSE academic results",
+      "status": "document-derived values supplied by the candidate"
+    },
+    "degree": {
+      "type": "document-derived",
+      "label": "University consolidated grade sheet and provisional certificate, as summarized by the candidate",
+      "status": "document-derived values supplied by the candidate"
+    },
+    "reported": {
+      "type": "candidate-reported",
+      "label": "Candidate-reported professional history",
+      "status": "candidate-reported"
+    }
+  },
+  "person": {
+    "name": "Satyam Kumar",
+    "location": "Delhi, India",
+    "github": "Ksatyam04",
+    "careerStage": "Early-career engineering graduate",
+    "availability": {
+      "value": "Immediate",
+      "reportedAt": "2026-12-02"
+    },
+    "interests": [
+      "Software engineering",
+      "Python development",
+      "Backend engineering",
+      "Full-stack development",
+      "Artificial intelligence",
+      "Machine learning",
+      "Data science",
+      "Data engineering",
+      "Data analytics",
+      "Information retrieval",
+      "Database engineering",
+      "Application development"
+    ]
+  },
+  "schools": [
+    {
+      "id": "class-10",
+      "title": "Class 10",
+      "board": "Central Board of Secondary Education (CBSE)",
+      "school": "Rajkiya Pratibha Vikas Vidyalaya, Shalimar Bagh, Delhi",
+      "year": 2019,
+      "result": "Pass",
+      "source": "school",
+      "defaultMethod": "main-five",
+      "subjects": [
+        {
+          "id": "english",
+          "title": "English Language and Literature",
+          "marks": 71,
+          "grade": "B1",
+          "aliases": [
+            "english"
+          ]
+        },
+        {
+          "id": "hindi",
+          "title": "Hindi Course A",
+          "marks": 84,
+          "grade": "B1",
+          "aliases": [
+            "hindi"
+          ]
+        },
+        {
+          "id": "math",
+          "title": "Mathematics",
+          "marks": 84,
+          "grade": "A2",
+          "aliases": [
+            "math",
+            "maths",
+            "गणित"
+          ]
+        },
+        {
+          "id": "science",
+          "title": "Science",
+          "marks": 86,
+          "grade": "A2",
+          "aliases": [
+            "विज्ञान"
+          ]
+        },
+        {
+          "id": "social",
+          "title": "Social Science",
+          "marks": 63,
+          "grade": "C2",
+          "aliases": [
+            "social studies",
+            "sst"
+          ]
+        },
+        {
+          "id": "sanskrit",
+          "title": "Sanskrit",
+          "marks": 92,
+          "grade": "A1",
+          "aliases": [
+            "additional subject"
+          ]
+        }
+      ],
+      "methods": [
+        {
+          "id": "main-five",
+          "label": "main five subjects",
+          "subjects": [
+            "english",
+            "hindi",
+            "math",
+            "science",
+            "social"
+          ]
+        },
+        {
+          "id": "best-five",
+          "label": "best five subjects",
+          "subjects": [
+            "english",
+            "hindi",
+            "math",
+            "science",
+            "social",
+            "sanskrit"
+          ],
+          "top": 5
+        },
+        {
+          "id": "all-six",
+          "label": "all six subjects",
+          "subjects": [
+            "english",
+            "hindi",
+            "math",
+            "science",
+            "social",
+            "sanskrit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "class-12",
+      "title": "Class 12",
+      "board": "Central Board of Secondary Education (CBSE)",
+      "school": "Rajkiya Pratibha Vikas Vidyalaya, Shalimar Bagh, Delhi",
+      "year": 2021,
+      "result": "Pass",
+      "source": "school",
+      "defaultMethod": "main-five",
+      "subjects": [
+        {
+          "id": "english",
+          "title": "English Core",
+          "marks": 91,
+          "grade": "B1",
+          "aliases": [
+            "english"
+          ]
+        },
+        {
+          "id": "economics",
+          "title": "Economics",
+          "marks": 87,
+          "grade": "A2",
+          "aliases": []
+        },
+        {
+          "id": "math",
+          "title": "Mathematics",
+          "marks": 78,
+          "grade": "B2",
+          "aliases": [
+            "math",
+            "maths",
+            "गणित"
+          ]
+        },
+        {
+          "id": "physics",
+          "title": "Physics",
+          "marks": 65,
+          "grade": "D1",
+          "aliases": [
+            "भौतिकी"
+          ]
+        },
+        {
+          "id": "chemistry",
+          "title": "Chemistry",
+          "marks": 81,
+          "grade": "B2",
+          "aliases": [
+            "रसायन"
+          ]
+        },
+        {
+          "id": "pe",
+          "title": "Physical Education",
+          "marks": 75,
+          "grade": "C1",
+          "aliases": [
+            "pe",
+            "p e"
+          ]
+        }
+      ],
+      "methods": [
+        {
+          "id": "main-five",
+          "label": "five subjects excluding Physical Education",
+          "subjects": [
+            "english",
+            "economics",
+            "math",
+            "physics",
+            "chemistry"
+          ]
+        },
+        {
+          "id": "best-five",
+          "label": "best five subjects",
+          "subjects": [
+            "english",
+            "economics",
+            "math",
+            "physics",
+            "chemistry",
+            "pe"
+          ],
+          "top": 5
+        },
+        {
+          "id": "all-six",
+          "label": "all six subjects",
+          "subjects": [
+            "english",
+            "economics",
+            "math",
+            "physics",
+            "chemistry",
+            "pe"
+          ]
+        },
+        {
+          "id": "pcm",
+          "label": "Physics, Chemistry and Mathematics",
+          "subjects": [
+            "physics",
+            "chemistry",
+            "math"
+          ]
+        }
+      ]
+    }
+  ],
+  "degree": {
+    "id": "degree",
+    "source": "degree",
+    "title": "Bachelor of Technology",
+    "branch": "Electronics and Communications Engineering",
+    "minor": "Machine Learning and Data Analytics",
+    "institute": "Maharaja Surajmal Institute of Technology (MSIT)",
+    "university": "Guru Gobind Singh Indraprastha University (GGSIPU), Delhi",
+    "admissionYear": 2022,
+    "completed": "May 2026",
+    "years": 4,
+    "semesters": 8,
+    "cgpa": 6.98,
+    "scale": 10,
+    "officialPercentage": 69.8,
+    "division": "First",
+    "credits": {
+      "programme": 200,
+      "earned": 196,
+      "minimum": 180
+    },
+    "qualification": "Degree requirements completed, provisional certificate issued.",
+    "coursework": [
+      {
+        "id": "ai",
+        "title": "Artificial Intelligence",
+        "marks": 72,
+        "grade": null,
+        "aliases": [
+          "ai",
+          "एआई"
+        ]
+      },
+      {
+        "id": "ai-lab",
+        "title": "Artificial Intelligence Lab",
+        "marks": 91,
+        "grade": null,
+        "aliases": [
+          "ai lab"
+        ]
+      },
+      {
+        "id": "ml",
+        "title": "Machine Learning",
+        "marks": 74,
+        "grade": null,
+        "aliases": [
+          "ml",
+          "मशीन लर्निंग"
+        ]
+      },
+      {
+        "id": "ml-lab",
+        "title": "Machine Learning Lab",
+        "marks": 86,
+        "grade": null,
+        "aliases": [
+          "ml lab"
+        ]
+      },
+      {
+        "id": "da",
+        "title": "Data Analytics",
+        "marks": 69,
+        "grade": null,
+        "aliases": []
+      },
+      {
+        "id": "da-lab",
+        "title": "Data Analytics Lab",
+        "marks": 81,
+        "grade": null,
+        "aliases": []
+      },
+      {
+        "id": "deep",
+        "title": "Supervised and Deep Learning",
+        "marks": 91,
+        "grade": null,
+        "aliases": [
+          "deep learning",
+          "supervised deep learning",
+          "डीप लर्निंग"
+        ]
+      },
+      {
+        "id": "deep-lab",
+        "title": "Supervised and Deep Learning Lab",
+        "marks": 91,
+        "grade": null,
+        "aliases": [
+          "deep learning lab",
+          "supervised deep learning lab"
+        ]
+      },
+      {
+        "id": "unsupervised",
+        "title": "Unsupervised Learning",
+        "marks": 67,
+        "grade": null,
+        "aliases": []
+      },
+      {
+        "id": "unsupervised-lab",
+        "title": "Unsupervised Learning Lab",
+        "marks": 91,
+        "grade": null,
+        "aliases": []
+      },
+      {
+        "id": "stats",
+        "title": "Statistics, Statistical Modelling and Data Analytics",
+        "marks": 53,
+        "grade": null,
+        "aliases": [
+          "statistical modelling",
+          "statistical modeling",
+          "statistics"
+        ]
+      },
+      {
+        "id": "stats-lab",
+        "title": "Statistics, Statistical Modelling and Data Analytics Lab",
+        "marks": 90,
+        "grade": null,
+        "aliases": [
+          "statistics lab",
+          "statistical modelling lab"
+        ]
+      },
+      {
+        "id": "frameworks",
+        "title": "Machine Learning and Data Analytics Frameworks",
+        "marks": 76,
+        "grade": null,
+        "aliases": [
+          "data analytics frameworks",
+          "ml frameworks"
+        ]
+      },
+      {
+        "id": "frameworks-lab",
+        "title": "Machine Learning and Data Analytics Frameworks Lab",
+        "marks": 88,
+        "grade": null,
+        "aliases": [
+          "data analytics frameworks lab",
+          "ml frameworks lab"
+        ]
+      },
+      {
+        "id": "optimization",
+        "title": "Nature Inspired Biological Optimization Techniques",
+        "marks": 85,
+        "grade": null,
+        "aliases": [
+          "biological optimization",
+          "nature inspired optimization"
+        ]
+      },
+      {
+        "id": "minor-project",
+        "title": "Minor Project",
+        "marks": 92,
+        "grade": null,
+        "aliases": []
+      },
+      {
+        "id": "internship-viva",
+        "title": "Internship Report and Viva Voce",
+        "marks": 96,
+        "grade": null,
+        "aliases": [
+          "internship viva",
+          "viva voce"
+        ]
+      },
+      {
+        "id": "internship-progress",
+        "title": "Internship Progress Evaluation",
+        "marks": 97,
+        "grade": null,
+        "aliases": [
+          "internship progress"
+        ]
+      }
+    ],
+    "exposure": [
+      "Network Analysis and Synthesis",
+      "Digital Signal Processing",
+      "Analog Electronics",
+      "Digital Communications",
+      "Microprocessors and Microcontrollers",
+      "Digital Logic and Computer Design",
+      "Computational Methods",
+      "Data Communication and Networking",
+      "Control Systems",
+      "Ad Hoc and Sensor Networks",
+      "Programming in C",
+      "Probability and Statistics",
+      "Antenna Design",
+      "Electromagnetic Field Theory"
+    ]
+  },
+  "internship": {
+    "source": "reported",
+    "company": "Photonence India Pvt. Ltd.",
+    "role": "UX/UI Engineering Intern",
+    "start": "July 2024",
+    "end": "August 2024",
+    "duration": "approximately two months"
+  },
+  "employment": {
+    "source": "reported",
+    "company": "Edwin Incorporation",
+    "role": "Software Developer",
+    "location": "Delhi, India",
+    "start": "2026-07-01",
+    "end": "2026-11-07",
+    "duration": "approximately four months",
+    "separation": "The company closed its Delhi branch and terminated the employment of branch staff.",
+    "exposure": [
+      "Full-stack application development",
+      "Python",
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Node.js",
+      "Express",
+      "MySQL",
+      "PostgreSQL",
+      "REST APIs",
+      "Authentication",
+      "Authorization",
+      "Database integration",
+      "Git and GitHub",
+      "Software testing",
+      "Debugging",
+      "Deployment-related activities",
+      "AI-assisted software development"
+    ],
+    "projects": [
+      {
+        "name": "HR Management System",
+        "scope": "Attendance, leave management, payroll, employee management, reporting and role-based workflows"
+      },
+      {
+        "name": "Contact Centre Calling Solution",
+        "scope": "Calling integrations, campaign workflows, user roles, reporting and multi-tenant application concepts"
+      },
+      {
+        "name": "Employee Portal",
+        "scope": "Internal employee-facing workflows and application development"
+      },
+      {
+        "name": "Client Portal",
+        "scope": "Authentication, client-facing workflows and administrative functionality"
+      },
+      {
+        "name": "API Calculator",
+        "scope": "API-based application development and integration"
+      },
+      {
+        "name": "Document Formatting and Processing Software",
+        "scope": "PDF, Word and Excel-related document processing"
+      }
+    ]
+  }
+}

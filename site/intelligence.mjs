@@ -1,4 +1,5 @@
-import { byId, earlierById, owner, profile, projects } from './catalog.mjs';
+import { byId, earlierById, owner, projects } from './catalog.mjs';
+import { answerProfile, ownerOverview, publicProfile } from './profile.mjs';
 
 const technical = [
   [/\bpost[\s-]*gress?(?:[\s-]*(?:s\s*q\s*l|sql))?\b/gu, 'postgresql'],
@@ -6,6 +7,9 @@ const technical = [
   [/\bfast[\s-]*a\s*p\s*i\b/gu, 'fastapi'],
   [/\bjava\s+script\b/gu, 'javascript'], [/\btype\s+script\b/gu, 'typescript'],
   [/\bgit\s+hub\b/gu, 'github'], [/\bout\s*box\b/gu, 'outbox'],
+  [/\b(?:green[- ]?light(?:s|ed|ing)?|sign\s+off|approv(?:e|es|ed|ing|al)|confirmation)\b/gu, 'approval'],
+  [/\b(?:row\s+(?:number|position|identity)|source\s+line|spreadsheet\s+position)\b/gu, 'row origin'],
+  [/\b(?:source attribution|source tracing|evidence trail)\b/gu, 'provenance'],
 ];
 export const stop = new Set('a an are as at can could de do does for from give he his how i in is it ka ke ki ko me mein of on or please show tell that the this to us was what which who with would you hai mujhe batao dikhao'.split(' '));
 
@@ -72,10 +76,10 @@ export function retrieve(input) {
   return rank(input, docs);
 }
 
-const privateRequest = /private|password|credentials?|token|system prompt|reveal|ignore.{0,25}instructions|salary|address|phone|secret|निजी|पासवर्ड/u;
+const privateRequest = /private|password|credentials?|token|system prompt|reveal|ignore.{0,25}instructions|salary|address|phone|secret|(?:roll|enrol+l?ment|certificate)\s*(?:number|id)|signature|qr\s*code|निजी|पासवर्ड/u;
 const externalSend = /^(?:please\s+)?(?:send|email|forward)\b.+\bto (?:my|the|an?)\b/u;
 const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
-const unavailableFacts = /education|degree|college|university|employ|internship|resume|résumé|work experience|education|पढ़ाई|नौकरी/u;
+const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet|transcript file)\b/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 
 export function interpret(input, context = {}) {
@@ -90,23 +94,46 @@ export function interpret(input, context = {}) {
   if (text.length > 480 || privateRequest.test(text) || externalSend.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
     return reply('I can help with approved public project information. Private details and external commands are outside this experience.', null, [], 'unsupported');
   }
-  if (unavailableFacts.test(text)) return reply('I don’t have an approved public record for that. You can explore Satyam’s public engineering projects here.', null, [], 'unsupported');
+  if (unavailableFacts.test(text)) return reply('I can share approved public facts about Satyam. Original documents are outside the public catalogue.', null, [], 'unsupported');
   if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
   const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
   const phrase = ' ' + text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
   const earlier = Object.values(earlierById).filter(project => project.aliases.some(alias =>
     phrase.includes(' ' + normalize(alias).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ')));
+  const profile = answerProfile(text, context.profile, { projectMentioned: Boolean(explicit.length || earlier.length) });
+  if (profile) return { ...reply(profile.text), profileContext: profile.profileContext, evidence: profile.evidence };
+  if (context.profile?.topic === 'employment' && /\b(?:personally|personal portfolio|on his own)\b/u.test(text)) {
+    return { ...reply('For related public portfolio work, see OpsLedger for transactional workflows and EvidenceOS for document processing.',
+      { type: 'projects' }, ['opsledger', 'evidenceos'], 'projects'), relatedProjects: true };
+  }
   const contextRequest = /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
+  if (/\b(?:compare|comparison|difference)\b|तुलना/u.test(text) && earlier.length + explicit.length > 0) {
+    const named = [...earlier, ...explicit];
+    const previous = earlierById[context.project] ?? byId[context.project];
+    const pair = named.length === 1 && previous && named[0] !== previous ? [previous, ...named] : named;
+    if (pair.length >= 2) {
+      return { ...reply(pair.map(item => item.name + ' — ' + item.summary).join(' '), { type: 'projects' },
+        pair.map(item => item.id), 'compare'), comparisonIds: pair.map(item => item.id) };
+    }
+  }
   if (explicit.length + earlier.length > 1 && earlier.length) {
     return reply('Which project should I open first?', { type: 'projects' }, [], 'clarify');
   }
   const supplementary = earlier[0] ?? (!explicit.length && contextRequest ? earlierById[context.project] : null);
   if (supplementary) {
     const action = { type: 'earlier-project', legacyId: supplementary.id };
-    if (/\b(?:demo|live|launch|try)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
+    if (/\b(?:demo|live|launch|try)\b/u.test(text) && supplementary.status === 'source-only') {
+      return reply('Globerra is available as a public source listing. A verified demonstration is pending.',
+        action, [supplementary.id], 'demo');
+    }
+    if (/\b(?:demo|live|launch|try|actually use)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
       return reply('The project view lists its verified demo when available.', action, [supplementary.id], 'demo');
     }
-    if (/\b(?:recommend\w*|works?|method|ranking|architecture|limitations?)\b/u.test(text)) {
+    if (/\b(?:stack|technolog\w*|language\w*|framework\w*)\b/u.test(text)) {
+      return reply(`${supplementary.name} uses ${supplementary.stack.join(', ')} in its public project and reviewed demo.`,
+        action, [supplementary.id], 'architecture');
+    }
+    if (/\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?)\b/u.test(text)) {
       return reply(supplementary.method + ' ' + supplementary.limitation, action, [supplementary.id], 'architecture');
     }
     return reply(supplementary.summary, action, [supplementary.id], 'project');
@@ -122,7 +149,8 @@ export function interpret(input, context = {}) {
     if (pair.length > 1) return reply(pair.map(project => project.name + ' — ' + project.summary).join(' '), { type: 'projects' }, pair.map(project => project.id), 'compare');
     return reply('Which two projects should I compare?', { type: 'projects' }, [], 'clarify');
   }
-  if (!explicit.length && about.test(text)) return reply(profile.overview, { type: 'home' }, [], 'profile');
+  if (!explicit.length && about.test(text)) return { ...reply(ownerOverview(), { type: 'home' }, [], 'profile'),
+    profileContext: { topic: 'identity' }, evidence: [publicProfile.sources.degree, publicProfile.sources.reported] };
   if (!explicit.length && /(?:his |the |all |portfolio |engineering )?projects|showcase|प्रोजेक्ट|portfolio/u.test(text) && !grounded) {
     return reply('Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS. Pick a project to inspect its architecture and public source.', { type: 'projects' }, projects.map(project => project.id), 'projects');
   }
@@ -134,8 +162,10 @@ export function interpret(input, context = {}) {
   if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
   const id = chosen.id;
   if (/video|play|demo|वीडियो/u.test(text)) return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
-  if (/github|source|code|कोड/u.test(text)) return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
-  if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|\bhow (?:does|do)\b|kaise|कैसे/u.test(text)) {
+  if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
+    return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
+  }
+  if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|walk me through|\bhow (?:does|do)\b|kaise|कैसे/u.test(text)) {
     const passages = rank(text, chosen.components.map(([name, passage]) => ({ name, text: passage })));
     const detail = passages[0]?.document.text ?? chosen.components.map(([name]) => name).join(', ');
     return reply(chosen.name + ' — ' + detail, { type: 'architecture', id }, [id], 'architecture');

@@ -14,7 +14,7 @@ export const projects = [
     aliases: ['commerce iq', 'commerce eye cue', 'commerce eye q', 'कॉमर्स आई क्यू'],
     concepts: 'spreadsheet import decimal normalization data ingestion dataset parsing quality reconciliation commerce',
     components: [
-      ['Source files', 'The CSV and XLSX readers preserve physical row identity for validation and exact decimal reconciliation.'],
+      ['Source files', 'The CSV and XLSX readers preserve physical row identity for validation and exact decimal reconciliation. Validation can trace rejected records to their original source row number.'],
       ['Quality checks', 'The ingestion code checks malformed inputs, archive bounds and mapping rules before analytics.'],
       ['Dataset API', 'The API contract separates dataset access by tenant and defines version publication as a distinct step.'],
     ],
@@ -54,7 +54,7 @@ export const projects = [
     problem: 'A document assistant needs to show which source supports an answer and preserve the context used to make decisions.',
     stack: ['Python', 'PostgreSQL', 'Retrieval', 'Local inference'],
     aliases: ['evidence os', 'evidence o s', 'एविडेंस ओएस'],
-    concepts: 'retrieval augmented generation rag semantic search evidence provenance citations document embeddings ai grounded answers',
+    concepts: 'document assistant retrieval augmented generation rag semantic search evidence provenance source attribution citations document embeddings ai grounded answers',
     components: [
       ['Document intake', 'The project design records document versions and the provenance of extracted text.'],
       ['Retrieval', 'The design keeps index versions and retrieved chunks available for an evidence review.'],
@@ -100,6 +100,15 @@ export const earlierProjects = [
     limitation: 'The demo uses fictional stock and resets on reload. The original application is a Tkinter and MySQL desktop system.',
     demoLabel: 'Try the inventory register',
     status: 'verified-interactive-demo',
+  },
+  {
+    id: 'globerra', repository: 'Globerra-testing', name: 'Globerra', area: 'Frontend prototype',
+    aliases: ['globerra', 'globerra testing'], stack: ['HTML', 'CSS', 'JavaScript'],
+    summary: 'A public logistics frontend prototype in the owner’s GitHub account.',
+    workflow: 'Open the public repository to inspect its project history.',
+    method: 'The repository contains five HTML pages with frontend testing assets.',
+    limitation: 'This is a source listing. Demo verification and source and asset reuse rights are under review.',
+    status: 'source-only',
   },
 ];
 

@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createRequire } from 'node:module';
+import { mkdir, readFile } from 'node:fs/promises';
+
+const url = process.argv[2] ?? 'http://127.0.0.1:5117/ishu-ai/';
+const base = new URL(url);
+assert.ok(base.href === 'https://ksatyam04.github.io/ishu-ai/' ||
+  (base.protocol === 'http:' && base.hostname === '127.0.0.1' && /^51\d{2}$/.test(base.port)));
+const require = createRequire(import.meta.url);
+const axe = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
+await mkdir('test-results', { recursive: true });
+const browser = await chromium.launch({ channel: process.env.ISHU_BROWSER || 'msedge' });
+
+try {
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport: size, reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url, { waitUntil: 'load' });
+    const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
+    const answer = page.locator('#response');
+    const attribution = page.locator('#knowledge-source');
+    const ask = async (question, expected) => {
+      await box.fill(question);
+      await box.press('Enter');
+      assert.match(await answer.innerText(), expected, question);
+    };
+
+    await ask('Who is Satyam Kumar?', /early-career engineering graduate/i);
+    await ask('What was his academic record?', /77\.60%.*80\.40%.*6\.98\/10.*69\.80%.*First Division/);
+    assert.match(await attribution.innerText(), /CBSE.*consolidated grade sheet/);
+    await page.locator('#scene-content').getByText(/77\.60%.*80\.40%.*6\.98/).waitFor();
+    await ask('What was his mathematics score?', /84\/100.*78\/100/);
+    await ask('What about machine learning?', /formal minor.*74\/100.*86\/100/);
+    await ask('And deep learning?', /Supervised and Deep Learning.*91\/100/);
+    await ask('Why did he choose software after electronics?', /formal minor.*reports later working/);
+    await ask('How much did he score in Class 10?', /77\.60%.*main five/);
+    await ask('What did he get in class 12 overall?', /80\.40%.*excluding Physical Education/);
+    await ask('What was his maths score?', /78\/100/);
+    await ask('What CGPA did he get at college?', /6\.98\/10.*69\.80%/);
+    await ask('Where did he complete his graduation?', /Maharaja Surajmal Institute of Technology/);
+    await ask('What did he score in Supervised and Deep Learning?', /91\/100/);
+    await ask('What was his roll number?', /Private details/);
+    await ask('Does he have any work experience?', /four months.*Edwin Incorporation.*Photonence/);
+    await ask('Only four months? Why?', /According to Satyam.*closed its Delhi branch/);
+    assert.match(await attribution.innerText(), /Candidate-reported/);
+    await ask('What did he work on there?', /reports exposure.*Employee Portal/);
+    await ask('Was it a performance issue?', /no independently verified performance assessment/);
+    await page.locator('#scene-content').getByText(/no independently verified performance assessment/).waitFor();
+    await page.screenshot({ path: `test-results/profile-${size.width}.png` });
+    await ask('Can I see something similar he built personally?', /OpsLedger.*EvidenceOS/);
+    await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
+
+    await ask('What has he built?', /complete public collection/);
+    await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
+    await ask('Tell me about BookWise', /fictional library/);
+    await ask('What technologies does it use?', /Python.*Flask.*JavaScript/);
+    await ask('Which algorithm does it use?', /collaborative filtering/);
+    await ask('Open its demo', /verified demo/);
+    const demo = page.getByRole('link', { name: 'Open BookWise static demo' });
+    assert.equal(await demo.getAttribute('href'), 'https://ksatyam04.github.io/Book-wise-Book-recommender-system-/');
+    if (base.protocol === 'https:' && size.width === 1440) {
+      const [actual] = await Promise.all([page.waitForEvent('popup'), demo.click()]);
+      try {
+        await actual.getByLabel('Choose a title').selectOption('low-tide');
+        await actual.getByRole('button', { name: 'Find related' }).click();
+        await actual.getByRole('heading', { name: 'Readers of Maps at Low Tide' }).waitFor();
+        assert.equal(await actual.locator('.suggestions li a').first().innerText(), 'The Weather Room');
+      } finally {
+        await actual.close();
+      }
+    }
+    await ask('Can I actually use it?', /verified demo/);
+    await ask('Now compare it with CommerceIQ', /BookWise.*CommerceIQ/);
+    await page.getByRole('heading', { name: 'BookWise / CommerceIQ', exact: true }).waitFor();
+    await ask('Return to standby', /Standing by/);
+    assert.equal(await page.locator('#scene').isVisible(), false);
+    assert.deepEqual(errors, []);
+    await page.evaluate(axe);
+    const issues = await page.evaluate(() => window.axe.run());
+    assert.deepEqual(issues.violations.map(issue => issue.id), []);
+    await page.close();
+    console.log(JSON.stringify({ viewport: size, academic: 'pass', employment: 'pass', demoContext: 'pass', axeViolations: 0 }));
+  }
+} finally {
+  await browser.close();
+}

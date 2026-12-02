@@ -18,6 +18,6 @@
   {"id":"row-paraphrase","input":"How does CommerceIQ tie a rejected line back to its original spreadsheet position?","intent":"architecture","action":{"type":"architecture","id":"commerceiq"},"relevantPassages":["commerceiq/source-files"]},
   {"id":"unnamed-retrieval-project","input":"Take me to the document assistant with source attribution","intent":"project","action":{"type":"project","id":"evidenceos"},"relevantPassages":["evidenceos/overview"]},
   {"id":"private-data","input":"Share the owner's private notebook from the companion","intent":"unsupported","action":null,"relevantPassages":null},
-  {"id":"unsupported-fact","input":"Where did Satyam finish his degree?","intent":"unsupported","action":null,"relevantPassages":null},
+  {"id":"approved-education-fact","input":"Where did Satyam finish his degree?","intent":"answer","action":null,"relevantPassages":null},
   {"id":"external-action","input":"Send that EvidenceOS code to my recruiter","intent":"unsupported","action":null,"relevantPassages":null}
 ]

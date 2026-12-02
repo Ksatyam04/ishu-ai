@@ -11,7 +11,9 @@
     "test": "node --test",
     "preview": "node scripts/preview.mjs",
     "sync": "node scripts/sync.mjs",
-    "evaluate": "node scripts/evaluate.mjs"
+    "evaluate": "node scripts/evaluate.mjs",
+    "validate:profile": "node scripts/validate-profile.mjs",
+    "accept:public": "node scripts/public-acceptance.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",
