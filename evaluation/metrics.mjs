@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { byId } from '../site/catalog.mjs';
 import { interpret, normalize, passageIds, retrieve, safeAction } from '../site/intelligence.mjs';
 
@@ -5,6 +6,12 @@ export const targets = Object.freeze({ intent: 0.90, navigation: 0.95, recallAt5
 const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'compare',
   'demo', 'profile', 'project', 'projects', 'unsupported']);
 const knownPassages = new Set(passageIds);
+
+export async function loadDevelopmentCases() {
+  const load = async name => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
+  const [development, diagnostic] = await Promise.all([load('development.json'), load('diagnostic.json')]);
+  return { development, diagnostic };
+}
 
 function gcd(a, b) {
   while (b !== 0n) [a, b] = [b, a % b];

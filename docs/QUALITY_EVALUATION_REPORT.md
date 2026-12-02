@@ -18,14 +18,16 @@ The original regression set matched all 36 intent labels and all 14 expected des
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before scoring. Held-out intent, navigation, recall@5 and case errors remain unmeasured.
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent on 2026-12-02, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before reserving an attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured.
 
-`py -3.12 scripts/project.py test` passed all 18 tests. The synthetic gate test verifies exact file digests, UTF-8 input from Windows editors, rejection of scorer fixture overlaps before reservation, a single reservation under concurrent attempts, and retry rejection from a recorded attempt or report. `py -3.12 scripts/project.py verify` reproduced the development scores and validated the static artifact. [Evaluation protocol](../evaluation/README.md)
+The direct holdout entry point previously accepted a development prompt when the caller supplied an empty exclusion list. The runner now loads the exclusions itself. The synthetic gate test rejects overlaps from both development sets and the scorer fixtures before reservation. It also verifies exact file digests, UTF-8 input from Windows editors, a single reservation under concurrent attempts, and retry rejection from a recorded attempt or report.
+
+`py -3.12 scripts/project.py test` passed all 18 tests. `py -3.12 scripts/project.py verify` reproduced the development scores and validated a static artifact of 13 allowlisted files and 100,876 uncompressed bytes. [Evaluation protocol](../evaluation/README.md)
 
 ## Workstation verification
 
 Verification on Windows with Node 24 and installed Edge used 1440×960, 768×1024, 390×844 and 360×640 viewports. The browser runner verified no page scroll, a painted canvas, text and key navigation, contextual architecture, project comparison, a missing live deployment, a blocked private request, reduced motion and the opt-in voice event path. Axe found zero violations at the audited desktop, tablet and mobile scene states after adjusting the heading and transcript accessibility. The loading measurements in the runner are loopback samples from four browser contexts and are unsuitable as public network performance estimates.
 
-The local verification build contained 12 allowlisted files totaling 63,959 uncompressed bytes.
+The build from that workstation verification contained 12 allowlisted files totaling 63,959 uncompressed bytes.
 
 Browser provider event simulation verifies ordering and cancellation. Acoustic intelligibility, word error rate, lower-end GPU timing and cross-browser voice compatibility require separate observations.

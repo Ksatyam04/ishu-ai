@@ -1,11 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { interpret } from '../site/intelligence.mjs';
-import { measure, validateCases } from '../evaluation/metrics.mjs';
+import { loadDevelopmentCases, measure, validateCases } from '../evaluation/metrics.mjs';
 import { holdoutFailure, runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 
 const print = result => console.log(JSON.stringify(result, null, 2));
-const load = async name => JSON.parse(await readFile(new URL(`../evaluation/${name}`, import.meta.url), 'utf8'));
 
 function baseline(cases) {
   const errors = [];
@@ -28,8 +26,7 @@ function baseline(cases) {
 
 const args = process.argv.slice(2);
 if (!args.length) {
-  const development = await load('development.json');
-  const diagnostic = await load('diagnostic.json');
+  const { development, diagnostic } = await loadDevelopmentCases();
   validateCases(diagnostic, development.map(([input]) => input));
   const result = baseline(development);
   print({ ...result, diagnostic: { dataset: 'development-diagnostic', ...measure(diagnostic) } });
@@ -37,11 +34,8 @@ if (!args.length) {
 } else if (args[0] === '--fingerprint' && args.length === 1) {
   print({ systemSha256: await systemFingerprint() });
 } else if (args[0] === '--holdout' && args.length === 2) {
-  const development = await load('development.json');
-  const diagnostic = await load('diagnostic.json');
-  const inputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
   try {
-    const result = await runHoldout(fileURLToPath(new URL('../private/data/evaluation/', import.meta.url)), args[1], inputs);
+    const result = await runHoldout(fileURLToPath(new URL('../private/data/evaluation/', import.meta.url)), args[1]);
     print(result);
     if (![result.intent, result.navigation, result.recallAt5].every(metric => metric.meetsTarget)) process.exitCode = 1;
   } catch (error) {

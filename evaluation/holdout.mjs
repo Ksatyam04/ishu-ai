@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { measure, validateCases } from './metrics.mjs';
+import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
 import { recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
@@ -47,7 +47,7 @@ async function requireUnused(path, artifact) {
   throw new HoldoutError(`This holdout already has a recorded ${artifact}.`);
 }
 
-export async function runHoldout(privateRoot, datasetId, developmentInputs) {
+export async function runHoldout(privateRoot, datasetId) {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(datasetId)) throw new HoldoutError('Invalid holdout dataset ID.');
   const directory = join(privateRoot, datasetId);
   try {
@@ -78,8 +78,10 @@ export async function runHoldout(privateRoot, datasetId, developmentInputs) {
   if (dataset?.schemaVersion !== 1 || dataset.datasetId !== datasetId) {
     throw new HoldoutError('The holdout dataset version or ID is invalid.');
   }
+  const { development, diagnostic } = await loadDevelopmentCases();
+  const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
+  const scoringInputs = [...scoringCases, ...recallBoundaryCases()].map(({ input }) => input);
   try {
-    const scoringInputs = [...scoringCases, ...recallBoundaryCases()].map(({ input }) => input);
     validateCases(dataset.cases, [...developmentInputs, ...scoringInputs]);
   } catch (error) {
     throw new HoldoutError(error.message);

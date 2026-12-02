@@ -37,7 +37,7 @@ test('case validation rejects normalized development overlap and unknown relevan
   assert.throws(() => validateCases([{ ...scoringCases[0], action: { type: 'project', id: ['evidenceos'] } }]), /Invalid case/);
 });
 
-test('the holdout gate requires review, rejects altered inputs, and scores once under concurrent attempts', async t => {
+test('the holdout gate requires review, rejects altered and overlapping inputs, and scores once', async t => {
   // All labels and approval fields in this test are synthetic gate fixtures.
   const datasetId = 'synthetic-gate-test';
   const work = fileURLToPath(new URL('../test-results/', import.meta.url));
@@ -57,7 +57,7 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
 
   const fixture = { id: 'gate-report-error', input: 'Bring up the OpsLedger overview for the local gate check',
     intent: 'project', action: { type: 'architecture', id: 'opsledger' }, relevantPassages: ['opsledger/overview'] };
-  const run = () => runHoldout(root, datasetId, []);
+  const run = () => runHoldout(root, datasetId);
   const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
   const cases = caseFile(fixture);
   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -88,7 +88,8 @@ test('the holdout gate requires review, rejects altered inputs, and scores once 
   await assert.rejects(run, /Invalid UTF-8 or JSON in the holdout cases/);
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
 
-  for (const input of [scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input]) {
+  for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
+    scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input]) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);
