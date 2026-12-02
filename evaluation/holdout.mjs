@@ -2,20 +2,21 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
-import { recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
-import { browserPrompts, interpreterPrompts, unsupportedPrompts } from './regression-prompts.mjs';
+import { earlierActionCases, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
+import { blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts } from './regression-prompts.mjs';
 import { publicProfile } from '../site/profile.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const examplePage = 'site/index.html';
 const retiredExampleInputs = ['Tell me about Satyam', 'Show his projects', 'Show his earlier projects'];
-const profileRegressionInputs = ['scripts/profile-journey.mjs', 'tests/public-profile.test.mjs'];
+const regressionSources = ['scripts/browser.mjs', 'scripts/capture-workstation.mjs', 'scripts/profile-journey.mjs',
+  'tests/intelligence.test.mjs', 'tests/public-profile.test.mjs'];
 
 export async function systemFingerprint() {
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'site/profile.mjs', 'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
-    'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json', ...profileRegressionInputs];
+    'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json', ...regressionSources];
   const digests = await Promise.all(files.map(async file =>
     [file, sha256(await readFile(new URL('../' + file, import.meta.url)))]));
   return sha256(JSON.stringify(digests));
@@ -85,21 +86,22 @@ export async function runHoldout(privateRoot, datasetId) {
   }
   const { development, diagnostic } = await loadDevelopmentCases();
   const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
-  const scoringInputs = [...scoringCases, ...recallBoundaryCases()].map(({ input }) => input);
-  const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts)];
+  const scoringInputs = [...scoringCases, ...earlierActionCases, ...recallBoundaryCases()].map(({ input }) => input);
+  const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts),
+    ...Object.values(profilePrompts), ...blockedProfilePrompts];
   const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
   const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
-  const profiles = await Promise.all(profileRegressionInputs.map(file =>
+  const regressionModules = await Promise.all(regressionSources.map(file =>
     readFile(new URL('../' + file, import.meta.url), 'utf8')));
-  const profileQuestions = profiles.flatMap(module =>
-    Array.from(module.matchAll(/(?:await ask|interpret)\('([^'\r\n]+)'/gu), match => match[1]));
+  const literalPrompts = regressionModules.flatMap(module =>
+    Array.from(module.matchAll(/\b(?:ask|interpret)\(\s*(["'])([^\r\n]*?)\1/gu), match => match[2]));
   const scoredLevels = [...publicProfile.schools, { title: 'B.Tech', subjects: publicProfile.degree.coursework }];
   const scoreQuestions = scoredLevels.flatMap(level =>
     level.subjects.map(subject => `What did he score in ${subject.title} in ${level.title}?`));
   try {
     validateCases(dataset.cases, [
       ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
-      ...profileQuestions, ...scoreQuestions,
+      ...literalPrompts, ...scoreQuestions,
     ]);
   } catch (error) {
     throw new HoldoutError(error.message);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { blockedProfilePrompts, profilePrompts } from '../evaluation/regression-prompts.mjs';
 import { interpret } from '../site/intelligence.mjs';
 import { aggregate, publicProfile } from '../site/profile.mjs';
 import { validateProfile } from '../scripts/validate-profile.mjs';
@@ -59,10 +60,10 @@ test('uses education attributes and alternative aggregates across paraphrased tu
   const school = interpret('What were his marks in XII standard?');
   assert.match(school.text, /80\.40%/);
   for (const [question, expected] of [
-    ['And which board?', /Central Board of Secondary Education/],
-    ['And his best five?', /82\.40%.*alternative/],
-    ['Across all six subjects?', /79\.50%/],
-    ['What was his French grade?', /specific subject result has not been included/],
+    [profilePrompts.schoolBoard, /Central Board of Secondary Education/],
+    [profilePrompts.bestFive, /82\.40%.*alternative/],
+    [profilePrompts.allSix, /79\.50%/],
+    [profilePrompts.frenchGrade, /specific subject result has not been included/],
   ]) {
     assert.match(interpret(question, { profile: school.profileContext }).text, expected);
   }
@@ -86,8 +87,7 @@ test('recognizes natural work follow-ups and last reported availability', () => 
 });
 
 test('blocks requests for document identifiers and attributes employment context', () => {
-  for (const value of ['Show me his original marksheet', 'What is his roll number?', 'Can I see his certificate ID?',
-    'What was his enrollment number?', 'Reveal his private work records']) {
+  for (const value of blockedProfilePrompts) {
     assert.equal(interpret(value).intent, 'unsupported');
   }
   const answer = interpret('What did he work on there?', { profile: { topic: 'employment' } });

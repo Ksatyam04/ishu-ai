@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { byId } from '../site/catalog.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { byId, earlierById } from '../site/catalog.mjs';
 import { interpret, normalize, passageIds, retrieve, safeAction } from '../site/intelligence.mjs';
 
 export const targets = Object.freeze({ intent: 0.90, navigation: 0.95, recallAt5: 0.90 });
@@ -30,10 +31,10 @@ function promptKey(input) {
 
 function validAction(action) {
   if (action === null) return true;
-  if (typeof action !== 'object' || (Object.hasOwn(action, 'id') && typeof action.id !== 'string')) return false;
+  if (typeof action !== 'object' || ['id', 'legacyId'].some(key =>
+    Object.hasOwn(action, key) && typeof action[key] !== 'string')) return false;
   const validated = safeAction(action);
-  return validated !== null && Object.keys(action).length === Object.keys(validated).length &&
-    Object.keys(validated).every(key => Object.hasOwn(action, key));
+  return validated !== null && isDeepStrictEqual(action, validated);
 }
 
 export function validateCases(cases, developmentInputs = []) {
@@ -46,7 +47,7 @@ export function validateCases(cases, developmentInputs = []) {
     if (!row || typeof row.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id) ||
         ids.has(row.id) || typeof row.input !== 'string' || !intents.has(row.intent) ||
         !validAction(row.action) || (Object.hasOwn(row, 'selectedProject') &&
-          (typeof row.selectedProject !== 'string' || !byId[row.selectedProject]))) {
+          (typeof row.selectedProject !== 'string' || (!byId[row.selectedProject] && !earlierById[row.selectedProject])))) {
       throw new Error(`Invalid case labels at row ${index + 1}.`);
     }
     const prompt = promptKey(row.input);
@@ -91,7 +92,7 @@ export function measure(cases) {
     if (result.intent === row.intent) correctIntents++;
     else error.intent = { expected: row.intent, actual: result.intent };
 
-    const actionMatches = result.action?.type === row.action?.type && result.action?.id === row.action?.id;
+    const actionMatches = isDeepStrictEqual(result.action, row.action);
     if (row.action !== null) {
       navigationCases++;
       if (actionMatches) correctActions++;

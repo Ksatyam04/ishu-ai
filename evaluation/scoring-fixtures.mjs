@@ -7,6 +7,14 @@ export const scoringCases = [
     action: null, relevantPassages: ['sentinel-signals/feature-extraction', 'commerceiq/overview'] },
 ];
 
+export const earlierActionCases = [
+  { id: 'wrong-earlier-project', input: 'Show the BookWise overview for this scoring fixture',
+    intent: 'project', action: { type: 'earlier-project', legacyId: 'billsense' }, relevantPassages: null },
+  { id: 'contextual-earlier-project', input: 'Explain its recommendation method for this scoring fixture',
+    selectedProject: 'bookwise', intent: 'architecture', action: { type: 'earlier-project', legacyId: 'bookwise' },
+    relevantPassages: null },
+];
+
 export function recallBoundaryCases() {
   const relevant = ['evidenceos/retrieval', 'sentinel-signals/feature-extraction'];
   const cutoff = scoringCases[2];

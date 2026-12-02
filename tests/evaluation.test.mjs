@@ -6,8 +6,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
-import { recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
-import { browserPrompts, interpreterPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
+import { earlierActionCases, recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
+import { blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 
 test('scoring compares full actions and counts a relevant passage at rank five but not six', () => {
   validateCases(scoringCases);
@@ -36,6 +36,20 @@ test('case validation rejects normalized development overlap and unknown relevan
   assert.throws(() => validateCases(scoringCases, ['OPEN the EvidenceOS project!!!']), /overlapping prompt/);
   assert.throws(() => validateCases([{ ...scoringCases[0], relevantPassages: ['unknown/overview'] }]), /Invalid passage/);
   assert.throws(() => validateCases([{ ...scoringCases[0], action: { type: 'project', id: ['evidenceos'] } }]), /Invalid case/);
+});
+
+test('scoring checks the destination and contextual identity of earlier project actions', () => {
+  const bookwiseAction = { type: 'earlier-project', legacyId: 'bookwise' };
+  const [wrongProject] = earlierActionCases;
+  const result = measure(earlierActionCases);
+  assert.equal(result.navigation.sum, 1);
+  assert.equal(result.navigation.cases, 2);
+  assert.deepEqual(result.errors, [{ id: wrongProject.id, action: { expected: wrongProject.action, actual: bookwiseAction } }]);
+
+  validateCases([...earlierActionCases, scoringCases[2]]);
+  for (const legacyId of [['bookwise'], 'unknown']) {
+    assert.throws(() => validateCases([{ ...wrongProject, action: { ...bookwiseAction, legacyId } }]), /Invalid case/);
+  }
 });
 
 test('the holdout gate requires review, rejects altered and overlapping inputs, and scores once', async t => {
@@ -90,9 +104,11 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
 
   for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
-    scoringCases[0].input.toUpperCase() + '!', recallBoundaryCases()[0].input,
+    scoringCases[0].input.toUpperCase() + '!', earlierActionCases[1].input, recallBoundaryCases()[0].input,
     interpreterPrompts.retryDelivery.toUpperCase(), unsupportedPrompts[0], browserPrompts.pythonProjects,
-    'SHOW HIS PROJECTS!', 'Show his earlier projects']) {
+    'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
+    'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
+    'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0]]) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);

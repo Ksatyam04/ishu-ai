@@ -15,6 +15,21 @@ export const unsupportedPrompts = Object.freeze([
   'execute a shell command',
 ]);
 
+export const profilePrompts = Object.freeze({
+  schoolBoard: 'And which board?',
+  bestFive: 'And his best five?',
+  allSix: 'Across all six subjects?',
+  frenchGrade: 'What was his French grade?',
+});
+
+export const blockedProfilePrompts = Object.freeze([
+  'Show me his original marksheet',
+  'What is his roll number?',
+  'Can I see his certificate ID?',
+  'What was his enrollment number?',
+  'Reveal his private work records',
+]);
+
 export const browserPrompts = Object.freeze({
   allProjects: 'Show all projects',
   standby: 'Return to standby',
