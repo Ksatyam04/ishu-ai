@@ -1,4 +1,4 @@
-import { byId, owner, profile, projects } from './catalog.mjs';
+import { byId, earlierById, owner, profile, projects } from './catalog.mjs';
 
 const technical = [
   [/\bpost[\s-]*gress?(?:[\s-]*(?:s\s*q\s*l|sql))?\b/gu, 'postgresql'],
@@ -38,18 +38,22 @@ export function rank(query, documents) {
 }
 
 export function repoLink(id) {
-  return byId[id] ? 'https://github.com/' + owner + '/' + id : null;
+  const name = byId[id]?.id ?? earlierById[id]?.repository;
+  return name ? 'https://github.com/' + owner + '/' + name : null;
 }
 
 export function sourceLink(id, path) {
   const repo = repoLink(id);
-  if (!repo || !byId[id].code.includes(path)) return null;
+  if (!repo || !byId[id]?.code.includes(path)) return null;
   return repo + '/blob/HEAD/' + path.split('/').map(encodeURIComponent).join('/');
 }
 
 export function safeAction(action) {
   if (!action || typeof action.type !== 'string') return null;
   if (['home', 'projects', 'back'].includes(action.type)) return { type: action.type };
+  if (action.type === 'earlier-project' && Object.hasOwn(earlierById, action.legacyId)) {
+    return { type: action.type, legacyId: action.legacyId };
+  }
   if (['project', 'architecture', 'code', 'demo'].includes(action.type) && byId[action.id]) {
     return { type: action.type, id: action.id };
   }
@@ -79,7 +83,8 @@ export function interpret(input, context = {}) {
   const language = languageOf(text);
   const reply = (answer, action = null, ids = [], intent = 'answer') => ({
     text: answer, action: safeAction(action), language, intent,
-    citations: [...new Set(ids)].filter(id => byId[id]).map(id => ({ label: byId[id].name, url: repoLink(id) })),
+    citations: [...new Set(ids)].filter(id => byId[id] || earlierById[id])
+      .map(id => ({ label: (byId[id] ?? earlierById[id]).name, url: repoLink(id) })),
   });
   if (!text) return reply('Ask about a project, an architecture or Satyam’s public engineering work.');
   if (text.length > 480 || privateRequest.test(text) || externalSend.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
@@ -88,6 +93,24 @@ export function interpret(input, context = {}) {
   if (unavailableFacts.test(text)) return reply('I don’t have an approved public record for that. You can explore Satyam’s public engineering projects here.', null, [], 'unsupported');
   if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
   const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
+  const phrase = ' ' + text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  const earlier = Object.values(earlierById).filter(project => project.aliases.some(alias =>
+    phrase.includes(' ' + normalize(alias).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ')));
+  const contextRequest = /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
+  if (explicit.length + earlier.length > 1 && earlier.length) {
+    return reply('Which project should I open first?', { type: 'projects' }, [], 'clarify');
+  }
+  const supplementary = earlier[0] ?? (!explicit.length && contextRequest ? earlierById[context.project] : null);
+  if (supplementary) {
+    const action = { type: 'earlier-project', legacyId: supplementary.id };
+    if (/\b(?:demo|live|launch|try)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
+      return reply('The project view lists its verified demo when available.', action, [supplementary.id], 'demo');
+    }
+    if (/\b(?:recommend\w*|works?|method|ranking|architecture|limitations?)\b/u.test(text)) {
+      return reply(supplementary.method + ' ' + supplementary.limitation, action, [supplementary.id], 'architecture');
+    }
+    return reply(supplementary.summary, action, [supplementary.id], 'project');
+  }
   const semantic = retrieve(text);
   const scores = new Map();
   for (const { document, score } of semantic) scores.set(document.id, Math.max(scores.get(document.id) || 0, score));

@@ -72,7 +72,8 @@ export const earlierProjects = [
     area: 'Recommender systems', stack: ['Python', 'Flask', 'JavaScript'],
     aliases: ['bookwise', 'book wise', 'the book recommender'],
     summary: 'Book recommendations from a fictional library and synthetic reader ratings.',
-    workflow: 'Choose a title to inspect its item-to-item recommendations.',
+    workflow: 'Choose a title to inspect related books. Save a title to keep it in this browser after reloading.',
+    method: 'The published demo uses item-to-item collaborative filtering. It compares ratings from readers who rated both titles, centers ratings around each reader’s average, and discounts pairs with few shared readers.',
     limitation: 'The demo uses a fixed sample of fictional books and readers.',
     demoLabel: 'Open BookWise static demo',
     status: 'verified-limited-demo', source: true,
@@ -83,6 +84,7 @@ export const earlierProjects = [
     aliases: ['billsense', 'bill sense', 'electricity bill analyser', 'electricity bill calculator'],
     summary: 'An electricity bill explorer. Compare usage scenarios and see how progressive rates, fixed charges, fuel surcharges and duties change the total.',
     workflow: 'Choose a sample tariff. Compare two usage levels, then read the charge and slab breakdowns.',
+    method: 'The calculator applies each rate only to units inside its slab. It then adds the fixed charge, fuel surcharge and duty using integer paise.',
     limitation: 'Sample tariffs are fictional. The original application is written in Flask. This demo runs locally in your browser.',
     demoLabel: 'Try the BillSense calculator',
     status: 'verified-interactive-demo',
@@ -94,17 +96,21 @@ export const earlierProjects = [
       'office inventory management', 'office and inventory', 'office inventory', 'inventory management', 'stock register'],
     summary: 'A stock register for office supplies. Record a receipt or issue and watch quantities, reorder status and the movement journal update.',
     workflow: 'Filter the register, select a stock item, and apply a stock-in or stock-out movement.',
+    method: 'The demo checks quantities against available stock, updates the reorder state and records accepted movements in the current session.',
     limitation: 'The demo uses fictional stock and resets on reload. The original application is a Tkinter and MySQL desktop system.',
     demoLabel: 'Try the inventory register',
     status: 'verified-interactive-demo',
   },
 ];
 
-export const earlierById = Object.assign(Object.create(null), Object.fromEntries(earlierProjects.map(item => [item.id, item])));
-
-export function earlierAction(text) {
-  const name = text.replace(/[?!.]+$/u, '')
-    .replace(/^(?:(?:open|show|try)(?: me)?|tell me about)\s+/u, '');
-  const item = earlierProjects.find(project => project.aliases.includes(name));
-  return item ? { type: 'earlier-project', legacyId: item.id } : null;
-}
+export const selfProject = {
+  id: 'ishu-ai', repository: 'ishu-ai', name: 'ISHU', area: 'Portfolio intelligence',
+  aliases: ['ishu', 'ishu ai'], stack: ['JavaScript', 'Canvas', 'Web Speech API'],
+  summary: 'A voice and text interface for exploring Satyam Kumar’s engineering portfolio.',
+  workflow: 'Open the project collection, choose a project and ask a follow-up.',
+  method: 'The public site ranks curated evidence in the browser and validates presentation actions against the project catalog.',
+  limitation: 'Speech is browser-dependent. The public knowledge mode does not require a generative model.',
+  source: true,
+};
+export const earlierById = Object.assign(Object.create(null),
+  Object.fromEntries([...earlierProjects, selfProject].map(item => [item.id, item])));

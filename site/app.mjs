@@ -1,4 +1,4 @@
-import { byId, earlierAction, earlierById, earlierProjects, owner, profile, projects } from './catalog.mjs';
+import { byId, earlierById, earlierProjects, owner, profile, projects, selfProject } from './catalog.mjs';
 import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
@@ -274,8 +274,8 @@ function renderEarlierProject(project) {
   const demo = verifiedEarlier(project);
   const links = node('div', undefined, 'scene-links');
   if (demo) links.append(external(project.demoLabel, demo.url));
-  else content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
-  if (project.source) links.append(external('BookWise GitHub repository', 'https://github.com/' + owner + '/' + project.repository));
+  else if (project.id !== selfProject.id) content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
+  links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
   content.append(node('p', project.limitation, 'technical'), links,
     button('All earlier projects', () => navigate({ type: 'earlier' })));
 }
@@ -302,6 +302,24 @@ function render(action) {
       const earlier = node('div', undefined, 'scene-list');
       for (const project of earlierProjects) earlier.append(earlierRow(project));
       content.append(node('h3', 'Flagship projects'), lists(projects), node('h3', 'Earlier projects'), earlier);
+      const site = node('div', undefined, 'scene-list');
+      site.append(earlierRow(selfProject));
+      content.append(node('h3', 'About this portfolio'), site);
+      const known = new Set([...projects.map(project => project.id),
+        ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
+      const discovered = node('ul', undefined, 'scene-links');
+      for (const record of Array.isArray(snapshot.collection) ? snapshot.collection : []) {
+        if (record?.visibility !== 'public' || typeof record.name !== 'string' ||
+            !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(record.name) ||
+            record.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(record.name) ||
+            known.has(record.name.toLowerCase())) continue;
+        known.add(record.name.toLowerCase());
+        const item = node('li');
+        item.append(external(record.name, 'https://github.com/' + owner + '/' + record.name),
+          node('span', ' · Public source'));
+        discovered.append(item);
+      }
+      if (discovered.childElementCount) content.append(node('h3', 'Further public repositories'), discovered);
       break;
     }
     case 'earlier': renderEarlier(false); break;
@@ -368,15 +386,22 @@ function validate(action) {
 function navigate(request, push = true) {
   const action = validate(request);
   if (!action) return;
-  if (action.type === 'back') { navigate(views.pop() ?? { type: 'home' }, false); return; }
+  if (action.type === 'back') {
+    const saved = views.pop();
+    selected = saved?.selected;
+    prior = saved?.prior;
+    navigate(saved?.view ?? { type: 'home' }, false);
+    return;
+  }
   const different = JSON.stringify(action) !== JSON.stringify(view);
   if (different && push) {
-    views.push(view);
+    views.push({ view, selected, prior });
     if (views.length > 18) views.shift();
   }
-  if (action.id && action.id !== selected) {
+  const focus = action.id ?? action.legacyId;
+  if (focus && focus !== selected) {
     prior = selected;
-    selected = action.id;
+    selected = focus;
   }
   view = action;
   const showing = action.type !== 'home';
@@ -404,7 +429,7 @@ const special = [
   [/^(?:which|what) (?:applications|apps|projects) (?:are live|can i try)(?: right now)?[?!.]*$/u, 'Here are the verified live application links.', { type: 'live' }],
   [/^(?:show(?: me)?|open) (?:his |satyam’s |satyam's )?(?:github|github profile)[?!.]*$/u, 'Here is Satyam’s public GitHub profile.', { type: 'github' }],
   [/^(?:what has (?:he|satyam) built|show(?: me)? (?:his |the )?(?:best |top )?(?:four |4 )?projects)[?!.]*$/u,
-    'Explore the four flagship projects or open Earlier projects for BookWise, BillSense and Office and Inventory Management.', { type: 'projects' }],
+    'Here is the complete public collection.', { type: 'portfolio' }],
 ];
 
 function ask(question) {
@@ -416,21 +441,11 @@ function ask(question) {
   machine.set('UNDERSTANDING');
   const text = normalize(message);
   const matched = special.find(([pattern]) => pattern.test(text));
-  const namedEarlier = earlierAction(text);
-  const earlierFollowUp = view.type === 'earlier-project' &&
-    /^(?:show|open|launch|try)(?: me)? (?:the |its )?(?:live )?(?:demo|application|app|version)[?!.]*$/u.test(text);
-  const previousProject = view.type === 'earlier-project' ? null : selected;
-  const contextLive = previousProject && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
-  const comparePrior = previousProject && prior && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
+  const contextLive = byId[selected] && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
+  const comparePrior = byId[selected] && byId[prior] && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
   const technology = /^which projects use ([a-z0-9.+-]{1,24})[?!.]*$/u.exec(text);
   let result;
   if (matched) result = { text: matched[1], action: matched[2] };
-  else if (namedEarlier || earlierFollowUp) {
-    const action = namedEarlier ?? view;
-    const item = earlierById[action.legacyId];
-    result = { text: earlierFollowUp && verifiedEarlier(item) ?
-      'You can open the verified demo from this showcase.' : item.summary, action };
-  }
   else if (contextLive) result = { text: 'The project’s media and live panel lists verified options.', action: { type: 'demo', id: selected } };
   else if (comparePrior) result = { text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
     action: { type: 'comparison', ids: [selected, prior] } };
@@ -438,8 +453,12 @@ function ask(question) {
     action: { type: 'projects', filter: technology[1] } };
   else {
     machine.set('RETRIEVING');
-    result = interpret(message, { project: previousProject });
+    result = interpret(message, { project: selected });
     if (result.intent === 'profile') result.action = { type: 'profile' };
+    if (result.intent === 'projects') {
+      result.action = { type: 'portfolio' };
+      result.text = 'Here is the complete public collection.';
+    }
     if (result.intent === 'compare') result.action = { type: 'comparison', ids: result.citations.map(item => item.url.split('/').at(-1)) };
   }
   machine.set('GENERATING');
@@ -517,6 +536,10 @@ for (const id of ['settings', 'history']) {
 }
 get('#clear-chat').addEventListener('click', () => {
   history.length = 0;
+  views.length = 0;
+  selected = undefined;
+  prior = undefined;
+  navigate({ type: 'home' }, false);
   response.textContent = introduction;
   showHistory();
 });

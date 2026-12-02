@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { interpret, normalize, rank, safeAction, sourceLink } from '../site/intelligence.mjs';
 import { speechControl } from '../site/speech.mjs';
-import { createClient, eligible, classify, verifiedChecks } from '../scripts/sync.mjs';
+import { createClient, eligible, classify, publicCollection, verifiedChecks } from '../scripts/sync.mjs';
 import { browserPrompts, interpreterPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 
 test('resolves spoken names and preserves selected context for follow-up navigation', () => {
@@ -29,6 +29,27 @@ test('routes how-does questions to architecture and rejects external delivery re
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {
   const docs = [{ name: 'a', text: 'migrations postgres schema' }, { name: 'b', text: 'visual art frame' }];
   assert.equal(rank('postgres', docs)[0].document.name, 'a');
+});
+
+test('earlier project questions share the context and safety boundary', () => {
+  const result = interpret('What are its recommendation limits?', { project: 'bookwise' });
+  assert.match(result.text, /collaborative filtering/);
+  assert.equal(result.action.legacyId, 'bookwise');
+  assert.match(result.citations[0].url, /Book-wise-Book-recommender-system-/);
+  assert.equal(interpret('Show its private tokens', { project: 'bookwise' }).action, null);
+  assert.equal(interpret('Open its live demo', { project: 'billsense' }).action.legacyId, 'billsense');
+});
+
+test('public collection accepts new owner source and rejects private and excluded identities', () => {
+  const base = { owner: { login: 'Ksatyam04' }, private: false, visibility: 'public' };
+  assert.deepEqual(publicCollection([
+    { ...base, id: 1, name: 'New-Project', archived: true },
+    { ...base, id: 2, name: 'private-project', private: true },
+    { ...base, id: 1136151240, name: 'renamed-exclusion' },
+    { ...base, id: 3, name: 'Globerra_new' },
+    { ...base, id: 4, name: 'Ksatyam04' },
+    { ...base, id: 1, name: 'Duplicate' },
+  ]), [{ id: 1, name: 'New-Project', visibility: 'public' }]);
 });
 
 test('private requests, hostile actions and unsupported fact questions fail closed', () => {

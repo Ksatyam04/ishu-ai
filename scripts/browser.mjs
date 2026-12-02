@@ -43,7 +43,11 @@ try {
     async function ask(question) { await box.fill(question); await box.press('Enter'); }
     await ask(browserPrompts.allProjects);
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
-    assert.equal(await page.locator('#scene-content .scene-list button').count(), 7);
+    assert.equal(await page.locator('#scene-content .scene-list button').count(), 8);
+    await page.locator('#scene-content').getByRole('button', { name: /ISHU/ }).click();
+    await page.getByRole('heading', { name: 'ISHU', exact: true, level: 2 }).waitFor();
+    await ask('Show me all my projects, including earlier projects, together');
+    await page.getByRole('heading', { name: 'All projects' }).waitFor();
     await ask(browserPrompts.standby);
     await page.locator('.suggestions').getByRole('button', { name: 'Earlier projects' }).click();
     await page.getByRole('heading', { name: 'Earlier projects' }).waitFor();
@@ -67,6 +71,12 @@ try {
     await ask(browserPrompts.billSense);
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
     await ask(browserPrompts.bookWise);
+    await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    await ask('How does it recommend books, and what are its limitations?');
+    await page.locator('#response').getByText(/collaborative filtering/).waitFor();
+    await ask('Open BillSense');
+    await ask('Go back');
+    await ask('Open its live demo');
     await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
     await ask(browserPrompts.pythonProjects);
     await page.getByRole('heading', { name: 'Projects using python' }).waitFor();

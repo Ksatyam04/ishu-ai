@@ -16,7 +16,20 @@ const json = async (path, fallback) => {
 
 export function eligible(repo, excludes) {
   return repo && repo.owner?.login === owner && repo.private === false && !repo.fork &&
-    !repo.archived && repo.size > 0 && names.test(repo.name) && !excludes.includes(repo.name);
+    !repo.archived && repo.size > 0 && names.test(repo.name) && !excludes.includes(repo.name) &&
+    repo.id !== 1136151240 && !/^globerra(?:[._-]|$)/i.test(repo.name);
+}
+
+export function publicCollection(rows) {
+  const ids = new Set();
+  return rows.flatMap(repo => {
+    if (!repo || repo.owner?.login?.toLowerCase() !== owner.toLowerCase() || repo.private !== false ||
+        repo.visibility !== 'public' || !Number.isSafeInteger(repo.id) || ids.has(repo.id) ||
+        repo.id === 1136151240 || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(repo.name) ||
+        /^globerra(?:[._-]|$)/i.test(repo.name) || repo.name.toLowerCase() === owner.toLowerCase()) return [];
+    ids.add(repo.id);
+    return [{ id: repo.id, name: repo.name, visibility: 'public' }];
+  });
 }
 
 export function classify(repo, languages = {}) {
@@ -81,13 +94,21 @@ export async function synchronize(output, cacheFile) {
   const cache = await json(cacheFile, {});
   const request = createClient(cache);
   const inventory = [];
+  const collectionRows = [];
+  let terminalPage = false;
   for (let page = 1; page <= 10; page++) {
     const rows = await request('/users/' + owner + '/repos?type=owner&per_page=100&page=' + page);
     if (!Array.isArray(rows)) throw new Error('Invalid GitHub inventory.');
+    collectionRows.push(...rows);
     inventory.push(...rows.filter(repo => eligible(repo, config.excluded)));
-    if (rows.length < 100) break;
+    if (rows.length < 100) {
+      terminalPage = true;
+      break;
+    }
   }
-  const content = { schema: 1, asOf: new Date().toISOString(), projects: {}, earlier: [] };
+  if (!terminalPage) throw new Error('Public repository discovery reached its page budget before the terminal page.');
+  const content = { schema: 1, asOf: new Date().toISOString(), projects: {}, earlier: [],
+    collection: publicCollection(collectionRows) };
   for (const repo of inventory) {
     if (!config.approved.includes(repo.name) && !config.earlier.includes(repo.name)) continue;
     const route = '/repos/' + owner + '/' + encodeURIComponent(repo.name);
