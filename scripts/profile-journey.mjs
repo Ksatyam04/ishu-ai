@@ -63,6 +63,7 @@ try {
     if (base.protocol === 'https:' && size.width === 1440) {
       const [actual] = await Promise.all([page.waitForEvent('popup'), demo.click()]);
       try {
+        await actual.waitForLoadState('load');
         await actual.getByLabel('Choose a title').selectOption('low-tide');
         await actual.getByRole('button', { name: 'Find related' }).click();
         await actual.getByRole('heading', { name: 'Readers of Maps at Low Tide' }).waitFor();
