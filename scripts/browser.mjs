@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { browserPrompts } from '../evaluation/regression-prompts.mjs';
 import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
+import { caseStudies } from '../site/project-evidence.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:5105/ishu-ai/';
 const assets = resolve('test-results');
@@ -30,8 +31,11 @@ try {
     assert.equal(viewportOnly, true);
     assert.equal(await page.locator('#scene').isVisible(), false);
     assert.equal(await page.locator('nav, footer, .hero').count(), 0);
-    const drawn = await page.locator('#core').evaluate(canvas =>
-      canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0);
+    const drawn = await page.locator('#core').evaluate(canvas => {
+      const pixels = canvas.getContext('2d').getImageData(canvas.width * .3, canvas.height * .3,
+        canvas.width * .4, canvas.height * .4).data;
+      return pixels.some((value, index) => index % 4 === 3 && value > 24);
+    });
     assert.equal(drawn, true);
     const composition = await page.evaluate(() => {
       const core = document.querySelector('#core').getBoundingClientRect();
@@ -48,6 +52,15 @@ try {
 
     const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
     async function ask(question) { await box.fill(question); await box.press('Enter'); }
+    if (label === 'desktop') {
+      await page.getByRole('button', { name: 'Try a live demo' }).click();
+      await page.getByRole('heading', { name: 'Live applications' }).waitFor();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.getByRole('button', { name: 'Academic record' }).click();
+      await page.getByRole('heading', { name: 'Satyam Kumar' }).waitFor();
+      assert.match(await page.locator('#scene-content').innerText(), /6\.98/);
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+    }
     await ask(browserPrompts.allProjects);
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
     const collection = page.locator('#scene-content .scene-list button');
@@ -64,9 +77,36 @@ try {
       const link = liveDemos.getByRole('link', { name, exact: true });
       assert.equal(await link.getAttribute('href'), `https://ksatyam04.github.io/${slug}/original/`);
     }
-    assert.match(await page.locator('.showcase-index').first().innerText(), /auditable version of the data/);
+    assert.match(await page.locator('.showcase-index').first().innerText(), /Trace a total back to the spreadsheet/);
     assert.equal(await page.locator('#scene-content').evaluate(scene => scene.scrollWidth <= scene.clientWidth), true);
+    const previews = liveDemos.getByRole('img');
+    assert.equal(await previews.count(), 3);
+    for (const image of await previews.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate(element => element.decode());
+      assert.equal(await image.evaluate(element => element.naturalWidth), 576);
+    }
+    await page.locator('#scene-content').evaluate(scene => { scene.scrollTop = 0; });
     await page.screenshot({ path: resolve(assets, label + '-projects.png') });
+    const filter = page.getByRole('searchbox', { name: 'Search projects' });
+    await filter.fill('postgres');
+    assert.equal(await collection.filter({ visible: true }).count(), 4);
+    await filter.fill('postgres retry');
+    assert.equal(await collection.filter({ visible: true }).count(), 1);
+    await filter.press('Tab');
+    assert.match(await page.locator(':focus').innerText(), /OpsLedger/);
+    await page.keyboard.press('Enter');
+    const caseStudy = page.locator('.project-case');
+    assert.match(await caseStudy.innerText(), /lost acknowledgment/);
+    assert.match(await caseStudy.getByRole('link', { name: 'Read the regression tests' }).getAttribute('href'),
+      new RegExp(`${caseStudies.opsledger.commit}/backend/tests/test_canonical\\.py$`));
+    if (label === 'desktop') await page.screenshot({ path: resolve(assets, 'desktop-case-study.png') });
+    await page.getByRole('button', { name: 'Projects', exact: true }).click();
+    await filter.fill('no project matches this');
+    assert.equal(await collection.filter({ visible: true }).count(), 0);
+    await page.getByRole('status').filter({ hasText: 'No matching projects' }).waitFor();
+    await filter.fill('');
+    assert.equal(await collection.filter({ visible: true }).count(), expected.length);
     await page.locator('#scene-content').getByRole('button', { name: /ISHU/ }).click();
     await page.getByRole('heading', { name: 'ISHU', exact: true, level: 2 }).waitFor();
     await ask('Show me all my projects, including earlier projects, together');

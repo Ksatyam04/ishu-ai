@@ -5,6 +5,9 @@ import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
 import { sessionState, states } from './state.mjs';
 import { createCues } from './sound.mjs';
+import { caseStudies, previews } from './project-evidence.mjs';
+import snapshot from './knowledge/snapshot.json' with { type: 'json' };
+import deployments from './knowledge/live-project-registry.json' with { type: 'json' };
 
 const get = selector => document.querySelector(selector);
 const workspace = get('#workspace');
@@ -31,8 +34,7 @@ let selected;
 let prior;
 let profileContext;
 let profileResponse;
-let snapshot = { projects: {}, earlier: [] };
-let registry = {};
+const registry = deployments.schema === 1 ? deployments.projects : {};
 let meter;
 let meterTicket = 0;
 let voiceOn = false;
@@ -191,6 +193,20 @@ function heading(kind, name) {
   title.textContent = name;
 }
 
+function renderCaseStudy(project, study) {
+  const feature = node('section', undefined, 'project-case');
+  const facts = node('dl');
+  for (const [label, value] of [['Design decision', study.decision], ['Test evidence', study.checks],
+    ['Release scope', study.boundary]]) {
+    facts.append(node('dt', label), node('dd', value));
+  }
+  const base = `${repoLink(project.id)}/blob/${study.commit}/`;
+  const links = node('div', undefined, 'scene-links');
+  links.append(external('Read the implementation', base + study.code), external('Read the regression tests', base + study.tests));
+  feature.append(node('h3', study.title), facts, links);
+  content.append(feature);
+}
+
 function renderDetail(action) {
   const project = byId[action.id];
   const info = snapshot.projects[project.id];
@@ -226,6 +242,7 @@ function renderDetail(action) {
   } else {
     content.append(node('p', project.summary), node('p', project.problem),
       node('p', project.stack.join(' · '), 'technical'));
+    if (caseStudies[project.id]) renderCaseStudy(project, caseStudies[project.id]);
     if (Array.isArray(info?.checks) && info.checks.length) {
       const list = node('ul');
       for (const check of info.checks) list.append(node('li', check));
@@ -275,7 +292,6 @@ function renderEarlier(latest) {
 function renderEarlierProject(project) {
   heading(project.area, project.name);
   content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
-  content.append(node('h3', 'How it works'), node('p', project.method));
   const demo = verifiedEarlier(project);
   const links = node('div', undefined, 'scene-links');
   if (demo) {
@@ -285,8 +301,21 @@ function renderEarlierProject(project) {
   else if (project.id !== selfProject.id) content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
   if (project.original) links.append(external('Original HTML source', project.original.source));
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
-  content.append(node('p', project.limitation, 'technical'), links,
-    button('All earlier projects', () => navigate({ type: 'earlier' })));
+  content.append(links);
+  if (demo && previews[project.id]) content.append(projectPreview(previews[project.id]));
+  content.append(node('h3', 'How it works'), node('p', project.method), node('p', project.limitation, 'technical'),
+    button('All projects', () => navigate({ type: 'portfolio' })));
+}
+
+function projectPreview(preview) {
+  const image = node('img', undefined, 'project-preview');
+  image.src = new URL(preview.path, import.meta.url).href;
+  image.alt = preview.alt;
+  image.width = 576;
+  image.height = 360;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  return image;
 }
 
 function showcaseSection(label, entries, layout) {
@@ -299,7 +328,11 @@ function showcaseSection(label, entries, layout) {
       : { type: 'earlier-project', legacyId: project.id };
     const control = button('', () => navigate(target));
     control.append(node('strong', project.name), node('span', project.area));
-    item.append(control, node('p', project.summary));
+    item.dataset.search = normalize([project.name, project.area, project.summary, ...project.stack,
+      ...(project.aliases ?? []), project.concepts ?? ''].join(' '));
+    const preview = demo && previews[project.id];
+    if (preview) item.append(projectPreview(preview));
+    item.append(control, node('p', preview?.result ?? caseStudies[project.id]?.title ?? project.summary));
     if (demo) item.append(project.original
       ? external(project.original.label, new URL('original/', demo.url).href)
       : external(project.demoLabel, demo.url));
@@ -307,6 +340,33 @@ function showcaseSection(label, entries, layout) {
   }
   section.append(node('h3', label), menu);
   return section;
+}
+
+function projectSearch(sections) {
+  const bar = node('div', undefined, 'project-search');
+  const field = node('input');
+  field.type = 'search';
+  field.placeholder = 'Name, technology or topic';
+  field.setAttribute('aria-label', 'Search projects');
+  const records = sections.map(section => [...section.querySelectorAll('[data-search]')]);
+  const status = node('p', `${records.flat().length} projects`);
+  status.setAttribute('role', 'status');
+  field.addEventListener('input', () => {
+    const terms = normalize(field.value).split(' ').filter(Boolean);
+    let count = 0;
+    for (const [index, items] of records.entries()) {
+      let visible = 0;
+      for (const item of items) {
+        item.hidden = !terms.every(term => item.dataset.search.includes(term));
+        if (!item.hidden) visible++;
+      }
+      sections[index].hidden = !visible;
+      count += visible;
+    }
+    status.textContent = count ? `${count} ${count === 1 ? 'project' : 'projects'}` : 'No matching projects';
+  });
+  bar.append(field, status);
+  return bar;
 }
 
 function render(action) {
@@ -339,10 +399,11 @@ function render(action) {
     case 'portfolio': {
       heading('', 'All projects');
       const demos = earlierProjects.filter(verifiedEarlier);
-      if (demos.length) content.append(showcaseSection('Try a live demo', demos, 'demos'));
-      content.append(showcaseSection('Flagships in development', projects, 'index'));
+      const sections = [];
+      if (demos.length) sections.push(showcaseSection('Try a live demo', demos, 'demos'));
+      sections.push(showcaseSection('Flagships in development', projects, 'index'));
       const other = earlierProjects.filter(project => !demos.includes(project));
-      content.append(showcaseSection('More projects', [...other, selfProject], 'index'));
+      sections.push(showcaseSection('More projects', [...other, selfProject], 'index'));
       const known = new Set([...projects.map(project => project.id),
         ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
       const discovered = node('ul', undefined, 'scene-links');
@@ -353,11 +414,17 @@ function render(action) {
             known.has(record.name.toLowerCase())) continue;
         known.add(record.name.toLowerCase());
         const item = node('li');
+        item.dataset.search = normalize(record.name.replace(/[_.-]/g, ' '));
         item.append(external(record.name, 'https://github.com/' + owner + '/' + record.name),
           node('span', ' · Public source'));
         discovered.append(item);
       }
-      if (discovered.childElementCount) content.append(node('h3', 'Further public repositories'), discovered);
+      if (discovered.childElementCount) {
+        const section = node('section', undefined, 'showcase-section');
+        section.append(node('h3', 'Further public repositories'), discovered);
+        sections.push(section);
+      }
+      content.append(projectSearch(sections), ...sections);
       break;
     }
     case 'earlier': renderEarlier(false); break;
@@ -633,21 +700,3 @@ mic.disabled = !speech.canListen;
 if (!speech.canListen) note.textContent = 'Voice input is unavailable in this browser. Type your question.';
 showHistory();
 settle();
-
-async function readKnowledge(file, assign) {
-  try {
-    const result = await fetch('./knowledge/' + file);
-    if (!result.ok) return;
-    const value = await result.json();
-    assign(value);
-    if (view.type !== 'home') render(view);
-  } catch {
-    // Embedded reviewed passages remain available during a network failure.
-  }
-}
-readKnowledge('snapshot.json', value => {
-  if (value && value.projects && Array.isArray(value.earlier)) snapshot = value;
-});
-readKnowledge('live-project-registry.json', value => {
-  if (value && value.schema === 1 && value.projects) registry = value.projects;
-});
