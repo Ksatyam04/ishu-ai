@@ -2,7 +2,7 @@
 
 ## Development evaluation
 
-The local run on 2026-12-02 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
+The local run on 2026-12-03 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
@@ -20,11 +20,13 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the private evaluation directory absent on 2026-12-02, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before reserving an attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. With the verified pack loaded and the private evaluation directory absent on 2026-12-03, `node scripts/evaluate.mjs --holdout i03-missing-review-probe` returned `Independent human holdout review is missing.` and exited 1 before reserving an attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
 
 The navigation scorer previously credited an `earlier-project` action aimed at BookWise when the expected destination was BillSense. A synthetic regression now records the mismatch and credits the correct contextual BookWise action, for 1 of 2 correct actions in that fixture. A second regression reproduced the gate accepting a previously exposed browser prompt. The gate now rejects that prompt and the additional tested browser and interpreter literals before reservation. The gate test also verifies exact input digests, one reservation under concurrent attempts, retry rejection, and case-level errors confined to the local report.
 
-`py -3.12 scripts/project.py test` passed all 32 tests. `py -3.12 scripts/project.py verify` reproduced the development scores and validated a static artifact of 15 allowlisted files and 139,265 uncompressed bytes.
+Before the mission-pack exclusion check, a synthetic gate probe accepted a prompt from each of the two exposed corpora. The rerun verified both file digests, loaded all 1,112 exposed turns and rejected both prompts before writing an attempt or report. This exercised the gate with exposed material. The local regression also checks missing and altered corpus files, fingerprint changes when corpus bytes change, and normalized overlap on a later conversation turn.
+
+On 2026-12-03, `py -3.12 scripts/project.py test` passed all 34 tests. `py -3.12 scripts/project.py verify` reproduced the development scores and validated a static artifact of 19 allowlisted files and 201,209 uncompressed bytes.
 
 The local `npm run accept:public` check timed out during the initial Edge navigation. The rerun with `ISHU_BROWSER=chrome` passed all four workstation viewports, both profile and project journeys, studio audio playback and stop, and the preview's public asset and private path checks.
 

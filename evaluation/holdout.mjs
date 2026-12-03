@@ -12,14 +12,33 @@ const examplePage = 'site/index.html';
 const retiredExampleInputs = ['Tell me about Satyam', 'Show his projects', 'Show his earlier projects'];
 const regressionSources = ['scripts/browser.mjs', 'scripts/capture-workstation.mjs', 'scripts/profile-journey.mjs',
   'tests/intelligence.test.mjs', 'tests/public-profile.test.mjs'];
+const exposedSources = {
+  'development.jsonl': 'af64b7d795d10d20043997cfc9e4a34b5a3d81bae635c93566555f4115802438',
+  'challenge_candidates_EXPOSED.jsonl': '8f148cce9847a0f874fb3476e9ae6f5debecd8b9221079a7aeda5462c7dda688',
+};
 
-export async function systemFingerprint() {
+export async function loadExposedCorpus(directory, sources = exposedSources) {
+  if (!directory) throw new HoldoutError('Set ISHU_EXPOSED_CORPUS_DIR to the verified mission pack evaluation directory.');
+  const corpus = await Promise.all(Object.entries(sources).map(async ([file, expectedDigest]) => {
+    const bytes = await readInput(directory, file, 'A verified exposed corpus file is missing.');
+    const digest = sha256(bytes);
+    if (digest !== expectedDigest) throw new HoldoutError('An exposed corpus file does not match the verified mission pack.');
+    const inputs = utf8.decode(bytes).trim().split(/\r?\n/u).flatMap(line => {
+      const { turns } = JSON.parse(line);
+      return turns.map(turn => turn.user_text);
+    });
+    return { inputs, digest: [`mission-pack/${file}`, digest] };
+  }));
+  return { inputs: corpus.flatMap(entry => entry.inputs), digests: corpus.map(entry => entry.digest) };
+}
+
+export async function systemFingerprint(exposedCorpus) {
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'site/profile.mjs', 'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
     'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json', ...regressionSources];
   const digests = await Promise.all(files.map(async file =>
     [file, sha256(await readFile(new URL('../' + file, import.meta.url)))]));
-  return sha256(JSON.stringify(digests));
+  return sha256(JSON.stringify([...digests, ...exposedCorpus.digests]));
 }
 
 class HoldoutError extends Error {}
@@ -53,7 +72,7 @@ async function requireUnused(path, artifact) {
   throw new HoldoutError(`This holdout already has a recorded ${artifact}.`);
 }
 
-export async function runHoldout(privateRoot, datasetId) {
+export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(datasetId)) throw new HoldoutError('Invalid holdout dataset ID.');
   const directory = join(privateRoot, datasetId);
   try {
@@ -74,7 +93,7 @@ export async function runHoldout(privateRoot, datasetId) {
       !/^[a-f0-9]{64}$/.test(review.datasetSha256)) {
     throw new HoldoutError('A complete independent human review is required.');
   }
-  const systemSha256 = await systemFingerprint();
+  const systemSha256 = await systemFingerprint(exposedCorpus);
   if (review.systemSha256 !== systemSha256) throw new HoldoutError('The review does not match this system fingerprint.');
 
   const bytes = await readInput(directory, 'cases.json', 'The approved holdout cases are missing.');
@@ -101,7 +120,7 @@ export async function runHoldout(privateRoot, datasetId) {
   try {
     validateCases(dataset.cases, [
       ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
-      ...literalPrompts, ...scoreQuestions,
+      ...literalPrompts, ...scoreQuestions, ...exposedCorpus.inputs,
     ]);
   } catch (error) {
     throw new HoldoutError(error.message);

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
+import { loadExposedCorpus, runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
 import { earlierActionCases, recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
 import { blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
@@ -64,20 +64,41 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   const reviewPath = join(directory, 'review.json');
   const attemptPath = join(directory, 'attempt.json');
   const reportPath = join(directory, 'report.json');
+  const developmentFile = 'development.jsonl';
+  const challengeFile = 'challenge_candidates_EXPOSED.jsonl';
+  const developmentPath = join(root, developmentFile);
+  const challengePath = join(root, challengeFile);
   t.after(async () => {
-    await Promise.all([casesPath, reviewPath, attemptPath, reportPath].map(file => rm(file, { force: true })));
+    await Promise.all([casesPath, reviewPath, attemptPath, reportPath, developmentPath, challengePath]
+      .map(file => rm(file, { force: true })));
     await rmdir(directory);
     await rmdir(root);
   });
 
   const fixture = { id: 'gate-report-error', input: `Bring up the OpsLedger overview for gate check ${randomUUID()}`,
     intent: 'project', action: { type: 'architecture', id: 'opsledger' }, relevantPassages: ['opsledger/overview'] };
-  const run = () => runHoldout(root, datasetId);
   const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
   const cases = caseFile(fixture);
   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  const developmentTurn = 'May I look at the public walkthrough for this fixture?';
+  const challengeTurn = 'Can you explain the data pipeline in this fixture?';
+  const transcript = (...inputs) => JSON.stringify({ turns: inputs.map(user_text => ({ user_text })) }) + '\n';
+  const exposedDevelopment = transcript(developmentTurn);
+  const exposedChallenge = transcript('Take me to the fixture view', challengeTurn);
+  const sources = { [developmentFile]: digest(exposedDevelopment), [challengeFile]: digest(exposedChallenge) };
+  const loadCorpus = () => loadExposedCorpus(root, sources);
+  await writeFile(developmentPath, exposedDevelopment);
+  await assert.rejects(loadCorpus, /verified exposed corpus file is missing/);
+  await writeFile(challengePath, exposedChallenge + '\n');
+  await assert.rejects(loadCorpus, /does not match the verified mission pack/);
+  const changedCorpus = await loadExposedCorpus(root, { ...sources, [challengeFile]: digest(exposedChallenge + '\n') });
+  await writeFile(challengePath, exposedChallenge);
+  const exposedCorpus = await loadCorpus();
+  const systemSha256 = await systemFingerprint(exposedCorpus);
+  assert.notEqual(await systemFingerprint(changedCorpus), systemSha256);
+  const run = () => runHoldout(root, datasetId, exposedCorpus);
   const review = { schemaVersion: 1, datasetId, reviewer: 'Synthetic gate test', approved: true,
-    independentlyLabeled: true, datasetSha256: digest(cases), systemSha256: await systemFingerprint() };
+    independentlyLabeled: true, datasetSha256: digest(cases), systemSha256 };
   const writeReview = (fields = {}) => writeFile(reviewPath, '\uFEFF' + JSON.stringify({ ...review, ...fields }));
   await assert.rejects(run, /human holdout review is missing/);
 
@@ -108,7 +129,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     interpreterPrompts.retryDelivery.toUpperCase(), unsupportedPrompts[0], browserPrompts.pythonProjects,
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
     'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
-    'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0]]) {
+    'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0],
+    developmentTurn.toUpperCase(), challengeTurn.replace('?', '!!!')]) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);
