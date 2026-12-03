@@ -57,6 +57,12 @@ try {
       await collection.getByText(name, { exact: true }).waitFor();
     }
     assert.equal(await collection.count(), expected.length);
+    const liveDemos = page.locator('.showcase-demos');
+    assert.equal(await liveDemos.getByRole('link').count(), 3);
+    await liveDemos.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    assert.match(await page.locator('.showcase-index').first().innerText(), /auditable version of the data/);
+    assert.equal(await page.locator('#scene-content').evaluate(scene => scene.scrollWidth <= scene.clientWidth), true);
+    await page.screenshot({ path: resolve(assets, label + '-projects.png') });
     await page.locator('#scene-content').getByRole('button', { name: /ISHU/ }).click();
     await page.getByRole('heading', { name: 'ISHU', exact: true, level: 2 }).waitFor();
     await ask('Show me all my projects, including earlier projects, together');

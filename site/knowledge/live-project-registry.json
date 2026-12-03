@@ -51,11 +51,12 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
       "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/modernize/synthetic-library",
-      "version": "0e4989b31e459cde494f311e9f4bfd0ae981c093",
-      "verifiedAt": "2026-12-02T15:28:57.371Z",
+      "version": "3e775ec856bbb7a9dcb48111229a8bf077b8e3e6",
+      "verifiedAt": "2026-12-03T09:14:03Z",
       "verified": [
         "Synthetic catalog",
         "Item-to-item ranking",
+        "Shared Flask and Pages interface",
         "Reading list persists across reloads",
         "Desktop and mobile browser smoke"
       ],

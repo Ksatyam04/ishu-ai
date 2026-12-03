@@ -110,6 +110,23 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 }
 .scene-list strong { font-size: clamp(1.05rem, 1.65vw, 1.5rem); font-weight: 500; overflow-wrap: anywhere; }
 .scene-list span { color: var(--muted); font-size: .875rem; }
+.showcase-section + .showcase-section { margin-top: clamp(1.3rem, 3vw, 2.35rem); }
+.showcase-section > h3 { margin: 0 0 .9rem; font-size: 1.05rem; font-weight: 650; color: var(--text); }
+.showcase-list { gap: .1rem 1.35rem; }
+.showcase-demos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: #806f5d; border: 1px solid #806f5d; }
+.showcase-entry { min-width: 0; padding: .95rem 0; border-top: 1px solid var(--outline); }
+.showcase-demos .showcase-entry { background: #231f1c; padding: clamp(.8rem, 1.6vw, 1.3rem); border: 0; display: flex; flex-direction: column; }
+.showcase-list .showcase-entry button {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem;
+  min-height: 44px; width: 100%; border: 0; padding: 0; line-height: 1.2;
+}
+.showcase-entry button:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .2em; }
+.showcase-entry strong { font-size: clamp(1.1rem, 1.65vw, 1.45rem); font-weight: 620; }
+.showcase-entry button span { margin-top: .22rem; }
+.showcase-entry p { margin: .55rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--muted); }
+.showcase-demos .showcase-entry p { margin-bottom: .8rem; }
+.showcase-entry > a { margin-top: auto; align-self: start; padding-block: .5rem .32rem; font-size: .875rem; font-weight: 650; }
+.showcase-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .scene-content details { border-bottom: 1px solid var(--outline); padding: .75rem 0; }
 .scene-content summary { cursor: pointer; color: var(--text); }
 .scene-content ul { padding-left: 1.4rem; }
@@ -162,6 +179,9 @@ noscript { position: absolute; left: var(--gutter); bottom: .8rem; }
   .scene-list button { grid-template-columns: minmax(0, 54%) minmax(0, 1fr); min-height: 3.55rem; }
   .scene-list span { font-size: .8rem; }
   .scene-header button { padding-inline: .55rem; }
+  .showcase-demos, .showcase-index { grid-template-columns: 1fr; }
+  .showcase-demos .showcase-entry { padding: .78rem .9rem; }
+  .showcase-entry p { margin-top: .35rem; }
 }
 @media (max-height: 520px) {
   #workspace { min-height: 31rem; }

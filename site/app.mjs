@@ -284,6 +284,24 @@ function renderEarlierProject(project) {
     button('All earlier projects', () => navigate({ type: 'earlier' })));
 }
 
+function showcaseSection(label, entries, layout) {
+  const section = node('section', undefined, 'showcase-section');
+  const menu = node('div', undefined, 'scene-list showcase-list showcase-' + layout);
+  for (const project of entries) {
+    const demo = verifiedEarlier(project);
+    const item = node('article', undefined, 'showcase-entry');
+    const target = byId[project.id] ? { type: 'project', id: project.id }
+      : { type: 'earlier-project', legacyId: project.id };
+    const control = button('', () => navigate(target));
+    control.append(node('strong', project.name), node('span', project.area));
+    item.append(control, node('p', project.summary));
+    if (demo) item.append(external(project.demoLabel, demo.url));
+    menu.append(item);
+  }
+  section.append(node('h3', label), menu);
+  return section;
+}
+
 function render(action) {
   content.replaceChildren();
   content.scrollTop = 0;
@@ -312,13 +330,12 @@ function render(action) {
       }
       break;
     case 'portfolio': {
-      heading('Repository collection', 'All projects');
-      const earlier = node('div', undefined, 'scene-list');
-      for (const project of earlierProjects) earlier.append(earlierRow(project));
-      content.append(node('h3', 'Flagship projects'), lists(projects), node('h3', 'Earlier projects'), earlier);
-      const site = node('div', undefined, 'scene-list');
-      site.append(earlierRow(selfProject));
-      content.append(node('h3', 'About this portfolio'), site);
+      heading('', 'All projects');
+      const demos = earlierProjects.filter(verifiedEarlier);
+      if (demos.length) content.append(showcaseSection('Try a live demo', demos, 'demos'));
+      content.append(showcaseSection('Flagships in development', projects, 'index'));
+      const other = earlierProjects.filter(project => !demos.includes(project));
+      content.append(showcaseSection('More projects', [...other, selfProject], 'index'));
       const known = new Set([...projects.map(project => project.id),
         ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
       const discovered = node('ul', undefined, 'scene-links');
