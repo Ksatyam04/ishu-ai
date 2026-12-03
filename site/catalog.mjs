@@ -76,6 +76,10 @@ export const earlierProjects = [
     method: 'The published demo uses item-to-item collaborative filtering. It compares ratings from readers who rated both titles, centers ratings around each reader’s average, and discounts pairs with few shared readers.',
     limitation: 'The demo uses a fixed sample of fictional books and readers.',
     demoLabel: 'Open BookWise static demo',
+    original: {
+      label: 'Open the original BookWise design',
+      source: 'https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/blob/fd8a353927c4fd5793b6b75a9e116ff768f957ae/index.html',
+    },
     status: 'verified-limited-demo', source: true,
   },
   {
@@ -87,6 +91,10 @@ export const earlierProjects = [
     method: 'The calculator applies each rate only to units inside its slab. It then adds the fixed charge, fuel surcharge and duty using integer paise.',
     limitation: 'The demo uses fictional tariffs and accepts the BillSense synthetic text format. PDF processing belongs to the separate Flask application.',
     demoLabel: 'Try the BillSense calculator',
+    original: {
+      label: 'Open the original BillSense dashboard',
+      source: 'https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/blob/9a8b7d145510dac10889d62a70945b8fe819beb0/templates/index.html',
+    },
     status: 'verified-interactive-demo',
   },
   {

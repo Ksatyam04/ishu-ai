@@ -27,6 +27,10 @@ try {
       assert.match(await answer.innerText(), expected, question);
     };
 
+    await ask('Who created you?', /ISHU.*portfolio assistant/);
+    await ask('Are you an AI assistant?', /approved profile and public project evidence/);
+    await ask('What did he get in AI lab?', /Artificial Intelligence Lab.*91\/100/);
+    await ask('What are his 10th and 12th marks?', /77\.60%.*80\.40%/);
     await ask('Who is Satyam Kumar?', /early-career engineering graduate/i);
     await ask('What was his academic record?', /77\.60%.*80\.40%.*6\.98\/10.*69\.80%.*First Division/);
     assert.match(await attribution.innerText(), /CBSE.*consolidated grade sheet/);

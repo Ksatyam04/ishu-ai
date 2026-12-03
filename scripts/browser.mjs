@@ -59,7 +59,11 @@ try {
     assert.equal(await collection.count(), expected.length);
     const liveDemos = page.locator('.showcase-demos');
     assert.equal(await liveDemos.getByRole('link').count(), 3);
-    await liveDemos.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    for (const [name, slug] of [['Open the original BookWise design', 'Book-wise-Book-recommender-system-'],
+      ['Open the original BillSense dashboard', 'BillSense-AI-Electricity-Bill-Analyser']]) {
+      const link = liveDemos.getByRole('link', { name, exact: true });
+      assert.equal(await link.getAttribute('href'), `https://ksatyam04.github.io/${slug}/original/`);
+    }
     assert.match(await page.locator('.showcase-index').first().innerText(), /auditable version of the data/);
     assert.equal(await page.locator('#scene-content').evaluate(scene => scene.scrollWidth <= scene.clientWidth), true);
     await page.screenshot({ path: resolve(assets, label + '-projects.png') });

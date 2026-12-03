@@ -5,6 +5,20 @@ import { interpret } from '../site/intelligence.mjs';
 import { aggregate, publicProfile } from '../site/profile.mjs';
 import { validateProfile } from '../scripts/validate-profile.mjs';
 
+test('answers who ISHU is before attempting project retrieval', () => {
+  for (const question of ['Who created you?', 'Are you an AI assistant?', 'What can you help me with?']) {
+    assert.match(interpret(question).text, /ISHU.*Satyam Kumar’s portfolio assistant/);
+  }
+});
+
+test('handles implicit and multi-level academic requests without guessing', () => {
+  assert.match(interpret('What are his 10th and 12th marks?').text, /77\.60%.*80\.40%/);
+  assert.match(interpret('What did he get in AI lab?').text, /Artificial Intelligence Lab.*91\/100/);
+  assert.match(interpret('Where did Satyam study?').text, /Rajkiya Pratibha Vikas Vidyalaya.*Maharaja Surajmal/);
+  assert.match(interpret('What was his board in intermediate?').text, /Class 12.*CBSE/);
+  assert.match(interpret('What did he get in Class 8?').text, /class result has not been included/);
+});
+
 test('answers school and degree questions with the approved aggregates', () => {
   const summary = interpret('What was Satyam Kumar’s academic record?');
   for (const value of ['77.60%', '80.40%', '6.98', '69.80%', 'First Division']) assert.ok(summary.text.includes(value), value);

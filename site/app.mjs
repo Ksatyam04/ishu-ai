@@ -275,10 +275,15 @@ function renderEarlier(latest) {
 function renderEarlierProject(project) {
   heading(project.area, project.name);
   content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
+  content.append(node('h3', 'How it works'), node('p', project.method));
   const demo = verifiedEarlier(project);
   const links = node('div', undefined, 'scene-links');
-  if (demo) links.append(external(project.demoLabel, demo.url));
+  if (demo) {
+    if (project.original) links.append(external(project.original.label, new URL('original/', demo.url).href));
+    links.append(external(project.demoLabel, demo.url));
+  }
   else if (project.id !== selfProject.id) content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
+  if (project.original) links.append(external('Original HTML source', project.original.source));
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
   content.append(node('p', project.limitation, 'technical'), links,
     button('All earlier projects', () => navigate({ type: 'earlier' })));
@@ -295,7 +300,9 @@ function showcaseSection(label, entries, layout) {
     const control = button('', () => navigate(target));
     control.append(node('strong', project.name), node('span', project.area));
     item.append(control, node('p', project.summary));
-    if (demo) item.append(external(project.demoLabel, demo.url));
+    if (demo) item.append(project.original
+      ? external(project.original.label, new URL('original/', demo.url).href)
+      : external(project.demoLabel, demo.url));
     menu.append(item);
   }
   section.append(node('h3', label), menu);
@@ -371,7 +378,9 @@ function render(action) {
         const demo = verifiedEarlier(project);
         if (demo) {
           const item = node('li');
-          item.append(external(project.demoLabel, demo.url));
+          item.append(project.original
+            ? external(project.original.label, new URL('original/', demo.url).href)
+            : external(project.demoLabel, demo.url));
           links.append(item);
         }
       }

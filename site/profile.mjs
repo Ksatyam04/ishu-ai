@@ -19,10 +19,10 @@ const tokens = text => ' ' + text.normalize('NFKC').toLowerCase().replace(/[^\p{
 const includes = (haystack, needle) => haystack.includes(tokens(needle));
 const schoolScopes = [
   ['class-10', /\b(?:class|grade|standard|std)\s*(?:10(?:th)?|x)\b|\b(?:10th|tenth|matriculation|x\s+standard)\b|दसवीं/u],
-  ['class-12', /\b(?:class|grade|standard|std)\s*(?:12(?:th)?|xii)\b|\b(?:12th|twelfth|higher secondary|xii\s+standard)\b|बारहवीं/u],
+  ['class-12', /\b(?:class|grade|standard|std)\s*(?:12(?:th)?|xii)\b|\b(?:12th|twelfth|higher secondary|intermediate|xii\s+standard)\b|बारहवीं/u],
   ['degree', /\b(?:b\s*\.?\s*tech|college|university|cgpa|gpa|undergraduate|graduat\w*|degree)\b|स्नातक/u],
 ];
-const marksQuery = /\b(?:marks?|scores?|grade|scor(?:e|ed)|result|percentage|percent|out of)\b|अंक|प्रतिशत/u;
+const marksQuery = /\b(?:marks?|scores?|grade|scor(?:e|ed)|result|percentage|percent|out of|kitne number)\b|अंक|प्रतिशत|नंबर/u;
 const recordQuery = /\b(?:academics?|education|schooling|qualifications?|marksheets?|academic record|academic background)\b|पढ़ाई|शैक्षणिक/u;
 const workQuery = /\b(?:employment|employers?|worked|work experience|professional experience|months? of experience|jobs?|edwin|laid off|laid him off|layoff|unemployed|branch closure|did (?:he|satyam) (?:ever )?work|has (?:he|satyam) (?:ever )?worked)\b|नौकरी/u;
 const whyQuery = /\b(?:why|left|leave|leaving|ended|end so early|separation|terminated|layoff|laid off|unemployed|performance|only (?:four|4) months)\b|क्यों/u;
@@ -77,7 +77,7 @@ function schoolAnswer(school, text) {
   if (!score) return `The ${school.title} public record has no approved ${method.toUpperCase()} aggregate.`;
   const calculated = `${school.title} was ${score.percent}% (${score.total}/${score.maximum}) across the ${score.basis}.`;
   if (method === 'best-five') return calculated + ' This is a calculated alternative aggregate.';
-  return calculated + (marksQuery.test(text) ? '' : ' ' + schoolNote);
+  return calculated + (!marksQuery.test(text) || /\bboard\b/u.test(text) ? ' ' + schoolNote : '');
 }
 
 function degreeAnswer(text) {
@@ -126,6 +126,19 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   const academic = recordQuery.test(text) || levels.length || marksQuery.test(text)
     || /\b(?:minor|speciali[sz]ation|coursework|branch of study)\b/u.test(text);
   if (projectMentioned && !academic) return null;
+  if (levels.length > 1 && (marksQuery.test(text) || recordQuery.test(text))) {
+    const scores = levels.map(id => id === 'degree' ? degreeAnswer('cgpa')
+      : schoolAnswer(profile.schools.find(school => school.id === id), text));
+    return card(scores.join(' '), 'academic', [...new Set(levels.map(id => id === 'degree' ? 'degree' : 'school'))]);
+  }
+  if (!level && /\bwhere\b.*\b(?:study|studied|went to school)\b/u.test(text)) {
+    const school = profile.schools[0];
+    return card(`Satyam attended ${school.school} for Class 10 and Class 12. He completed his B.Tech at ${degree.institute}, affiliated with ${degree.university}.`,
+      'academic', ['school', 'degree']);
+  }
+  if (!level && /\b(?:class|grade|standard|std)\s*(?:[1-9]|11)(?:st|nd|rd|th)?\b/u.test(text)) {
+    return card('The approved public profile includes Class 10, Class 12 and B.Tech results. That class result has not been included.', 'academic', ['school', 'degree']);
+  }
   if (/\bwhy\b.*\b(?:software|engineering)\b.*\belectronics\b|\bwhy\b.*\belectronics\b.*\bsoftware\b/u.test(text)) {
     return card(`His degree in ${degree.branch} included a formal minor in ${degree.minor}. He reports later working in software development and now showcases software projects in this portfolio. His personal reasons for choosing that direction are outside the approved record.`, 'academic', ['degree', 'reported'], 'degree');
   }
@@ -157,7 +170,8 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
   }
   const aggregateRequest = aggregateQuery.test(text);
   const explicitBreakdown = breakdownQuery.test(text);
-  if (!academic && !(continuingAcademic && (subjects.length || aggregateRequest || explicitBreakdown || academicDetail.test(text)))) return null;
+  const implicitMarks = subjects.length && /\b(?:what did (?:he|satyam) get|how did (?:he|satyam) do|how much did (?:he|satyam) get)\b/u.test(text);
+  if (!academic && !implicitMarks && !(continuingAcademic && (subjects.length || aggregateRequest || explicitBreakdown || academicDetail.test(text)))) return null;
 
   if (/\b(?:minor|speciali[sz]ation)\b/u.test(text) && !/\b(?:project|score|marks?)\b/u.test(text)) {
     const detail = subjects.length ? ' His results include ' + subjects.map(formatMark).join(' and ') + '.' : '';

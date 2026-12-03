@@ -51,14 +51,15 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
       "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/modernize/synthetic-library",
-      "version": "3e775ec856bbb7a9dcb48111229a8bf077b8e3e6",
-      "verifiedAt": "2026-12-03T09:14:03Z",
+      "version": "84778d662de313bab8255d15eb4bef1f43365155",
+      "verifiedAt": "2026-12-03T09:57:04.364Z",
       "verified": [
         "Synthetic catalog",
         "Item-to-item ranking",
         "Shared Flask and Pages interface",
         "Reading list persists across reloads",
-        "Desktop and mobile browser smoke"
+        "Desktop and mobile browser smoke",
+        "Original HTML interface with verified synthetic recommendations"
       ],
       "limits": [
         "Static demo uses a fixed synthetic library and reader profiles."
@@ -71,13 +72,14 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
       "source": "https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/modernize/synthetic-demo",
-      "version": "afb6db3176b13ef039948d620b7905c4a0c71805",
-      "verifiedAt": "2026-12-02T15:28:57.420Z",
+      "version": "8e8f8901c24ed5d073c53f682289e5876f5971a2",
+      "verifiedAt": "2026-12-03T09:57:04.365Z",
       "verified": [
         "Progressive slab billing",
         "Two-scenario comparison",
         "Charge breakdown",
-        "Synthetic text bill import and validation"
+        "Synthetic text bill import and validation",
+        "Original dashboard with verified sample bill calculation and rejection"
       ],
       "limits": [
         "Uses fictional tariffs. The browser import accepts the synthetic BillSense text format. The Flask PDF workflow is separate."
@@ -90,12 +92,13 @@
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
       "source": "https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/modernize/synthetic-demo",
-      "version": "ab68aae6f7f1882fc78ae224e0cee421d52e875f",
-      "verifiedAt": "2026-12-02T15:28:57.498Z",
+      "version": "72b84fcec884f04bd651bca4989f3670eabf19c1",
+      "verifiedAt": "2026-12-03T09:57:04.365Z",
       "verified": [
         "Stock-in and stock-out",
         "Reorder status",
-        "Browser-local movement journal that persists across reloads"
+        "Browser-local movement journal that persists across reloads",
+        "Visible stock and movement totals follow the saved register"
       ],
       "limits": [
         "Uses fictional stock and browser-local storage. The original MySQL-backed desktop application is separate."

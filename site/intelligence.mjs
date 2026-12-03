@@ -95,6 +95,13 @@ export function interpret(input, context = {}) {
     return reply('I can help with approved public project information. Private details and external commands are outside this experience.', null, [], 'unsupported');
   }
   if (unavailableFacts.test(text)) return reply('I can share approved public facts about Satyam. Original documents are outside the public catalogue.', null, [], 'unsupported');
+  if (/^(?:hello|hi|hey)(?: ishu)?[!.?]*$/u.test(text)) {
+    return reply('Hello, I’m ISHU, Satyam Kumar’s portfolio assistant. Ask about his projects, education, or work.');
+  }
+  const assistantQuestion = /\b(?:who (?:made|built|created|are) you|who is ishu|what (?:are you|is ishu|can you (?:do|help))|how (?:do you work|can you help)|are you (?:really )?(?:an? )?(?:ai|assistant|chatbot))\b/u;
+  if (assistantQuestion.test(text)) {
+    return reply('I’m ISHU, Satyam Kumar’s portfolio assistant. Satyam created ISHU. I answer from his approved profile and public project evidence, and can open demos or source links.');
+  }
   if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
   const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
   const phrase = ' ' + text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
