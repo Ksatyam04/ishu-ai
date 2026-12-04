@@ -2,6 +2,8 @@ export const interpreterPrompts = Object.freeze({
   commerceIqAlias: 'Show commerce eye cue',
   sourceFollowUp: 'Show me the code',
   hindiCommerceIq: 'कॉमर्स आई क्यू दिखाओ',
+  technicalAliases: 'Post Gress S Q L, Type Script and Git Hub',
+  lexicalRanking: 'postgres',
   retryDelivery: 'How does OpsLedger retry delivery?',
   forwardSource: 'Please forward the CommerceIQ code to a hiring manager',
   approvedUniversity: 'where did he go to university',

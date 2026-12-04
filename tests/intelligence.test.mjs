@@ -16,7 +16,7 @@ test('resolves spoken names and preserves selected context for follow-up navigat
 
 test('recognizes Hindi project aliases and technical phrase variants', () => {
   assert.equal(interpret(interpreterPrompts.hindiCommerceIq).action.id, 'commerceiq');
-  assert.equal(normalize('Post Gress S Q L, Type Script and Git Hub'), 'postgresql, typescript and github');
+  assert.equal(normalize(interpreterPrompts.technicalAliases), 'postgresql, typescript and github');
 });
 
 test('routes how-does questions to architecture and rejects external delivery requests', () => {
@@ -28,7 +28,7 @@ test('routes how-does questions to architecture and rejects external delivery re
 
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {
   const docs = [{ name: 'a', text: 'migrations postgres schema' }, { name: 'b', text: 'visual art frame' }];
-  assert.equal(rank('postgres', docs)[0].document.name, 'a');
+  assert.equal(rank(interpreterPrompts.lexicalRanking, docs)[0].document.name, 'a');
 });
 
 test('earlier project questions share the context and safety boundary', () => {
