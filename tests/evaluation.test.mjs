@@ -114,6 +114,20 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await writeReview({ systemSha256: '0'.repeat(64) });
   await assert.rejects(run, /system fingerprint/);
   await writeReview();
+  await writeFile(casesPath, cases);
+
+  for (const field of ['node', 'unicode']) {
+    const original = Object.getOwnPropertyDescriptor(process.versions, field);
+    Object.defineProperty(process.versions, field, { ...original, value: 'synthetic-mismatch' });
+    try {
+      await assert.rejects(run, /system fingerprint/);
+      await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+      await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
+    } finally {
+      Object.defineProperty(process.versions, field, original);
+    }
+  }
+
   await writeFile(casesPath, cases.subarray(3));
   await assert.rejects(run, /reviewed dataset digest/);
 

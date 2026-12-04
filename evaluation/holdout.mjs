@@ -35,12 +35,15 @@ export async function loadExposedCorpus(directory, sources = exposedSources) {
 }
 
 export async function systemFingerprint(exposedCorpus) {
+  // Runtime changes can affect Unicode normalization and regular-expression matching.
+  const { node, v8, icu, unicode } = process.versions;
+  const runtime = { node, v8, icu, unicode, platform: process.platform, arch: process.arch };
   const files = ['site/catalog.mjs', 'site/intelligence.mjs', 'site/profile.mjs', 'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
     'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json', ...regressionSources];
   const digests = await Promise.all(files.map(async file =>
     [file, sha256(await readFile(new URL('../' + file, import.meta.url)))]));
-  return sha256(JSON.stringify([...digests, ...exposedCorpus.digests]));
+  return sha256(JSON.stringify({ runtime, sources: [...digests, ...exposedCorpus.digests] }));
 }
 
 class HoldoutError extends Error {}
