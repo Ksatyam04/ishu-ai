@@ -26,8 +26,9 @@ for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
 }
 
 function promptKey(input) {
-  const withoutFormatControls = input.replace(/\p{Cf}/gu, '');
-  return normalize(withoutFormatControls).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
+  // Strip invisible format controls and marks before composing Unicode characters.
+  const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '');
+  return normalize(visibleInput).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
 }
 
 function validAction(action) {

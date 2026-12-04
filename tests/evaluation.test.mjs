@@ -127,6 +127,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
     scoringCases[0].input.toUpperCase() + '!', earlierActionCases[1].input, recallBoundaryCases()[0].input,
     interpreterPrompts.retryDelivery.toUpperCase(), interpreterPrompts.hindiCommerceIq.replace('क्यू', 'क्\u200Dयू'),
+    interpreterPrompts.hindiCommerceIq.replace('क्यू', 'क्\u034Fयू'),
+    interpreterPrompts.commerceIqAlias.replace('eye', 'e\uFE0Fye'),
     unsupportedPrompts[0], browserPrompts.pythonProjects,
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
     'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
@@ -138,6 +140,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     await writeFile(casesPath, overlappingCases);
     await assert.rejects(run, /overlapping prompt/);
     await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+    await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
   }
 
   await writeReview();
