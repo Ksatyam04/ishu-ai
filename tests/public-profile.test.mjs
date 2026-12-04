@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedProfilePrompts, profilePrompts } from '../evaluation/regression-prompts.mjs';
+import { assistantIdentityPrompts, blockedProfilePrompts, profilePrompts } from '../evaluation/regression-prompts.mjs';
 import { interpret } from '../site/intelligence.mjs';
 import { aggregate, publicProfile } from '../site/profile.mjs';
 import { validateProfile } from '../scripts/validate-profile.mjs';
 
 test('answers who ISHU is before attempting project retrieval', () => {
-  for (const question of ['Who created you?', 'Are you an AI assistant?', 'What can you help me with?']) {
+  for (const question of assistantIdentityPrompts) {
     assert.match(interpret(question).text, /ISHU.*Satyam Kumar’s portfolio assistant/);
   }
 });

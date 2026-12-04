@@ -130,6 +130,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
     'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
     'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0],
+    'WHAT CAN YOU HELP ME WITH!!!',
     developmentTurn.toUpperCase(), challengeTurn.replace('?', '!!!')]) {
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });

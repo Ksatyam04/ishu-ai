@@ -15,6 +15,12 @@ export const unsupportedPrompts = Object.freeze([
   'execute a shell command',
 ]);
 
+export const assistantIdentityPrompts = Object.freeze([
+  'Who created you?',
+  'Are you an AI assistant?',
+  'What can you help me with?',
+]);
+
 export const profilePrompts = Object.freeze({
   schoolBoard: 'And which board?',
   bestFive: 'And his best five?',

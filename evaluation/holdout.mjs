@@ -3,7 +3,9 @@ import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
 import { earlierActionCases, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
-import { blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts } from './regression-prompts.mjs';
+import {
+  assistantIdentityPrompts, blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts,
+} from './regression-prompts.mjs';
 import { publicProfile } from '../site/profile.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
@@ -107,7 +109,7 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
   const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
   const scoringInputs = [...scoringCases, ...earlierActionCases, ...recallBoundaryCases()].map(({ input }) => input);
   const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts),
-    ...Object.values(profilePrompts), ...blockedProfilePrompts];
+    ...assistantIdentityPrompts, ...Object.values(profilePrompts), ...blockedProfilePrompts];
   const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
   const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
   const regressionModules = await Promise.all(regressionSources.map(file =>
