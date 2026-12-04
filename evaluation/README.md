@@ -22,7 +22,7 @@ Cases that expect no action contribute to intent accuracy. Any action they produ
 
 The [quality evaluation report](../docs/QUALITY_EVALUATION_REPORT.md) records the development results and the current holdout status.
 
-Literal-call screening covers direct `ask()` and `interpret()` arguments in the listed sources. Tests can share prompts passed through arrays or variables with the holdout evaluator via [the shared prompt module](regression-prompts.mjs). The reviewer also checks for prior exposure beyond those sources.
+Prompt matching ignores Unicode format controls such as the zero-width joiner, then applies the interpreter's normalization and compares word sequences. Literal-call screening covers direct `ask()` and `interpret()` arguments in the listed sources. Tests can share prompts passed through arrays or variables with the holdout evaluator via [the shared prompt module](regression-prompts.mjs). The reviewer also checks for prior exposure beyond those sources.
 
 ### Local file contract
 
@@ -39,6 +39,6 @@ Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and
 | `selectedProject` | Optional known flagship or earlier project ID for a contextual prompt |
 | `relevantPassages` | Unique relevant passage IDs, or `null` when recall is unscored |
 
-An overview passage uses `<project-id>/overview`. Component IDs use `<project-id>/<lowercase-component-name-with-hyphens>`, such as `opsledger/delivery-boundary`. Use catalog passages that directly support the request. The dataset must include at least one expected navigation action and at least one recall judgment.
+An overview passage uses `<project-id>/overview`. Component IDs use `<project-id>/<lowercase-component-name-with-hyphens>`, such as `opsledger/delivery-boundary`. Use [reviewed catalog passages](../site/catalog.mjs) that directly support the request. To list the exact available IDs without executing a prediction, run `node --input-type=module -e "import { passageIds } from './site/intelligence.mjs'; console.log(passageIds.join('\n'))"` from the frozen checkout. The dataset must include at least one expected navigation action and at least one recall judgment.
 
 `review.json` has `schemaVersion` set to `1`, the same `datasetId`, a private `reviewer` identifier, `approved` and `independentlyLabeled` both set to `true`, and lowercase `datasetSha256` and `systemSha256` digests. These fields record a real review. Local file validation verifies the digests and one-time reservation. Independent authorship and approval depend on human custody of the dataset and review files.

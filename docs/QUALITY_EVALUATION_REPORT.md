@@ -2,7 +2,7 @@
 
 ## Development evaluation
 
-The local run on 2026-12-04 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
+The local run on 2026-12-05 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
@@ -20,7 +20,9 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-04, the fingerprint command succeeded with the verified pack. A probe with a missing review exited 1 with `Independent human holdout review is missing.` and created neither an attempt nor a report. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-05, the fingerprint command succeeded with the verified pack. A probe with a missing review exited 1 with `Independent human holdout review is missing.` and created neither an attempt nor a report. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+The 2026-12-05 gate regression reproduced a false acceptance of an exposed Hindi regression prompt after insertion of a zero-width joiner. With the fix, the synthetic fixture is rejected as an overlapping prompt before an attempt is reserved. The same test verifies that concurrent submissions of an eligible synthetic fixture reserve one attempt and that its action mismatch stays in the local report.
 
 The navigation scorer previously credited an `earlier-project` action aimed at BookWise when the expected destination was BillSense. A synthetic regression now records the mismatch and credits the correct contextual BookWise action, for 1 of 2 correct actions in that fixture. A second regression reproduced the gate accepting a previously exposed browser prompt. The gate now rejects that prompt and the additional tested browser and interpreter literals before reservation. The gate test also verifies exact input digests, one reservation under concurrent attempts, retry rejection, and case-level errors confined to the local report.
 
@@ -28,9 +30,11 @@ Before the mission-pack exclusion check, a synthetic gate probe accepted a promp
 
 On 2026-12-04, an in-memory probe using the verified pack reproduced another exposure error. The runner accepted “What can you help me with?” from an array in a profile regression test. The test now reads its assistant identity prompts from the shared exclusion fixture. The same probe returned `Blank or overlapping prompt at row 1.` before reservation, and the project regression checks the same prompt with different case and punctuation.
 
-On 2026-12-04, `C:\Python312\python.exe scripts/project.py test` passed all 34 tests. `C:\Python312\python.exe scripts/project.py verify` reproduced the development scores and validated a static artifact of 19 allowlisted files and 201,209 uncompressed bytes.
+On 2026-12-05, `C:\Python312\python.exe scripts/project.py test` passed all 34 tests. `C:\Python312\python.exe scripts/project.py verify` reproduced the development scores and validated a static artifact of 19 allowlisted files and 201,209 uncompressed bytes.
 
 On 2026-12-03, the local `npm run accept:public` check timed out during the initial Edge navigation. The rerun with `ISHU_BROWSER=chrome` passed all four workstation viewports, both profile and project journeys, studio audio playback and stop, and the preview's public asset and private path checks.
+
+On 2026-12-05, the same Chrome acceptance check passed again against the local preview. It reported zero accessibility violations in the audited views and confirmed studio playback and stop. Speech recognition used simulated provider events.
 
 ## Workstation verification
 

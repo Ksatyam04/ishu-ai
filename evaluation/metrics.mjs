@@ -26,7 +26,8 @@ for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
 }
 
 function promptKey(input) {
-  return normalize(input).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
+  const withoutFormatControls = input.replace(/\p{Cf}/gu, '');
+  return normalize(withoutFormatControls).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
 }
 
 function validAction(action) {
