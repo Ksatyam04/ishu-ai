@@ -39,6 +39,8 @@ Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and
 | `selectedProject` | Optional known flagship or earlier project ID for a contextual prompt |
 | `relevantPassages` | Unique relevant passage IDs, or `null` when recall is unscored |
 
+The runner rejects unrecognized case fields before reserving the attempt. A misspelled `selectedProject` would otherwise cause a contextual prompt to be scored without its intended project.
+
 An overview passage uses `<project-id>/overview`. Component IDs use `<project-id>/<lowercase-component-name-with-hyphens>`, such as `opsledger/delivery-boundary`. Use [reviewed catalog passages](../site/catalog.mjs) that directly support the request. To list the exact available IDs without executing a prediction, run `node --input-type=module -e "import { passageIds } from './site/intelligence.mjs'; console.log(passageIds.join('\n'))"` from the frozen checkout. The dataset must include at least one expected navigation action and at least one recall judgment.
 
 `review.json` has `schemaVersion` set to `1`, the same `datasetId`, a private `reviewer` identifier, `approved` and `independentlyLabeled` both set to `true`, and lowercase `datasetSha256` and `systemSha256` digests. These fields record a real review. Local file validation verifies the digests and one-time reservation. Independent authorship and approval depend on human custody of the dataset and review files.

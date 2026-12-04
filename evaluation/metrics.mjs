@@ -6,6 +6,7 @@ import { interpret, normalize, passageIds, retrieve, safeAction } from '../site/
 export const targets = Object.freeze({ intent: 0.90, navigation: 0.95, recallAt5: 0.90 });
 const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'compare',
   'demo', 'profile', 'project', 'projects', 'unsupported']);
+const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages']);
 const knownPassages = new Set(passageIds);
 
 export async function loadDevelopmentCases() {
@@ -52,6 +53,9 @@ export function validateCases(cases, developmentInputs = []) {
         !validAction(row.action) || (Object.hasOwn(row, 'selectedProject') &&
           (typeof row.selectedProject !== 'string' || (!byId[row.selectedProject] && !earlierById[row.selectedProject])))) {
       throw new Error(`Invalid case labels at row ${index + 1}.`);
+    }
+    if (Object.keys(row).some(field => !caseFields.has(field))) {
+      throw new Error(`Unknown case field at row ${index + 1}.`);
     }
     const prompt = promptKey(row.input);
     if (!prompt || prompts.has(prompt)) throw new Error(`Blank or overlapping prompt at row ${index + 1}.`);

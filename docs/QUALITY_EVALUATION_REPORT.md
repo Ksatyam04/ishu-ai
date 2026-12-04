@@ -20,7 +20,9 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-05, the fingerprint command succeeded with the verified pack. A probe with a missing review exited 1 with `Independent human holdout review is missing.` and created neither an attempt nor a report. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-05, the private evaluation directory was absent. The fingerprint command succeeded with the verified pack. A probe with a missing review exited 1 with `Independent human holdout review is missing.` and created no dataset directory. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+The I03 schema regression reproduced a synthetic case with `selectedProjet` passing validation and being scored without the intended project context. The evaluator now rejects unknown fields before writing an attempt or report. All 34 tests passed after the fix. The project verification reproduced the development targets above and validated the 19-file static build at 201,209 uncompressed bytes.
 
 The 2026-12-05 I03 recheck reproduced a false acceptance in a synthetic gate fixture when an exposed diagnostic prompt changed `out box` to `out.box`. The gate now rejects that variant and `spreadsheet-position` in place of `spreadsheet position` before reserving an attempt. The evaluator's fingerprint succeeded with the verified pack after the change, and the missing-review probe exited 1 without creating a dataset directory.
 
@@ -39,6 +41,8 @@ On 2026-12-05, `C:\Python312\python.exe scripts/project.py test` passed all 34 t
 On 2026-12-03, the local `npm run accept:public` check timed out during the initial Edge navigation. The rerun with `ISHU_BROWSER=chrome` passed all four workstation viewports, both profile and project journeys, studio audio playback and stop, and the preview's public asset and private path checks.
 
 On 2026-12-05, the same Chrome acceptance check passed again against the local preview. It reported zero accessibility violations in the audited views and confirmed studio playback and stop. Speech recognition used simulated provider events.
+
+During the I03 schema recheck, both Chrome acceptance attempts passed the four viewport checks and simulated voice events, then timed out waiting for studio playback to advance past 0.35 seconds. Standalone checks against the local preview passed the desktop and mobile profile and project journeys and verified the public assets and private path boundary.
 
 ## Workstation verification
 

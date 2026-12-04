@@ -124,6 +124,14 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(run, /Invalid UTF-8 or JSON in the holdout cases/);
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
 
+  const wrongContext = caseFile({ ...fixture, input: 'Could we see how the selected app works internally?',
+    intent: 'architecture', action: { type: 'architecture', id: 'opsledger' }, selectedProjet: 'opsledger' });
+  await writeReview({ datasetSha256: digest(wrongContext) });
+  await writeFile(casesPath, wrongContext);
+  await assert.rejects(run, /Unknown case field at row 1/);
+  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
+
   for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
     'How does the out.box design separate database updates from retries?',
     'How does CommerceIQ tie a rejected line back to its original spreadsheet-position?',
