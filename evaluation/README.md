@@ -22,7 +22,7 @@ Cases that expect no action contribute to intent accuracy. Any action they produ
 
 The [quality evaluation report](../docs/QUALITY_EVALUATION_REPORT.md) records the development results and the current holdout status.
 
-For overlap screening, prompt matching removes Unicode format controls and default-ignorable code points such as combining grapheme joiners and variation selectors. It then applies the interpreter's normalization and compares word sequences. Scoring passes the original prompt to the interpreter. Literal-call screening covers direct `ask()` and `interpret()` arguments in the listed sources. Tests can share prompts passed through arrays or variables with the holdout evaluator via [the shared prompt module](regression-prompts.mjs). The reviewer also checks for prior exposure beyond those sources.
+For overlap screening, prompt matching removes Unicode format controls and default-ignorable code points such as combining grapheme joiners and variation selectors. It applies Unicode compatibility normalization, extracts word sequences and then normalizes technical aliases with the interpreter's normalizer. This catches variants such as `out.box` for `out box` before reserving an attempt. Scoring passes the original prompt to the interpreter. Literal-call screening covers direct `ask()` and `interpret()` arguments in the listed sources. Tests can share prompts passed through arrays or variables with the holdout evaluator via [the shared prompt module](regression-prompts.mjs). The reviewer also checks for prior exposure beyond those sources.
 
 ### Local file contract
 

@@ -26,9 +26,10 @@ for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
 }
 
 function promptKey(input) {
-  // Strip invisible format controls and marks before composing Unicode characters.
-  const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '');
-  return normalize(visibleInput).match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ') ?? '';
+  // Split punctuation before normalizing aliases so it cannot hide an exposed phrase.
+  const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '').normalize('NFKC');
+  const words = visibleInput.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+  return normalize(words.join(' '));
 }
 
 function validAction(action) {
