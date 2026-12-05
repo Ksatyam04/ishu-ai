@@ -26,7 +26,7 @@ For overlap screening, prompt matching removes Unicode format controls and defau
 
 ### Local file contract
 
-Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and forms part of the exact `cases.json` digest. Compute the digest after saving the final file.
+Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and forms part of the exact `cases.json` digest. Compute the digest after saving the final file. Both files accept only the fields listed below, including at the top level. Keep any additional reviewer notes or mission-pack manifests in separate private records.
 
 `cases.json` is a JSON object with `schemaVersion` set to `1`, `datasetId` and a nonempty `cases` array. Dataset IDs and case IDs are lowercase alphanumeric identifiers with optional hyphens and a maximum length of 64 characters. Each case has these fields.
 

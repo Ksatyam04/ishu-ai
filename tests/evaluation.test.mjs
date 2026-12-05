@@ -118,6 +118,20 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(run, /complete independent human review/);
   await writeReview({ systemSha256: '0'.repeat(64) });
   await assert.rejects(run, /system fingerprint/);
+  await writeFile(casesPath, cases);
+  await writeReview({ previouslyExposed: true });
+  await assert.rejects(run, /Unknown field in the holdout review/);
+  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
+
+  const exposedCases = Buffer.from(JSON.stringify({ schemaVersion: 1, datasetId,
+    partition: 'development_exposed', cases: [fixture] }));
+  await writeFile(casesPath, exposedCases);
+  await writeReview({ datasetSha256: digest(exposedCases) });
+  await assert.rejects(run, /Unknown field in the holdout dataset/);
+  await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
+  await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
+
   await writeReview();
   await writeFile(casesPath, cases);
 

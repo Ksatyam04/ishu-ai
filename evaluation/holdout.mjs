@@ -67,6 +67,12 @@ function parseInput(data, label) {
   }
 }
 
+function checkFields(record, label, fields) {
+  if (Object.keys(record).some(field => !fields.includes(field))) {
+    throw new HoldoutError(`Unknown field in ${label}.`);
+  }
+}
+
 async function requireUnused(path, artifact) {
   try {
     await lstat(path);
@@ -98,6 +104,9 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
       !/^[a-f0-9]{64}$/.test(review.datasetSha256)) {
     throw new HoldoutError('A complete independent human review is required.');
   }
+  checkFields(review, 'the holdout review', [
+    'schemaVersion', 'datasetId', 'reviewer', 'approved', 'independentlyLabeled', 'datasetSha256', 'systemSha256',
+  ]);
   const systemSha256 = await systemFingerprint(exposedCorpus);
   if (review.systemSha256 !== systemSha256) throw new HoldoutError('The review does not match this system fingerprint.');
 
@@ -108,6 +117,7 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
   if (dataset?.schemaVersion !== 1 || dataset.datasetId !== datasetId) {
     throw new HoldoutError('The holdout dataset version or ID is invalid.');
   }
+  checkFields(dataset, 'the holdout dataset', ['schemaVersion', 'datasetId', 'cases']);
   const { development, diagnostic } = await loadDevelopmentCases();
   const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
   const scoringInputs = [...scoringCases, ...earlierActionCases, ...recallBoundaryCases()].map(({ input }) => input);
