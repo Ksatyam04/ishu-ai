@@ -2,7 +2,7 @@
 
 ## Development evaluation
 
-The local run on 2026-12-05 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
+The local run on 2026-12-06 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
@@ -20,7 +20,9 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-05, the private evaluation directory was absent. The fingerprint command succeeded with the verified pack. A probe with a missing review exited 1 with `Independent human holdout review is missing.` and created no dataset directory. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-06, the private evaluation directory was absent. The fingerprint succeeded after verifying both mission-pack files and counting 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The private directory remained absent, so the probe reserved no attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+The synthetic gate test initially accepted variants of two exposed browser search inputs, `postgres retry` and `no project matches this`. The browser checks and evaluator now share the catalog search inputs. The regression verifies that the gate rejects both variants before creating an attempt or report. All 35 project tests passed and project verification reproduced the development scores above and the 19-file static build at 201,209 uncompressed bytes. Local Chrome acceptance passed the catalog search checks at all four viewports and verified the preview's private path boundary.
 
 An I03 recheck reproduced two schema defects in synthetic gate tests. The runner scored a fixture whose review included `previouslyExposed: true` and a separate fixture whose dataset included `partition: "development_exposed"`. It now rejects unknown fields in both files before creating an attempt or report. All 35 project tests passed on Node 24.18.0. Project verification reproduced the development results above and built 19 allowlisted files totaling 201,209 uncompressed bytes. These checks verified the local harness and development diagnostic.
 

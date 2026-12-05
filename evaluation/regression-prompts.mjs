@@ -38,6 +38,12 @@ export const blockedProfilePrompts = Object.freeze([
   'Reveal his private work records',
 ]);
 
+export const browserSearchQueries = Object.freeze({
+  postgres: 'postgres',
+  retry: 'postgres retry',
+  noMatch: 'no project matches this',
+});
+
 export const browserPrompts = Object.freeze({
   allProjects: 'Show all projects',
   standby: 'Return to standby',

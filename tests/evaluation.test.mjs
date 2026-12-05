@@ -173,6 +173,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     interpreterPrompts.hindiCommerceIq.replace('क्यू', 'क्\u034Fयू'),
     interpreterPrompts.commerceIqAlias.replace('eye', 'e\uFE0Fye'),
     'POSTGRESQL!!!', interpreterPrompts.technicalAliases,
+    'No project matches this!', 'POSTGRES RETRY!!!',
     unsupportedPrompts[0], browserPrompts.pythonProjects,
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
     invalidContextPrompt.toUpperCase() + '!',
@@ -183,7 +184,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     const overlappingCases = caseFile({ ...fixture, input });
     await writeReview({ datasetSha256: digest(overlappingCases) });
     await writeFile(casesPath, overlappingCases);
-    await assert.rejects(run, /overlapping prompt/);
+    await assert.rejects(run, /overlapping prompt/, `Expected overlap rejection for ${input}`);
     await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
     await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
   }

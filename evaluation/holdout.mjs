@@ -4,7 +4,8 @@ import { join, relative } from 'node:path';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
 import { earlierActionCases, invalidContextPrompt, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 import {
-  assistantIdentityPrompts, blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts,
+  assistantIdentityPrompts, blockedProfilePrompts, browserPrompts, browserSearchQueries, interpreterPrompts, profilePrompts,
+  unsupportedPrompts,
 } from './regression-prompts.mjs';
 import { publicProfile } from '../site/profile.mjs';
 
@@ -122,7 +123,7 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
   const developmentInputs = [...development.map(([input]) => input), ...diagnostic.map(row => row.input)];
   const scoringInputs = [...scoringCases, ...earlierActionCases, ...recallBoundaryCases()].map(({ input }) => input);
   const regressionInputs = [...Object.values(interpreterPrompts), ...unsupportedPrompts, ...Object.values(browserPrompts),
-    ...assistantIdentityPrompts, ...Object.values(profilePrompts), ...blockedProfilePrompts];
+    ...Object.values(browserSearchQueries), ...assistantIdentityPrompts, ...Object.values(profilePrompts), ...blockedProfilePrompts];
   const markup = await readFile(new URL('../' + examplePage, import.meta.url), 'utf8');
   const exampleInputs = Array.from(markup.matchAll(/\sdata-query\s*=\s*(["'])(.*?)\1/gsu), match => match[2]);
   const regressionModules = await Promise.all(regressionSources.map(file =>

@@ -4,7 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
-import { browserPrompts } from '../evaluation/regression-prompts.mjs';
+import { browserPrompts, browserSearchQueries } from '../evaluation/regression-prompts.mjs';
 import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
 import { caseStudies } from '../site/project-evidence.mjs';
 
@@ -89,9 +89,9 @@ try {
     await page.locator('#scene-content').evaluate(scene => { scene.scrollTop = 0; });
     await page.screenshot({ path: resolve(assets, label + '-projects.png') });
     const filter = page.getByRole('searchbox', { name: 'Search projects' });
-    await filter.fill('postgres');
+    await filter.fill(browserSearchQueries.postgres);
     assert.equal(await collection.filter({ visible: true }).count(), 4);
-    await filter.fill('postgres retry');
+    await filter.fill(browserSearchQueries.retry);
     assert.equal(await collection.filter({ visible: true }).count(), 1);
     await filter.press('Tab');
     assert.match(await page.locator(':focus').innerText(), /OpsLedger/);
@@ -102,7 +102,7 @@ try {
       new RegExp(`${caseStudies.opsledger.commit}/backend/tests/test_canonical\\.py$`));
     if (label === 'desktop') await page.screenshot({ path: resolve(assets, 'desktop-case-study.png') });
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
-    await filter.fill('no project matches this');
+    await filter.fill(browserSearchQueries.noMatch);
     assert.equal(await collection.filter({ visible: true }).count(), 0);
     await page.getByRole('status').filter({ hasText: 'No matching projects' }).waitFor();
     await filter.fill('');
