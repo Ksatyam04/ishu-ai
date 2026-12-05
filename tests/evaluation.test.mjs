@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadExposedCorpus, runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
-import { earlierActionCases, recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
+import { earlierActionCases, invalidContextPrompt, recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
 import { blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 
 test('scoring compares full actions and counts a relevant passage at rank five but not six', () => {
@@ -36,6 +36,11 @@ test('case validation rejects normalized development overlap and unknown relevan
   assert.throws(() => validateCases(scoringCases, ['OPEN the EvidenceOS project!!!']), /overlapping prompt/);
   assert.throws(() => validateCases([{ ...scoringCases[0], relevantPassages: ['unknown/overview'] }]), /Invalid passage/);
   assert.throws(() => validateCases([{ ...scoringCases[0], action: { type: 'project', id: ['evidenceos'] } }]), /Invalid case/);
+});
+
+test('case validation rejects prompts containing only unattached combining marks', () => {
+  assert.throws(() => validateCases([{ ...scoringCases[2], input: ' \u0301 \u093f ' }, ...scoringCases.slice(0, 2)]),
+    /Blank or overlapping prompt at row 1/);
 });
 
 test('scoring checks the destination and contextual identity of earlier project actions', () => {
@@ -138,7 +143,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(run, /Invalid UTF-8 or JSON in the holdout cases/);
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
 
-  const wrongContext = caseFile({ ...fixture, input: 'Could we see how the selected app works internally?',
+  const wrongContext = caseFile({ ...fixture, input: invalidContextPrompt,
     intent: 'architecture', action: { type: 'architecture', id: 'opsledger' }, selectedProjet: 'opsledger' });
   await writeReview({ datasetSha256: digest(wrongContext) });
   await writeFile(casesPath, wrongContext);
@@ -156,6 +161,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     'POSTGRESQL!!!', interpreterPrompts.technicalAliases,
     unsupportedPrompts[0], browserPrompts.pythonProjects,
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
+    invalidContextPrompt.toUpperCase() + '!',
     'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
     'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0],
     'WHAT CAN YOU HELP ME WITH!!!',

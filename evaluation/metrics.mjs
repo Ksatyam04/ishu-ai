@@ -29,7 +29,7 @@ for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
 function promptKey(input) {
   // Split punctuation before normalizing aliases so it cannot hide an exposed phrase.
   const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '').normalize('NFKC');
-  const words = visibleInput.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+  const words = visibleInput.match(/(?:[\p{L}\p{N}]\p{M}*)+/gu) ?? [];
   return normalize(words.join(' '));
 }
 

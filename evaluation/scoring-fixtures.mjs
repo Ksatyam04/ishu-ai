@@ -15,6 +15,8 @@ export const earlierActionCases = [
     relevantPassages: null },
 ];
 
+export const invalidContextPrompt = 'Could we see how the selected app works internally?';
+
 export function recallBoundaryCases() {
   const relevant = ['evidenceos/retrieval', 'sentinel-signals/feature-extraction'];
   const cutoff = scoringCases[2];

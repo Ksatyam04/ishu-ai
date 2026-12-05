@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
-import { earlierActionCases, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
+import { earlierActionCases, invalidContextPrompt, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 import {
   assistantIdentityPrompts, blockedProfilePrompts, browserPrompts, interpreterPrompts, profilePrompts, unsupportedPrompts,
 } from './regression-prompts.mjs';
@@ -125,7 +125,7 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
   try {
     validateCases(dataset.cases, [
       ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
-      ...literalPrompts, ...scoreQuestions, ...exposedCorpus.inputs,
+      ...literalPrompts, ...scoreQuestions, invalidContextPrompt, ...exposedCorpus.inputs,
     ]);
   } catch (error) {
     throw new HoldoutError(error.message);
