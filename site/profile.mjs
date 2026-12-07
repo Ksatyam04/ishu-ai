@@ -25,6 +25,26 @@ const schoolScopes = [
 const marksQuery = /\b(?:marks?|scores?|grade|scor(?:e|ed)|result|percentage|percent|out of|kitne number)\b|अंक|प्रतिशत|नंबर/u;
 const recordQuery = /\b(?:academics?|education|schooling|qualifications?|marksheets?|academic record|academic background)\b|पढ़ाई|शैक्षणिक/u;
 const workQuery = /\b(?:employment|employers?|worked|work experience|professional experience|months? of experience|jobs?|edwin|laid off|laid him off|layoff|unemployed|branch closure|did (?:he|satyam) (?:ever )?work|has (?:he|satyam) (?:ever )?worked)\b|नौकरी/u;
+const experienceQuery = /\bexp{1,2}er(?:ience|iance|ince)\b|अनुभव/u;
+const skillsQuery = /\b(?:skills?|skillset|competenc(?:y|ies)|tech(?:nical)? stack|technical strengths?|technical background|programming languages|(?:tools|technologies) (?:does|did) (?:he|satyam) (?:use|know))\b|कौशल|स्किल/u;
+const personQuery = /\b(?:satyam|he|his|i|me|my|you|your)\b/u;
+const technologyQuestion = /\b(?:(?:does (?:he|satyam)|do (?:you|i)) (?:know|use|work with)|(?:has (?:he|satyam)|have (?:you|i)) (?:used|worked with)|(?:experience|skills?|background)(?: (?:does (?:he|satyam)|do (?:you|i)) have)? (?:with|in))\s+(.+?)[?.!]*$/u;
+const workFocus = /\b(?:work|employment|professional|job|edwin|there|on the job)\b/u;
+const personalProjects = /\b(?:portfolio|personally|personal projects?|built himself)\b/u;
+
+const projectProof = {
+  commerceiq: 'CommerceIQ traces CSV records to their original rows and reconciles values',
+  opsledger: 'OpsLedger tests stable request identity for safe retries',
+  'sentinel-signals': 'Sentinel Signals validates sensor archives before modeling',
+  evidenceos: 'EvidenceOS ties extracted document text to its source',
+};
+const proofAreas = [
+  [/\b(?:python|data engineering|data analy(?:sis|tics|sts?)|pipelines?|ingestion|csv|reconciliation)\b/u, ['commerceiq']],
+  [/\b(?:python|backend|back end|transactions?|retries|api)\b/u, ['opsledger']],
+  [/\b(?:machine learning|ml|data science|sensors?|modeling|modelling)\b/u, ['sentinel-signals']],
+  [/\b(?:ai|artificial intelligence|document processing|information retrieval|provenance)\b/u, ['evidenceos']],
+];
+const skillAliases = { javascript: ['js'], typescript: ['ts'], postgresql: ['postgres', 'postgres sql'], 'node.js': ['node', 'nodejs'], 'rest apis': ['rest api'] };
 const whyQuery = /\b(?:why|left|leave|leaving|ended|end so early|separation|terminated|layoff|laid off|unemployed|performance|only (?:four|4) months)\b|क्यों/u;
 const aggregateQuery = /\b(?:best[\s-]*(?:5|five)|all[\s-]*(?:6|six)|six[\s-]*subjects?|pcm|overall|aggregate)\b/u;
 const academicDetail = /\b(?:board|credits?|division|(?:degree|programme) requirements|semester|provisional|certificate)\b/u;
@@ -62,6 +82,35 @@ function courseMatches(query, level) {
 
 function card(text, topic, sourceIds, level, subject) {
   return { text, profileContext: { topic, level, subject }, evidence: sourceIds.map(id => profile.sources[id]) };
+}
+
+function skillAnswer(text, { experience, atWork, technology }) {
+  const { employment: job } = profile;
+  const field = technology ? tokens(technology) : '';
+  const known = technology && job.exposure.find(skill =>
+    [skill, ...(skillAliases[skill.toLowerCase()] ?? [])].some(alias => includes(field, alias)));
+  const applied = proofAreas.filter(([pattern]) => pattern.test(technology ?? text)).flatMap(([, ids]) => ids);
+  const projectIds = atWork ? [] : [...new Set(applied)];
+  if (!technology && !atWork && !projectIds.length) projectIds.push(...Object.keys(projectProof));
+
+  const answers = [];
+  if (experience && !technology) answers.push(workAnswer('employment overview'));
+  if (known) answers.push('Satyam reports using ' + known + ' during his software development work.');
+  else if (technology && !projectIds.length) {
+    answers.push('The approved public record doesn’t establish experience with that technology.');
+  } else if (!technology) {
+    if (atWork) answers.push('His reported work exposure includes ' + job.exposure.join(', ') + '.');
+    else {
+      const stack = job.exposure.filter(skill => /^(?:Python|JavaScript|TypeScript|React|Node\.js|MySQL|PostgreSQL|REST APIs)$/u.test(skill));
+      answers.push('His reported software development experience includes ' + stack.join(', ') + '.',
+        'His formal B.Tech minor was ' + degree.minor + '.');
+    }
+  }
+  if (projectIds.length) answers.push('Public project evidence: ' + projectIds.map(id => projectProof[id]).join('; ') + '.');
+  const sources = [];
+  if (!technology || known || !projectIds.length) sources.push('reported');
+  if (!atWork && !technology) sources.push('degree');
+  return { ...card(answers.join(' '), atWork ? 'employment' : 'skills', sources), projectIds };
 }
 
 function schoolAnswer(school, text) {
@@ -120,11 +169,22 @@ function workAnswer(text) {
   return `Satyam reports ${job.duration} as a ${job.role} at ${job.company} in ${job.location}, from ${month(job.start)} to ${month(job.end)}. He also reports ${internship.duration} as a ${internship.role} at ${internship.company} from ${internship.start} to ${internship.end}.`;
 }
 
-export function answerProfile(text, context = {}, { projectMentioned = false } = {}) {
+export function answerProfile(text, context = {}, { projectMentioned = false, currentProject } = {}) {
   const levels = schoolScopes.filter(([, match]) => match.test(text)).map(([key]) => key);
   const level = levels.length === 1 ? levels[0] : undefined;
   const academic = recordQuery.test(text) || levels.length || marksQuery.test(text)
     || /\b(?:minor|speciali[sz]ation|coursework|branch of study)\b/u.test(text);
+  const owner = personQuery.test(text);
+  const skills = skillsQuery.test(text);
+  const experience = experienceQuery.test(text) && !/\buser experience\b/u.test(text);
+  const technology = (owner || experience || skills) && technologyQuestion.exec(text)?.[1];
+  const projectFollowUp = currentProject && /\b(?:it|its|this project|that project)\b/u.test(text);
+  const atWork = !personalProjects.test(text) && (workFocus.test(text) || context.topic === 'employment');
+  const workplaceOnly = atWork && (!experience || Boolean(technology));
+  if (!academic && !projectFollowUp && (!projectMentioned || owner || atWork) &&
+      (skills || technology) && (!atWork || !whyQuery.test(text))) {
+    return skillAnswer(text, { experience, atWork: workplaceOnly, technology });
+  }
   if (projectMentioned && !academic) return null;
   if (levels.length > 1 && (marksQuery.test(text) || recordQuery.test(text))) {
     const scores = levels.map(id => id === 'degree' ? degreeAnswer('cgpa')
@@ -162,7 +222,8 @@ export function answerProfile(text, context = {}, { projectMentioned = false } =
     else return card('The specific lab result has not been included in the approved public profile.', 'academic', ['degree'], context.level, context.subject);
   }
   const namedCourse = subjects.some(row => row.level === 'degree');
-  const work = (workQuery.test(text) || /\b(?:photonence|internship|intern)\b/u.test(text)) && !(marksQuery.test(text) && namedCourse);
+  const work = (workQuery.test(text) || (experience && !projectFollowUp) ||
+    /\b(?:photonence|internship|intern)\b/u.test(text)) && !(marksQuery.test(text) && namedCourse);
   const workFollowUp = context.topic === 'employment' && !academic &&
     /\b(?:why|months|there|did he work on|did he do|performance|tech stack|responsibilities)\b/u.test(text);
   if ((work || workFollowUp) && !/\b(?:portfolio|personally|personal project|built himself)\b/u.test(text)) {

@@ -1,5 +1,6 @@
 import { byId, earlierById, owner, projects } from './catalog.mjs';
 import { answerProfile, ownerOverview, publicProfile } from './profile.mjs';
+import { caseStudies } from './project-evidence.mjs';
 
 const technical = [
   [/\bpost[\s-]*gress?(?:[\s-]*(?:s\s*q\s*l|sql))?\b/gu, 'postgresql'],
@@ -96,7 +97,7 @@ export function interpret(input, context = {}) {
   }
   if (unavailableFacts.test(text)) return reply('I can share approved public facts about Satyam. Original documents are outside the public catalogue.', null, [], 'unsupported');
   if (/^(?:hello|hi|hey)(?: ishu)?[!.?]*$/u.test(text)) {
-    return reply('Hello, I’m ISHU, Satyam Kumar’s portfolio assistant. Ask about his projects, education, or work.');
+    return reply('Hello, I’m ISHU, Satyam Kumar’s portfolio assistant. Ask about his experience, skills, education, or projects.');
   }
   const assistantQuestion = /\b(?:who (?:made|built|created|are) you|who is ishu|what (?:are you|is ishu|can you (?:do|help))|how (?:do you work|can you help)|are you (?:really )?(?:an? )?(?:ai|assistant|chatbot))\b/u;
   if (assistantQuestion.test(text)) {
@@ -107,8 +108,22 @@ export function interpret(input, context = {}) {
   const phrase = ' ' + text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
   const earlier = Object.values(earlierById).filter(project => project.aliases.some(alias =>
     phrase.includes(' ' + normalize(alias).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ')));
-  const profile = answerProfile(text, context.profile, { projectMentioned: Boolean(explicit.length || earlier.length) });
-  if (profile) return { ...reply(profile.text), profileContext: profile.profileContext, evidence: profile.evidence };
+  const profile = answerProfile(text, context.profile, {
+    projectMentioned: Boolean(explicit.length || earlier.length), currentProject: context.project,
+  });
+  if (profile) {
+    const result = reply(profile.text);
+    result.profileContext = profile.profileContext;
+    result.evidence = profile.evidence;
+    for (const id of profile.projectIds ?? []) {
+      const study = caseStudies[id];
+      result.citations.push({
+        label: byId[id].name + ' source evidence',
+        url: repoLink(id) + '/blob/' + study.commit + '/' + study.code,
+      });
+    }
+    return result;
+  }
   if (context.profile?.topic === 'employment' && /\b(?:personally|personal portfolio|on his own)\b/u.test(text)) {
     return { ...reply('For related public portfolio work, see OpsLedger for transactional workflows and EvidenceOS for document processing.',
       { type: 'projects' }, ['opsledger', 'evidenceos'], 'projects'), relatedProjects: true };

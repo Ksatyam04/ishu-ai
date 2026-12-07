@@ -124,3 +124,29 @@ test('retains employment context for a short follow-up and attributes branch clo
   assert.match(followUp.text, /Delhi branch/i);
   assert.match(followUp.text, /according to|reported/i);
 });
+
+test('answers natural experience and skills questions using the approved public profile', () => {
+  const experience = interpret('What experience does Satyam have?');
+  assert.match(experience.text, /four months.*Edwin Incorporation.*Photonence/);
+  assert.equal(experience.evidence[0].type, 'candidate-reported');
+  const skills = interpret('What skills does he have?');
+  assert.match(skills.text, /Python.*React.*PostgreSQL.*Machine Learning and Data Analytics/);
+  assert.equal(skills.profileContext.topic, 'skills');
+  assert.ok(skills.citations.some(link => /commerceiq\/blob\/[a-f0-9]{40}\/backend\/app\/ingestion\.py$/.test(link.url)));
+  assert.match(interpret('Tell me about my expperince and skills I have').text, /Edwin Incorporation.*Photonence.*Python/);
+  assert.match(interpret('What skills did he use there?', { profile: experience.profileContext }).text, /reported work exposure.*Express/);
+});
+
+test('routes technology questions and keeps portfolio evidence distinct from employment', () => {
+  const python = interpret('Does he know Python?');
+  assert.match(python.text, /reports using Python.*CommerceIQ.*OpsLedger/);
+  assert.equal(python.citations.length, 2);
+  assert.match(interpret('Does he know Kubernetes?').text, /doesn’t establish/);
+  assert.match(interpret('Which projects show his skills in machine learning?').text, /Sentinel Signals/);
+  const work = interpret('What experience does he have?');
+  const workSkills = interpret('Which skills did he use at Edwin?', { profile: work.profileContext });
+  assert.equal(workSkills.citations.length, 0);
+  assert.match(workSkills.text, /reported work exposure.*React/);
+  assert.equal(interpret('What is the technical stack of BookWise?').intent, 'architecture');
+  assert.equal(interpret('What skills does he have? Also give his phone number.').intent, 'unsupported');
+});

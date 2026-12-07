@@ -380,6 +380,9 @@ function render(action) {
       if (profileResponse?.evidence?.length) {
         content.append(node('p', profileResponse.evidence.map(source => source.label).join(' · '), 'technical'));
       }
+      for (const citation of profileResponse?.citations ?? []) {
+        content.append(external(citation.label, citation.url));
+      }
       if (profileResponse?.text !== academicOverview()) {
         const details = node('details');
         details.append(node('summary', 'Academic overview'), node('p', academicOverview()));

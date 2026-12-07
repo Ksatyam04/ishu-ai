@@ -27,6 +27,9 @@ try {
       assert.match(await answer.innerText(), expected, question);
     };
 
+    await page.getByRole('button', { name: 'Experience and skills' }).click();
+    assert.match(await answer.innerText(), /Edwin Incorporation.*Photonence.*Python.*PostgreSQL/);
+
     await ask('Who created you?', /ISHU.*portfolio assistant/);
     await ask('Are you an AI assistant?', /approved profile and public project evidence/);
     await ask('What did he get in AI lab?', /Artificial Intelligence Lab.*91\/100/);
@@ -58,6 +61,14 @@ try {
     await page.screenshot({ path: `test-results/profile-${size.width}.png` });
     await ask('Can I see something similar he built personally?', /OpsLedger.*EvidenceOS/);
     await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
+
+    await ask('What experience does Satyam have?', /four months.*Edwin Incorporation.*Photonence/);
+    await ask('What skills did he use there?', /reported work exposure.*React.*PostgreSQL/);
+    await ask('Tell me about his experience and skills', /Edwin Incorporation.*Photonence.*Python.*PostgreSQL/);
+    assert.match(await attribution.innerText(), /Candidate-reported.*grade sheet/);
+    await ask('Does he know Python?', /reports using Python.*CommerceIQ.*OpsLedger/);
+    const evidenceLink = page.getByRole('link', { name: 'CommerceIQ source evidence' });
+    assert.match(await evidenceLink.getAttribute('href'), /commerceiq\/blob\/[a-f0-9]{40}\/backend\/app\/ingestion\.py$/);
 
     await ask('What has he built?', /complete public collection/);
     await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
