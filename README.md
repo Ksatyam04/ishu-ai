@@ -8,11 +8,14 @@
 npm ci
 npm test
 npm run evaluate
+npm run evaluate -- --conversations
 npm run build
 npm run preview
 ```
 
 Open the local URL printed by the preview server. The public renderer does not need the private companion, a speech model download, or a dedicated inference server.
+
+The exposed conversation evaluation runs 561 standalone questions and 130 multi-turn scenarios through the same routing and in-memory state as the browser. It covers approved academic and employment facts, public project navigation, and simulated speech transcripts. The command prints a summary and writes fixture failures under the ignored `test-results/` directory. [Corpus, scoring and independent holdout protocol](evaluation/README.md)
 
 - [Product specification](SPEC.md)
 - [Architecture](ARCHITECTURE.md)

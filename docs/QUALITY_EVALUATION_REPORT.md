@@ -1,5 +1,13 @@
 # Quality evaluation
 
+## Exposed conversation evaluation
+
+The I34 run on Node 24.18.0 passed 561 standalone questions and all 539 turns across 130 multi-turn scenarios. The cases and labels were available during development. The run exercised the same local conversation state and action validator as the browser. The voice cases used simulated recognition events and transcripts.
+
+The same evaluator reproduced 46 failed turns using the prior profile and interpreter at `fa80180`. A Node.js query returned JavaScript, a scoped school subject query returned the overall result, and the original inventory application's database question returned browser-demo persistence. A Hindi PCM query used the default school aggregate. The updated public rules resolve these cases. A separate failure-path test deliberately paired an approved profile expectation with a refusal prompt. The command exited nonzero and recorded the mismatches in intent, evidence, returned text and validated action in the local report.
+
+The verified mission-pack fingerprint succeeded. The holdout gate regression rejected an exposed question, a later scenario turn and a spoken alias variant before reservation. Independent human review and held-out metrics are pending. Local Chrome acceptance passed the desktop and mobile profile and project journeys, the preview privacy check, simulated recognition and studio playback. [Corpus and scoring instructions](../evaluation/README.md#exposed-conversation-evaluation)
+
 ## Development evaluation
 
 The local run on 2026-12-08 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic checked ordered comparison IDs and had zero case errors and zero unexpected actions. All data used in this run was available during development.

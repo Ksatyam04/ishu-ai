@@ -93,8 +93,8 @@ test('the holdout fingerprint binds project evidence and voice pronunciation byt
   const evaluator = await import(pathToFileURL(join(checkout, 'evaluation', 'holdout.mjs')));
   const exposedCorpus = { digests: [] }; // The pack bytes are held constant in this regression.
   let previous = await evaluator.systemFingerprint(exposedCorpus);
-  for (const file of ['project-evidence.mjs', 'speech.mjs']) {
-    await writeFile(join(checkout, 'site', file), '\n// Synthetic freeze change.\n', { flag: 'a' });
+  for (const file of ['site/project-evidence.mjs', 'site/speech.mjs', 'site/state.mjs', 'evaluation/conversation-corpus.mjs']) {
+    await writeFile(join(checkout, file), '\n// Synthetic freeze change.\n', { flag: 'a' });
     const current = await evaluator.systemFingerprint(exposedCorpus);
     assert.notEqual(current, previous, file);
     previous = current;
@@ -229,6 +229,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     invalidContextPrompt.toUpperCase() + '!',
     'How does it recommend books and what are its limitations?', 'What are its recommendation limits?',
     'How about the lab?', 'Who is Satyam Kumar?', profilePrompts.schoolBoard, blockedProfilePrompts[0],
+    'IN CLASS 10, HOW MANY MARKS DID SATYAM GET IN SANSKRIT!!!',
+    'CAN IT IMPORT A TXT FILE!!!', 'okay show me the bill-sense project!',
     'WHAT CAN YOU HELP ME WITH!!!',
     developmentTurn.toUpperCase(), challengeTurn.replace('?', '!!!')]) {
     const overlappingCases = caseFile({ ...fixture, input });

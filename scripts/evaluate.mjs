@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { interpret } from '../site/intelligence.mjs';
+import { evaluateConversations } from '../evaluation/conversations.mjs';
 import { loadDevelopmentCases, measure, validateCases } from '../evaluation/metrics.mjs';
 import { holdoutFailure, loadExposedCorpus, runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 
@@ -31,6 +34,15 @@ if (!args.length) {
   const result = baseline(development);
   print({ ...result, diagnostic: { dataset: 'development-diagnostic', ...measure(diagnostic) } });
   if (result.errors.length) process.exitCode = 1;
+} else if (args.length === 1 && args[0] === '--conversations') {
+  const { failures, ...summary } = evaluateConversations();
+  const directory = new URL('../test-results/', import.meta.url);
+  await mkdir(directory, { recursive: true });
+  const report = 'conversations-' + randomUUID() + '.json';
+  const result = { ...summary, node: process.versions.node, recordedAt: new Date().toISOString() };
+  await writeFile(new URL(report, directory), JSON.stringify({ ...result, failures }, null, 2) + '\n', { flag: 'wx' });
+  print({ ...result, report: 'test-results/' + report });
+  if (failures.length) process.exitCode = 1;
 } else if ((args[0] === '--fingerprint' && args.length === 1) || (args[0] === '--holdout' && args.length === 2)) {
   try {
     const exposedCorpus = await loadExposedCorpus(process.env.ISHU_EXPOSED_CORPUS_DIR);
@@ -47,6 +59,6 @@ if (!args.length) {
     process.exitCode = 1;
   }
 } else {
-  console.error('Usage: npm run evaluate -- [--fingerprint | --holdout DATASET_ID]');
+  console.error('Usage: npm run evaluate -- [--conversations | --fingerprint | --holdout DATASET_ID]');
   process.exitCode = 1;
 }

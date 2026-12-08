@@ -11,6 +11,9 @@ const technical = [
   [/\b(?:green[- ]?light(?:s|ed|ing)?|sign\s+off|approv(?:e|es|ed|ing|al)|confirmation)\b/gu, 'approval'],
   [/\b(?:row\s+(?:number|position|identity)|source\s+line|spreadsheet\s+position)\b/gu, 'row origin'],
   [/\b(?:source attribution|source tracing|evidence trail)\b/gu, 'provenance'],
+  [/\bpermissions\b/gu, 'permission'],
+  [/\bvalidat(?:e|es|ed|ing)\b/gu, 'validation'],
+  [/\brequests\b/gu, 'request'],
 ];
 export const stop = new Set('a an are as at can could de do does for from give he his how i in is it ka ke ki ko me mein of on or please show tell that the this to us was what which who with would you hai mujhe batao dikhao'.split(' '));
 
@@ -56,10 +59,11 @@ export function sourceLink(id, path) {
 export function safeAction(action) {
   if (!action || typeof action.type !== 'string') return null;
   if (['home', 'projects', 'back'].includes(action.type)) return { type: action.type };
-  if (action.type === 'earlier-project' && Object.hasOwn(earlierById, action.legacyId)) {
+  if (action.type === 'earlier-project' && typeof action.legacyId === 'string' && Object.hasOwn(earlierById, action.legacyId)) {
     return { type: action.type, legacyId: action.legacyId };
   }
-  if (['project', 'architecture', 'code', 'demo'].includes(action.type) && byId[action.id]) {
+  if (['project', 'architecture', 'code', 'demo'].includes(action.type) &&
+      typeof action.id === 'string' && Object.hasOwn(byId, action.id)) {
     return { type: action.type, id: action.id };
   }
   return null;
@@ -83,6 +87,7 @@ const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|pro
 const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet|transcript file)\b/u;
 const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
 const persistenceTopic = /\b(?:persist\w*|reload\w*|storage|localstorage|sav(?:e|es|ed|ing)|sync\w*|databases?|another (?:browser|device)|across devices)\b/u;
+const earlierArchitecture = /\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?|co-ratings?|generative model|how (?:does|do))\b/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -171,7 +176,7 @@ export function interpret(input, context = {}) {
     if (fileImportRequest && supplementary.fileImport) {
       return reply(supplementary.fileImport, action, [supplementary.id], 'architecture');
     }
-    if (persistenceRequest && supplementary.persistence) {
+    if (persistenceRequest && supplementary.persistence && !/\b(?:original|desktop)\b/u.test(text)) {
       return reply(supplementary.persistence, action, [supplementary.id], 'architecture');
     }
     if (/\b(?:demo|live|launch|try|actually use)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
@@ -181,7 +186,7 @@ export function interpret(input, context = {}) {
       return reply(`${supplementary.name} uses ${supplementary.stack.join(', ')} in its public project and reviewed demo.`,
         action, [supplementary.id], 'architecture');
     }
-    if (/\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?)\b/u.test(text)) {
+    if (earlierArchitecture.test(text) || (persistenceRequest && supplementary.persistence)) {
       const details = [supplementary.method, supplementary.fileImport,
         supplementary.persistence, supplementary.limitation].filter(Boolean).join(' ');
       return reply(details, action, [supplementary.id], 'architecture');

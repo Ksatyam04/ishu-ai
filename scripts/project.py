@@ -13,16 +13,16 @@ def main():
     parser.add_argument("check", choices=("doctor", "test", "verify", "smoke"))
     args = parser.parse_args()
     commands = {
-        "doctor": ["--version"],
-        "test": ["--test"],
-        "verify": ["scripts/evaluate.mjs", "scripts/build.mjs"],
-        "smoke": ["scripts/build.mjs"],
+        "doctor": [("--version",)],
+        "test": [("--test",)],
+        "verify": [("scripts/evaluate.mjs",), ("scripts/evaluate.mjs", "--conversations"), ("scripts/build.mjs",)],
+        "smoke": [("scripts/build.mjs",)],
     }
     node = shutil.which("node")
     if not node:
         return 1
     for command in commands[args.check]:
-        result = subprocess.run([node, command], cwd=ROOT, check=False)
+        result = subprocess.run([node, *command], cwd=ROOT, check=False)
         if result.returncode:
             return result.returncode
     if args.check == "test":

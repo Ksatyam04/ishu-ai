@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
+import { conversationInputs } from './conversation-corpus.mjs';
 import { loadDevelopmentCases, measure, validateCases } from './metrics.mjs';
 import { earlierActionCases, invalidContextPrompt, recallBoundaryCases, scoringCases } from './scoring-fixtures.mjs';
 import {
@@ -44,6 +45,7 @@ export async function systemFingerprint(exposedCorpus) {
     'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
     'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json',
+    'site/state.mjs', 'evaluation/conversation-corpus.mjs', 'evaluation/conversations.mjs',
     ...regressionSources,
   ];
   const digests = await Promise.all(files.map(async file =>
@@ -141,6 +143,7 @@ export async function runHoldout(privateRoot, datasetId, exposedCorpus) {
     validateCases(dataset.cases, [
       ...developmentInputs, ...scoringInputs, ...regressionInputs, ...retiredExampleInputs, ...exampleInputs,
       ...literalPrompts, ...scoreQuestions, invalidContextPrompt, ...exposedCorpus.inputs,
+      ...conversationInputs,
     ]);
   } catch (error) {
     throw new HoldoutError(error.message);

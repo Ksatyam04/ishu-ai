@@ -1,9 +1,9 @@
 import { byId, earlierById, earlierProjects, owner, projects, selfProject } from './catalog.mjs';
 import { academicOverview, ownerOverview, publicProfile } from './profile.mjs';
-import { interpret, normalize, rank, repoLink, safeAction } from './intelligence.mjs';
+import { normalize, rank, repoLink } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
-import { sessionState, states } from './state.mjs';
+import { createConversation, sessionState, states } from './state.mjs';
 import { createCues } from './sound.mjs';
 import { caseStudies, previews } from './project-evidence.mjs';
 import { approvedDeployment, deploymentRecord } from './deployments.mjs';
@@ -22,7 +22,7 @@ const response = get('#response');
 const attribution = get('#knowledge-source');
 const introduction = 'Hi, I’m ISHU. Ask me about Satyam Kumar’s projects, or let’s look at the code.';
 const studioGreeting = new URL('./media/ishu-welcome.ogg', import.meta.url).href;
-const views = [];
+const conversation = createConversation();
 function verifiedEarlier(project) {
   return project.demoLabel ? approvedDeployment(deployments, project) : null;
 }
@@ -32,12 +32,6 @@ function demoLinks(project, demo) {
   return demo.originalUrl ? [external(project.original.label, demo.originalUrl), launch] : [launch];
 }
 const history = [];
-const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'portfolio']);
-let view = { type: 'home' };
-let selected;
-let prior;
-let profileContext;
-let profileResponse;
 const publicRepositories = Array.isArray(snapshot.collection) ? snapshot.collection : [];
 const archivedRepositories = new Set(publicRepositories.filter(record => record?.visibility === 'public' &&
   record.archived === true).map(record => record.name));
@@ -79,7 +73,7 @@ const machine = sessionState(next => {
   if (!listening) stopMeter();
 });
 const settle = () => machine.set(!navigator.onLine ? 'OFFLINE' :
-  view.type !== 'home' ? 'PRESENTING' : query === document.activeElement ? 'AWAITING_INPUT' : 'STANDBY');
+  conversation.view.type !== 'home' ? 'PRESENTING' : query === document.activeElement ? 'AWAITING_INPUT' : 'STANDBY');
 const cues = createCues(() => get('#sound').checked, () => machine.current === 'SPEAKING');
 
 function stopMeter() {
@@ -533,7 +527,8 @@ function render(action) {
   content.scrollTop = 0;
   if (action.id) { renderDetail(action); return; }
   switch (action.type) {
-    case 'profile':
+    case 'profile': {
+      const { profileResponse } = conversation;
       heading('Professional profile', publicProfile.person.name);
       content.append(node('p', profileResponse?.text ?? ownerOverview()));
       if (profileResponse?.evidence?.length) {
@@ -549,6 +544,7 @@ function render(action) {
       }
       content.append(external('GitHub profile', 'https://github.com/' + owner));
       break;
+    }
     case 'comparison':
       renderComparison(action.ids);
       break;
@@ -617,46 +613,13 @@ function render(action) {
   }
 }
 
-function validate(action) {
-  if (!action || typeof action !== 'object') return null;
-  if (action.type === 'comparison') {
-    if (!Array.isArray(action.ids)) return null;
-    const ids = [...new Set(action.ids)].filter(id => Object.hasOwn(byId, id) || Object.hasOwn(earlierById, id)).slice(0, 4);
-    return ids.length > 1 ? { type: action.type, ids } : null;
-  }
-  if (action.type === 'earlier-project') {
-    return Object.hasOwn(earlierById, action.legacyId) ? { type: action.type, legacyId: action.legacyId } : null;
-  }
-  if (localScenes.has(action.type)) return { type: action.type };
-  const permitted = safeAction(action);
-  if (permitted?.type === 'projects' && /^[a-z0-9.+-]{1,24}$/.test(action.filter ?? '')) permitted.filter = action.filter;
-  return permitted;
+function navigate(request) {
+  const transition = conversation.navigate(request);
+  if (transition) showView(transition.different);
 }
 
-function navigate(request, push = true) {
-  const action = validate(request);
-  if (!action) return;
-  if (action.type === 'back') {
-    const saved = views.pop();
-    selected = saved?.selected;
-    prior = saved?.prior;
-    profileContext = saved?.profileContext;
-    profileResponse = saved?.profileResponse;
-    navigate(saved?.view ?? { type: 'home' }, false);
-    return;
-  }
-  const different = JSON.stringify(action) !== JSON.stringify(view);
-  if (different && push) {
-    views.push({ view, selected, prior, profileContext, profileResponse });
-    if (views.length > 18) views.shift();
-  }
-  const focus = action.id ?? action.legacyId;
-  if (focus && focus !== selected) {
-    prior = selected;
-    selected = focus;
-  }
-  if (focus || action.type === 'portfolio' || (push && action.type === 'home')) profileContext = undefined;
-  view = action;
+function showView(different) {
+  const action = conversation.view;
   workspace.dataset.view = action.type;
   const showing = action.type !== 'home';
   machine.set('NAVIGATING');
@@ -673,19 +636,6 @@ function navigate(request, push = true) {
   settle();
 }
 
-const special = [
-  [/^(?:show(?: me)? |list )?all (?:his |the )?projects[?!.]*$/u,
-    'Here are the flagship and earlier projects in one view.', { type: 'portfolio' }],
-  [/^(?:hi|hey|hello)[ !,.]*(?:ishu)?[!.]*$/u, 'Hello. How can I help you explore Satyam’s work?'],
-  [/^(?:(?:return|go|back) to )?(?:standby|home)[!.]*$/u, 'Standing by.', { type: 'home' }],
-  [/^(?:show(?: me)? |list )?(?:his |the )?(?:earlier|previous|older) (?:work|projects)[?!.]*$/u, 'Here is the earlier-work collection.', { type: 'earlier' }],
-  [/^(?:show(?: me)? |what is )?(?:his |the )?(?:recent|newest|latest) projects?[?!.]*$/u, 'Here is the approved recent public work.', { type: 'release' }],
-  [/^(?:which|what) (?:applications|apps|projects) (?:are live|can i try)(?: right now)?[?!.]*$/u, 'Here are the verified live application links.', { type: 'live' }],
-  [/^(?:show(?: me)?|open) (?:his |satyam’s |satyam's )?(?:github|github profile)[?!.]*$/u, 'Here is Satyam’s public GitHub profile.', { type: 'github' }],
-  [/^(?:what has (?:he|satyam) built|show(?: me)? (?:his |the )?(?:best |top )?(?:four |4 )?projects)[?!.]*$/u,
-    'Here is the complete public collection.', { type: 'portfolio' }],
-];
-
 function ask(question) {
   const message = question.trim();
   if (!message) return;
@@ -693,32 +643,7 @@ function ask(question) {
   speech.cancel();
   query.value = '';
   machine.set('UNDERSTANDING');
-  const text = normalize(message);
-  const matched = special.find(([pattern]) => pattern.test(text));
-  const contextLive = byId[selected] && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
-  const comparePrior = byId[selected] && byId[prior] && /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
-  const technology = /^which projects use ([a-z0-9.+-]{1,24})[?!.]*$/u.exec(text);
-  let result;
-  if (matched) result = { text: matched[1], action: matched[2] };
-  else if (contextLive) result = { text: 'The project’s media and live panel lists verified options.', action: { type: 'demo', id: selected } };
-  else if (comparePrior) result = { text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
-    action: { type: 'comparison', ids: [selected, prior] } };
-  else if (technology) result = { text: 'I filtered the approved projects by ' + technology[1] + '.',
-    action: { type: 'projects', filter: technology[1] } };
-  else {
-    machine.set('RETRIEVING');
-    result = interpret(message, { project: selected, profile: profileContext });
-    if (result.profileContext) {
-      profileResponse = result;
-      result.action = { type: 'profile' };
-    }
-    if (result.intent === 'projects') {
-      result.action = { type: 'portfolio' };
-      if (!result.relatedProjects) result.text = 'Here is the complete public collection.';
-    }
-    if (result.intent === 'compare') result.action = { type: 'comparison',
-      ids: result.comparisonIds ?? result.citations.map(item => item.url.split('/').at(-1)) };
-  }
+  const result = conversation.submit(message, () => machine.set('RETRIEVING'));
   machine.set('GENERATING');
   response.textContent = result.text;
   attribution.textContent = result.evidence?.map(source => source.label).join(' · ') ?? '';
@@ -726,9 +651,8 @@ function ask(question) {
   history.unshift({ message, answer: result.text });
   if (history.length > 12) history.pop();
   showHistory();
-  if (result.action) navigate(result.action);
+  if (result.transition) showView(result.transition.different);
   else settle();
-  if (result.profileContext) profileContext = result.profileContext;
   say(result.text);
 }
 
@@ -797,12 +721,9 @@ for (const id of ['settings', 'history']) {
 }
 get('#clear-chat').addEventListener('click', () => {
   history.length = 0;
-  views.length = 0;
-  selected = undefined;
-  prior = undefined;
-  profileContext = undefined;
-  profileResponse = undefined;
-  navigate({ type: 'home' }, false);
+  const different = conversation.view.type !== 'home';
+  conversation.reset();
+  showView(different);
   response.textContent = introduction;
   attribution.hidden = true;
   showHistory();
@@ -818,7 +739,7 @@ document.addEventListener('keydown', event => {
     if (!get('#' + id).hidden) { drawer(id, false); return; }
   }
   if (!get('#stop').hidden) { interrupt(); return; }
-  if (view.type !== 'home') navigate({ type: 'back' });
+  if (conversation.view.type !== 'home') navigate({ type: 'back' });
 });
 for (const name of ['online', 'offline']) window.addEventListener(name, settle);
 window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);
