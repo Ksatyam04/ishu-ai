@@ -44,8 +44,57 @@ async function auditEvidenceView(page) {
   assert.deepEqual(audit.violations.map(({ id, impact }) => ({ id, impact })), []);
 }
 
+async function verifyEarlierReview(viewport, label) {
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  const record = { id: 101, name: 'Earlier-Sample', visibility: 'public' };
+  const revision = 'a'.repeat(40);
+  const source = 'https://github.com/Ksatyam04/' + record.name;
+  const scene = page.locator('#scene-content');
+  const link = scene.getByRole('link', { name: record.name, exact: true });
+  const ask = async question => {
+    const box = page.getByRole('textbox', { name: 'Ask ISHU a question' });
+    await box.fill(question);
+    await box.press('Enter');
+  };
+  let reviewed = false;
+  await page.route(new URL('knowledge/snapshot.json', base).href, route => route.fulfill({
+    json: { ...snapshot, collection: [record], earlier: reviewed ? [{ id: record.name, commit: revision }] : [] },
+  }));
+  try {
+    await page.goto(base);
+    await ask(browserPrompts.allProjects);
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), source);
+    assert.match(await link.locator('..').innerText(), /Public source/);
+    await ask('Show earlier projects');
+    await page.getByRole('heading', { name: 'Earlier projects', exact: true }).waitFor();
+    assert.equal(await link.count(), 0);
+
+    reviewed = true;
+    await page.reload();
+    await ask('Show earlier projects');
+    await scene.getByRole('heading', { name: 'Reviewed public source' }).waitFor();
+    assert.equal(await link.getAttribute('href'), source + '/tree/' + revision);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    assert.equal(await scene.evaluate(panel => panel.scrollWidth <= panel.clientWidth), true);
+    await page.screenshot({ path: resolve(assets, label + '-reviewed-earlier.png') });
+    await ask(browserPrompts.allProjects);
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), source + '/tree/' + revision);
+    assert.match(await link.locator('..').innerText(), /Reviewed source/);
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   console.log('Browser version:', browser.version());
+  if (new URL(base).hostname === '127.0.0.1') {
+    await verifyEarlierReview({ width: 1440, height: 900 }, 'desktop');
+    await verifyEarlierReview({ width: 390, height: 844 }, 'mobile');
+    console.log('Earlier-project review and pinned source links verified on desktop and mobile with a synthetic snapshot.');
+  }
   for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }],
     ['wide-desktop', { width: 1920, height: 1080 }],
     ['tablet', { width: 768, height: 1024 }], ['mobile', { width: 390, height: 844 }],

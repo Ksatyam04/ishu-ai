@@ -23,7 +23,7 @@ Open the local URL printed by the preview server. The public renderer does not n
 - [Evaluation and holdout review](evaluation/README.md)
 - [Recorded verification](docs/test-results.md)
 
-Knowledge discovery is review-based. Run `npm run sync` to refresh approved public information and generate a local discovery queue.
+Run `npm run sync` to refresh public GitHub evidence and generate the operator review queue in `.cache/review.json`. Discovered repositories may appear as public source links in **All projects**. After an operator reviews a candidate and adds its repository name to `earlier` in `approval.json`, a successful refresh adds a commit-pinned source link under **Earlier projects**. The reviewed source entry carries no demo or walkthrough. Refresh failures preserve the last successful snapshot. [Refresh and review lifecycle](ARCHITECTURE.md#public-refresh-and-review)
 
 The [private Autopilot companion](private/README.md) runs locally with Python 3.12. It summarizes scoped task status, matched coordinator receipts and Windows scheduler metadata as JSON or standalone HTML. Run `python -m scripts.project test` for the public unit tests and synthetic companion tests. `npm run build` validates and copies the reviewed static assets into `dist/`, which is the only directory the Pages workflow uploads.
 

@@ -93,7 +93,7 @@ test('browser denial leaves the text fallback available', () => {
 });
 
 test('GitHub discovery filters private, forked, empty, archived and excluded work', () => {
-  const repository = { owner: { login: 'Ksatyam04' }, private: false, size: 1, name: 'example' };
+  const repository = { id: 1, owner: { login: 'Ksatyam04' }, private: false, visibility: 'public', size: 1, name: 'example' };
   assert.equal(eligible(repository, []), true);
   for (const change of [{ private: true }, { fork: true }, { archived: true }, { size: 0 }, { owner: { login: 'Other' } }]) {
     assert.equal(Boolean(eligible({ ...repository, ...change }, [])), false);

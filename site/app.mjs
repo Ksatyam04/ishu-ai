@@ -356,6 +356,29 @@ function earlierRow(project, date) {
   return control;
 }
 
+function additionalPublicSources() {
+  const known = new Set([...projects.map(project => project.id),
+    ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
+  const reviews = new Map(snapshot.earlier.map(project => [project.id, project]));
+  const sources = [];
+  for (const record of Array.isArray(snapshot.collection) ? snapshot.collection : []) {
+    if (record?.visibility !== 'public' || typeof record.name !== 'string' ||
+        !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(record.name) ||
+        record.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(record.name) ||
+        known.has(record.name.toLowerCase())) continue;
+    known.add(record.name.toLowerCase());
+    const review = reviews.get(record.name);
+    const source = 'https://github.com/' + owner + '/' + record.name;
+    sources.push({ name: record.name, source, review: /^[a-f\d]{40}$/.test(review?.commit) ? review : null });
+  }
+  return sources;
+}
+
+function repositoryLink(record) {
+  const url = record.review ? record.source + '/tree/' + record.review.commit : record.source;
+  return external(record.name, url);
+}
+
 function renderEarlier(latest) {
   heading('Repository collection', latest ? 'Recent public work' : 'Earlier projects');
   const available = new Map(snapshot.earlier.map(project => [project.id, project.updated]));
@@ -364,6 +387,16 @@ function renderEarlier(latest) {
   if (!latest) {
     for (const project of earlierProjects) menu.append(earlierRow(project));
     content.append(menu);
+    const reviewed = additionalPublicSources().filter(record => record.review);
+    if (reviewed.length) {
+      const sources = node('ul', undefined, 'scene-links');
+      for (const record of reviewed) {
+        const item = node('li');
+        item.append(repositoryLink(record));
+        sources.append(item);
+      }
+      content.append(node('h3', 'Reviewed public source'), sources);
+    }
     return;
   }
   const candidates = [
@@ -497,19 +530,11 @@ function render(action) {
       sections.push(showcaseSection('Flagships in development', projects, 'index'));
       const other = earlierProjects.filter(project => !demos.includes(project));
       sections.push(showcaseSection('More projects', [...other, selfProject], 'index'));
-      const known = new Set([...projects.map(project => project.id),
-        ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
       const discovered = node('ul', undefined, 'scene-links');
-      for (const record of Array.isArray(snapshot.collection) ? snapshot.collection : []) {
-        if (record?.visibility !== 'public' || typeof record.name !== 'string' ||
-            !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(record.name) ||
-            record.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(record.name) ||
-            known.has(record.name.toLowerCase())) continue;
-        known.add(record.name.toLowerCase());
+      for (const record of additionalPublicSources()) {
         const item = node('li');
         item.dataset.search = normalize(record.name.replace(/[_.-]/g, ' '));
-        item.append(external(record.name, 'https://github.com/' + owner + '/' + record.name),
-          node('span', ' · Public source'));
+        item.append(repositoryLink(record), node('span', record.review ? ' · Reviewed source' : ' · Public source'));
         discovered.append(item);
       }
       if (discovered.childElementCount) {
