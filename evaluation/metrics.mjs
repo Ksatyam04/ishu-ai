@@ -140,7 +140,7 @@ export function measure(cases) {
       retrievalCases++;
       const hits = row.relevantPassages.length - missing.length;
       earnedRecallUnits += BigInt(hits) * (recallUnits / BigInt(row.relevantPassages.length));
-      if (missing.length) error.retrieval = { topFive, missing };
+      if (missing.length) error.retrieval = { expected: row.relevantPassages, topFive, missing };
     }
     if (Object.keys(error).length > 1) errors.push(error);
   }

@@ -12,6 +12,8 @@ Run `npm run evaluate` with Node 24. The original `development.json` regression 
 
 Cases that expect no action contribute to intent accuracy. Any action they produce is reported in `unexpectedActions` and the error list. Recall scores cases with at least one relevance judgment. A case with five or fewer positive-scoring results uses all those results. Recall measures BM25 retrieval across the four flagship projects indexed by the interpreter before project selection. The target comparison uses the exact mean of the per-query recall fractions. Navigation measures the interpreter action for flagship and earlier projects. Comparison mismatches record the expected and actual ordered IDs in the case errors. Browser rendering, scene-specific commands and history state have separate checks.
 
+For each retrieval miss, the case error records `retrieval.expected`, `retrieval.topFive` and `retrieval.missing`. Divide the number of expected passages present in `topFive` by the number of expected passages to recover that query's recall@5. For a holdout, these details stay in the private report.
+
 For comparisons that explicitly name multiple projects, label the IDs in the order the projects are mentioned. For a comparison with the currently selected project and one named project, put the selected project first when it is distinct.
 
 ## Independent holdout

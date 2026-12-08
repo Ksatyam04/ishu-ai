@@ -18,7 +18,10 @@ test('scoring compares full actions and counts a relevant passage at rank five b
   assert.ok(result.unexpectedActions >= 1);
   assert.equal(result.recallAt5.cases, 1);
   assert.equal(result.recallAt5.rate, 0.5);
-  assert.deepEqual(result.errors.find(error => error.id === 'cutoff').retrieval.missing, ['commerceiq/overview']);
+  const error = result.errors.find(error => error.id === 'cutoff').retrieval;
+  assert.deepEqual(error.missing, ['commerceiq/overview']);
+  assert.deepEqual(error.expected, scoringCases[2].relevantPassages);
+  assert.equal((error.expected.length - error.missing.length) / error.expected.length, result.recallAt5.rate);
 });
 
 test('macro recall at the exact target passes regardless of case order', () => {
@@ -119,7 +122,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   });
 
   const fixture = { id: 'gate-report-error', input: `Bring up the OpsLedger overview for gate check ${randomUUID()}`,
-    intent: 'project', action: { type: 'architecture', id: 'opsledger' }, relevantPassages: ['opsledger/overview'] };
+    intent: 'project', action: { type: 'architecture', id: 'opsledger' },
+    relevantPassages: ['opsledger/overview', 'sentinel-signals/archive-intake'] };
   const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
   const cases = caseFile(fixture);
   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -240,13 +244,15 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   assert.equal(summary.errorCases, 1);
   assert.equal(summary.intent.meetsTarget, true);
   assert.equal(summary.navigation.meetsTarget, false);
-  assert.equal(summary.recallAt5.meetsTarget, true);
+  assert.equal(summary.recallAt5.rate, 0.5);
+  assert.equal(summary.recallAt5.meetsTarget, false);
   assert.equal(Object.hasOwn(summary, 'errors'), false);
   const saved = await readFile(reportPath, 'utf8');
-  assert.deepEqual(JSON.parse(saved).errors, [{ id: fixture.id, action: {
-    expected: fixture.action,
-    actual: { type: 'project', id: 'opsledger' },
-  } }]);
+  assert.deepEqual(JSON.parse(saved).errors, [{ id: fixture.id,
+    action: { expected: fixture.action, actual: { type: 'project', id: 'opsledger' } },
+    retrieval: { expected: fixture.relevantPassages, topFive: ['opsledger/overview'],
+      missing: ['sentinel-signals/archive-intake'] },
+  }]);
   assert.equal(saved.includes(fixture.input), false);
   const attempt = await readFile(attemptPath, 'utf8');
   await Promise.all([casesPath, reviewPath, reportPath].map(file => rm(file)));
