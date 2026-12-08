@@ -8,14 +8,18 @@ const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'c
   'demo', 'profile', 'project', 'projects', 'unsupported']);
 const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages', 'comparisonIds']);
 const knownPassages = new Set(passageIds);
-const projectNamesByAlias = new Map([...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
+const projectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
   const compactName = normalizedWords(name).replaceAll(' ', '');
-  const compactWithAnd = normalizedWords(name.replaceAll('&', ' and ')).replaceAll(' ', '');
-  return [name, compactName, compactWithAnd, ...aliases].map(alias => [normalizedWords(alias), compactName]);
-}));
-// Match whole aliases and prioritize longer alternatives such as "office and inventory management".
+  const forms = [name, name.replaceAll('&', ' and '), ...aliases].map(normalizedWords);
+  return forms.map(form => [form, compactName]);
+});
+const projectNamesByAlias = new Map(projectAliases.map(([alias, name]) => [alias.replaceAll(' ', ''), name]));
+const aliasPatterns = [...new Set(projectAliases.map(([alias]) => alias))]
+  .sort((left, right) => right.length - left.length)
+  .map(alias => alias.replaceAll(' ', ' *'));
+// Match whole aliases while allowing missing spaces inside a name or alias.
 const projectAliasPattern = new RegExp(
-  `(?<!\\S)(?:${[...projectNamesByAlias.keys()].sort((left, right) => right.length - left.length).join('|')})(?!\\S)`,
+  `(?<!\\S)(?:${aliasPatterns.join('|')})(?!\\S)`,
   'gu',
 );
 
@@ -44,7 +48,7 @@ function normalizedWords(input) {
 }
 
 function promptKey(input) {
-  return normalizedWords(input).replace(projectAliasPattern, alias => projectNamesByAlias.get(alias));
+  return normalizedWords(input).replace(projectAliasPattern, alias => projectNamesByAlias.get(alias.replaceAll(' ', '')));
 }
 
 function validAction(action) {

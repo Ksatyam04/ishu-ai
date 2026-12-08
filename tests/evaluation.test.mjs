@@ -122,7 +122,7 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   });
 
   const fixture = { id: 'gate-report-error', input: `Bring up the OpsLedger overview for gate check ${randomUUID()}`,
-    intent: 'project', action: { type: 'architecture', id: 'opsledger' },
+    intent: 'architecture', action: { type: 'architecture', id: 'opsledger' },
     relevantPassages: ['opsledger/overview', 'sentinel-signals/archive-intake'] };
   const caseFile = row => Buffer.from('\uFEFF' + JSON.stringify({ schemaVersion: 1, datasetId, cases: [row] }));
   const cases = caseFile(fixture);
@@ -218,7 +218,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
     'POSTGRESQL!!!', interpreterPrompts.technicalAliases,
     'No project matches this!', 'POSTGRES RETRY!!!',
     unsupportedPrompts[0], browserPrompts.pythonProjects, 'OPEN Book-Wise!!!', 'Tell me about BillSense',
-    'Show Office & Inventory Management', 'Show OfficeAndInventoryManagement',
+    'Show Office & Inventory Management', 'Show OfficeAndInventoryManagement', 'Show stockregister',
+    'Compare CommerceIQ with the bookrecommender',
     'What is the difference between CommerceIQ and SentinelSignals?',
     'SHOW HIS PROJECTS!', 'Show his earlier projects', 'Show earlier projects',
     invalidContextPrompt.toUpperCase() + '!',
@@ -242,13 +243,15 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   assert.match(runs.find(result => result.status === 'rejected').reason.message, /recorded (attempt|report)/);
   const summary = runs.find(result => result.status === 'fulfilled').value;
   assert.equal(summary.errorCases, 1);
-  assert.equal(summary.intent.meetsTarget, true);
+  assert.equal(summary.intent.rate, 0);
+  assert.equal(summary.intent.meetsTarget, false);
   assert.equal(summary.navigation.meetsTarget, false);
   assert.equal(summary.recallAt5.rate, 0.5);
   assert.equal(summary.recallAt5.meetsTarget, false);
   assert.equal(Object.hasOwn(summary, 'errors'), false);
   const saved = await readFile(reportPath, 'utf8');
   assert.deepEqual(JSON.parse(saved).errors, [{ id: fixture.id,
+    intent: { expected: fixture.intent, actual: 'project' },
     action: { expected: fixture.action, actual: { type: 'project', id: 'opsledger' } },
     retrieval: { expected: fixture.relevantPassages, topFive: ['opsledger/overview'],
       missing: ['sentinel-signals/archive-intake'] },
