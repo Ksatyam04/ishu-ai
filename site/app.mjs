@@ -449,6 +449,7 @@ function renderEarlierProject(project) {
     content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
   }
   if (project.original) links.append(external('Original HTML source', project.original.source));
+  if (demo && project.releaseSourceLabel) links.append(external(project.releaseSourceLabel, demo.source));
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
   content.append(links);
   if (demo && previews[project.id]) content.append(projectPreview(previews[project.id]));

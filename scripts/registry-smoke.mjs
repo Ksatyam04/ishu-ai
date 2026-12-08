@@ -9,7 +9,8 @@ const pages = 'https://ksatyam04.github.io/';
 const rootUrl = project => pages + project.repository + '/';
 const watched = {
   'ishu-ai': ['app.mjs', 'catalog.mjs', 'intelligence.mjs', 'knowledge/live-project-registry.json'],
-  bookwise: ['browse.js', 'shortlist.js', 'book-low-tide.html', 'original/recommend.html', 'original/book-low-tide.html'],
+  bookwise: ['browse.js', 'shortlist.js', 'library.css', 'bookwise.svg', 'book-low-tide.html',
+    'original/recommend.html', 'original/book-low-tide.html', 'original/original-support.css'],
   billsense: ['bill.mjs', 'tariff.mjs', 'import.mjs', 'original/original.mjs'],
   inventory: ['desk.mjs', 'inventory.mjs'],
 };
@@ -22,9 +23,12 @@ const fetchExact = async url => {
 const json = async url => (await fetchExact(url)).json();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const receiptPath = new URL('../docs/deployment-smoke.json', import.meta.url);
-const [mode, extra] = process.argv.slice(2);
-assert.ok((mode === undefined || mode === '--pinned') && extra === undefined, 'Usage: registry-smoke.mjs [--pinned]');
-const pin = mode === '--pinned' ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
+const args = process.argv.slice(2);
+assert.ok(args.every(arg => ['--pinned', '--bookwise'].includes(arg)) && new Set(args).size === args.length,
+  'Usage: registry-smoke.mjs [--pinned] [--bookwise]');
+const pin = args.includes('--pinned') ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
+const collection = args.includes('--bookwise') ? earlierProjects.filter(project => project.id === 'bookwise')
+  : [selfProject, ...earlierProjects];
 
 async function providerDeployment(project) {
   const api = `https://api.github.com/repos/${owner}/${project.repository}`;
@@ -91,22 +95,37 @@ async function ishu(page) {
 }
 
 async function bookwise(page) {
-  await page.locator('#query').fill('The Weather Room');
-  await page.locator('#catalog-count').getByText('1 book', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Save The Weather Room to reading list' }).click();
-  await page.locator('#saved-titles').getByText('The Weather Room', { exact: true }).waitFor();
-  await page.reload();
-  await page.locator('#saved-titles').getByText('The Weather Room', { exact: true }).waitFor();
-  await page.locator('#query').fill('No such synthetic title');
+  const query = page.locator('#query');
+  await query.fill('No such synthetic title');
   await page.locator('#catalog-empty').waitFor();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await page.locator('#book').selectOption('low-tide');
-  await page.getByRole('button', { name: 'Find related' }).click();
-  await page.waitForURL(new URL('book-low-tide.html', page.url()).href);
+  const count = page.locator('#catalog-count');
+  await count.getByText('8 books', { exact: true }).waitFor();
+  await query.fill('low tide');
+  await count.getByText('1 book', { exact: true }).waitFor();
+  await query.fill('Mara Vale');
+  await count.getByText('2 books', { exact: true }).waitFor();
+  const detail = new URL('book-low-tide.html', page.url());
+  detail.searchParams.set('q', 'Mara Vale');
+  await page.locator('#catalog').getByRole('link', { name: 'Maps at Low Tide', exact: true }).click();
+  await page.waitForURL(detail.href);
   await page.getByRole('heading', { name: 'Maps at Low Tide', level: 1, exact: true }).waitFor();
-  await page.locator('#related').getByText('Readers of Maps at Low Tide also liked').waitFor();
-  assert.ok(await page.locator('.recommendations li').count() > 1);
-  return 'One matching title, reading list survives reload, empty search and title-specific recommendations';
+  await page.getByRole('heading', { name: 'Readers of Maps at Low Tide also liked' }).waitFor();
+  const first = page.locator('.recommendations li').first();
+  await first.getByRole('link', { name: 'The Weather Room', exact: true }).waitFor();
+  await first.getByText('4 shared fictional readers', { exact: true }).waitFor();
+  const save = first.getByRole('button', { name: 'Save recommendation The Weather Room to reading list' });
+  await save.press('Space');
+  const saved = page.locator('#saved-titles').getByRole('link', { name: 'The Weather Room', exact: true });
+  await saved.waitFor();
+  await page.reload();
+  await saved.waitFor();
+  await page.getByRole('button', { name: 'Remove The Weather Room from reading list' }).click();
+  await saved.waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('#shortlist-empty').waitFor();
+  assert.equal(await saved.count(), 0);
+  return 'Title and author search, empty search recovery, first recommendation with four shared readers, keyboard save, reload, remove and reload';
 }
 
 async function originalBookwise(page) {
@@ -184,7 +203,7 @@ const viewports = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
 const browser = await chromium.launch({ channel: process.env.ISHU_BROWSER || 'msedge', headless: true });
 const projects = {};
 try {
-  for (const project of [selfProject, ...earlierProjects]) {
+  for (const project of collection) {
     try {
       const routes = Object.entries(journeys[project.id]);
       const revision = await servedRevision(project, routes.map(([path]) => path));

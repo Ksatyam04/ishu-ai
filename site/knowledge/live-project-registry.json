@@ -72,12 +72,13 @@
       "version": "3fe9187031637c49babff8bae2c36254059f192f",
       "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
-        "Synthetic catalog search and title-specific recommendations",
-        "Reading list persists across reloads",
+        "Title and author search with precomputed recommendations from synthetic ratings",
+        "Save and remove a recommended title, with both changes retained across reloads",
         "Original HTML recommendation form with synthetic results"
       ],
       "limits": [
-        "Static demo uses a fixed synthetic library and reader profiles."
+        "Static demo uses eight fictional titles and ten synthetic reader profiles.",
+        "The reading list is stored in this browser profile for the site's origin."
       ],
       "availability": "online",
       "previousVerifiedUrl": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",

@@ -41,14 +41,19 @@
     "Book-wise-Book-recommender-system-": {
       "deploymentId": 8358558098,
       "revision": "3fe9187031637c49babff8bae2c36254059f192f",
+      "recheckedAt": "2026-12-08T18:00:57.763Z",
+      "recheckBrowser": "158.0.4370.61",
       "assets": {
         "./": "9ebe60ef90a3809efa79ce610f53a0cb7f1a30565a18d715c33cc3c7542da3d5",
         "original/": "8b20284ec043ea533c77956786a41d1318af99a60ce226e33c2a0d79e39c323d",
         "browse.js": "bcee19532981b74e9621e34b0daf9b2ea8e2fda633875a89163103f5806baa04",
         "shortlist.js": "c16a9d2fd564e6255120081874fd51731977b048ef5667b71d5f9766e3646af2",
+        "library.css": "53b00f55dbd2a6879f1836f24accebe4b164e856b8cc025240545b8f591b8c94",
+        "bookwise.svg": "a4299fbf41299589e646f5c49bc5e9975f771ddcbd2a62a8e745e7d262470247",
         "book-low-tide.html": "d74d23b609c9a06112233591b78173e1800a574909336fc8010ff34aca68928b",
         "original/recommend.html": "31b3264778c39d9b511ede9523a45afcc1e2e6023dadca8323c12116fb028db9",
-        "original/book-low-tide.html": "b18a7d1e7738f34015d1b304e75a1ee0cc5824f184b4844a142cd9d0a79de44b"
+        "original/book-low-tide.html": "b18a7d1e7738f34015d1b304e75a1ee0cc5824f184b4844a142cd9d0a79de44b",
+        "original/original-support.css": "3fcfdd95b0147cf6a4dbacdb101ea583ff5bdc663466a72ac42f3fcf15cf5f94"
       },
       "targets": {
         "./": {
@@ -61,14 +66,14 @@
                 "width": 1440,
                 "height": 900
               },
-              "observation": "One matching title, reading list survives reload, empty search and title-specific recommendations"
+              "observation": "Title and author search, empty search recovery, first recommendation with four shared readers, keyboard save, reload, remove and reload"
             },
             {
               "viewport": {
                 "width": 390,
                 "height": 844
               },
-              "observation": "One matching title, reading list survives reload, empty search and title-specific recommendations"
+              "observation": "Title and author search, empty search recovery, first recommendation with four shared readers, keyboard save, reload, remove and reload"
             }
           ],
           "offline": "fresh navigation requires a connection"

@@ -2,8 +2,8 @@ export const previews = {
   bookwise: {
     path: 'media/preview-bookwise.jpg',
     sha256: '94c2da51c2d9ef2ab002472842b7b9daa2f9c9f7ab604d4b48de33c42887f9f8',
-    alt: 'BookWise recommends related books after Maps at Low Tide is selected.',
-    result: 'Select a book and see why related titles ranked.',
+    alt: 'The original BookWise recommendation form shows results for Maps at Low Tide.',
+    result: 'Explore related books and save titles to a browser-local reading list.',
   },
   billsense: {
     path: 'media/preview-billsense.jpg',

@@ -33,6 +33,16 @@ Retain the six existing launch targets. The previous verified app URLs equal the
 
 This is an automated recheck of previously published targets. The receipt covers the scoped visitor workflows and selected served bytes. The supervisor retains review and publication authority for the local change and future releases.
 
+## BookWise release recheck
+
+On December 8 at 18:00 UTC, the exact BookWise Pages URLs for the reading index and the authored design preview returned HTTP 200 without redirects. Ten served files matched the public export at `3fe9187031637c49babff8bae2c36254059f192f`. Deployment `8358558098` comes from the prior provider receipt. The focused recheck used that pin because the anonymous GitHub API was rate-limited. [Published reading index](https://ksatyam04.github.io/Book-wise-Book-recommender-system-/) · [Public export at the verified revision](https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/3fe9187031637c49babff8bae2c36254059f192f/docs) · [Smoke receipt](deployment-smoke.json)
+
+At 1440×900 and 390×844 in Edge, title and author searches narrowed the index, clearing an empty search restored all eight books, and Maps at Low Tide led to The Weather Room with four shared fictional readers. Saving and removing that recommendation each survived a reload. The original design preview still reached the synthetic results from its own form. The reading list uses browser local storage for the site's origin. Pages serves precomputed results from the fictional fixture, and the maintained Flask app calculates results locally from that fixture. The original HTML source is credited separately from the Pages release. [Ranking and export architecture at the verified revision](https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/blob/3fe9187031637c49babff8bae2c36254059f192f/docs-source-architecture.md)
+
+The local ISHU acceptance run enumerated the catalog, opened BookWise by typed name and checked the release source and original HTML links. On desktop and mobile, a follow-up request offered the BookWise link. Activating it with Enter opened the verified index and reached the recommendation for The Weather Room.
+
+Repeat the focused public check with `npm run verify:registry -- --bookwise --pinned`. In PowerShell, set `$env:ISHU_VERIFY_BOOKWISE_LAUNCH='1'` and run `node scripts/public-acceptance.mjs` to repeat the local ISHU check through an actual BookWise launch.
+
 ## Provider limits
 
 GitHub documents Pages availability for public repositories on GitHub Free, a 1 GB published-site maximum, a soft 100 GB/month bandwidth limit and a 10-minute deployment timeout. A soft limit of 10 builds per hour exempts custom Actions publishing workflows. Requests can be rate-limited. Pages serves the portfolio and synthetic browser demos. Flask, PostgreSQL, long-running workers and model serving require their own hosting decisions. This review checked the published limits on December 8, 2026. It did not measure account quota or entitlements for any future hosting. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)

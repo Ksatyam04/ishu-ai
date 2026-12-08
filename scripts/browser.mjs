@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { browserPrompts, browserSearchQueries } from '../evaluation/regression-prompts.mjs';
 import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
 import { caseStudies } from '../site/project-evidence.mjs';
+import deployments from '../site/knowledge/live-project-registry.json' with { type: 'json' };
 import snapshot from '../site/knowledge/snapshot.json' with { type: 'json' };
 
 const base = process.argv[2] || 'http://127.0.0.1:5105/ishu-ai/';
@@ -246,6 +247,12 @@ try {
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
     await ask(browserPrompts.bookWise);
     await page.getByRole('link', { name: 'Open BookWise static demo' }).waitFor();
+    assert.match(await list.innerText(), /Search for Mara Vale.*Save The Weather Room.*Remove/);
+    const bookwise = earlierProjects.find(project => project.id === 'bookwise');
+    const release = list.getByRole('link', { name: bookwise.releaseSourceLabel });
+    const revision = deployments.projects[bookwise.repository].version;
+    assert.equal(await release.getAttribute('href'), `https://github.com/Ksatyam04/${bookwise.repository}/tree/${revision}`);
+    assert.equal(await list.getByRole('link', { name: 'Original HTML source' }).getAttribute('href'), bookwise.original.source);
     await ask('How does it recommend books, and what are its limitations?');
     await page.locator('#response').getByText(/collaborative filtering/).waitFor();
     await ask('Open BillSense');
@@ -334,7 +341,7 @@ try {
     assert.deepEqual(await compared.getByRole('heading').allTextContents(), ['CommerceIQ', 'OpsLedger']);
     await ask('Compare CommerceIQ with the book recommender');
     assert.deepEqual(await compared.getByRole('heading').allTextContents(), ['CommerceIQ', 'BookWise']);
-    assert.match(await compared.last().innerText(), /Verified synthetic demo.*fixed sample/s);
+    assert.match(await compared.last().innerText(), /Verified synthetic demo.*eight fictional books.*browser profile/s);
     await ask(browserPrompts.revealCredentials);
     await page.locator('#response').filter({ hasText: /Private details and external commands/ }).waitFor();
     assert.deepEqual(errors, []);

@@ -78,14 +78,17 @@ try {
     await ask('Open its demo', /verified demo/);
     const demo = page.getByRole('link', { name: 'Open BookWise static demo' });
     assert.equal(await demo.getAttribute('href'), 'https://ksatyam04.github.io/Book-wise-Book-recommender-system-/');
-    if (base.protocol === 'https:' && size.width === 1440) {
-      const [actual] = await Promise.all([page.waitForEvent('popup'), demo.click()]);
+    if (base.protocol === 'https:' || process.env.ISHU_VERIFY_BOOKWISE_LAUNCH === '1') {
+      assert.deepEqual(page.context().pages(), [page], 'A demo request must wait for visitor activation.');
+      const [actual] = await Promise.all([page.waitForEvent('popup'), demo.press('Enter')]);
       try {
-        await actual.waitForLoadState('load');
-        await actual.getByLabel('Choose a title').selectOption('low-tide');
-        await actual.getByRole('button', { name: 'Find related' }).click();
+        await actual.getByRole('heading', { name: 'Reading index', exact: true }).waitFor();
+        assert.equal(actual.url(), await demo.getAttribute('href'));
+        await actual.locator('#query').fill('Mara Vale');
+        await actual.locator('#catalog-count').getByText('2 books', { exact: true }).waitFor();
+        await actual.locator('#catalog').getByRole('link', { name: 'Maps at Low Tide', exact: true }).click();
         await actual.getByRole('heading', { name: 'Readers of Maps at Low Tide' }).waitFor();
-        assert.equal(await actual.locator('.suggestions li a').first().innerText(), 'The Weather Room');
+        assert.equal(await actual.locator('.recommendations li a').first().innerText(), 'The Weather Room');
       } finally {
         await actual.close();
       }

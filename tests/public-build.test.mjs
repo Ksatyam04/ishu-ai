@@ -89,6 +89,10 @@ test('an offline deployment retains its previous URL without offering it as a la
   const review = JSON.parse(await readFile(join(root, 'docs', 'deployment-smoke.json'), 'utf8'));
   const project = earlierProjects.find(item => item.id === 'bookwise');
   const entry = registry.projects[project.repository];
+  const source = entry.source;
+  entry.source = source.replace(entry.version, '0'.repeat(40));
+  assert.throws(() => validateDeployments(registry, review), /Reviewed release source must match/);
+  entry.source = source;
   const previous = entry.url;
   Object.assign(entry, { status: 'offline', availability: 'offline', previousVerifiedUrl: previous,
     url: null, originalUrl: null });

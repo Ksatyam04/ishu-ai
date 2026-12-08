@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
+import { earlierProjects, owner, projects, selfProject } from '../site/catalog.mjs';
 import { approvedDeployment } from '../site/deployments.mjs';
 
 const sha = /^[0-9a-f]{64}$/;
@@ -53,6 +53,8 @@ export function validateDeployments(registry, review) {
     assert.ok(approvedDeployment(registry, project), 'Invalid launch target for ' + label);
     assert.match(entry.version, revision);
     assert.equal(receipt?.revision, entry.version, 'Reviewed revision must match the registry.');
+    assert.equal(entry.source, 'https://github.com/' + owner + '/' + key + '/tree/' + entry.version,
+      'Reviewed release source must match the repository and revision.');
     assert.ok(Number.isSafeInteger(receipt.deploymentId) && receipt.deploymentId > 0, label);
     verifyTarget(receipt, './', entry.url);
     if (project.original) verifyTarget(receipt, 'original/', entry.originalUrl);
