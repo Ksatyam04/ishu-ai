@@ -8,6 +8,12 @@ const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'c
   'demo', 'profile', 'project', 'projects', 'unsupported']);
 const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages']);
 const knownPassages = new Set(passageIds);
+const compoundProjectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
+  const compactName = normalize(name);
+  return aliases.map(normalize)
+    .filter(alias => /^[a-z0-9]+(?: [a-z0-9]+)+$/u.test(alias) && alias.replaceAll(' ', '') === compactName)
+    .map(alias => [new RegExp(`(?<!\\S)${alias}(?!\\S)`, 'gu'), compactName]);
+});
 
 export async function loadDevelopmentCases() {
   const load = async name => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
@@ -30,7 +36,9 @@ function promptKey(input) {
   // Split punctuation before normalizing aliases so it cannot hide an exposed phrase.
   const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '').normalize('NFKC');
   const words = visibleInput.match(/(?:[\p{L}\p{N}]\p{M}*)+/gu) ?? [];
-  return normalize(words.join(' '));
+  let key = normalize(words.join(' '));
+  for (const [alias, name] of compoundProjectAliases) key = key.replace(alias, name);
+  return key;
 }
 
 function validAction(action) {
