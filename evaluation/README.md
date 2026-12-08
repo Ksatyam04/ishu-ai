@@ -20,6 +20,10 @@ Labels specify the expected intent, reviewed source IDs, required answer fragmen
 
 The command accepts only the built-in fixtures. It exits nonzero on a failed assertion and writes each failed turn to an ignored `test-results/conversations-*.json` report. Each row records the fixture ID, turn, slice, synthetic input, failed checks and expected values alongside the actual intent, citations, returned text and validated action. The report also captures the resulting view and focus. The console prints counts and the path. The visitor app collects no evaluation traces. Both the corpus and reports are outside the Pages allowlist.
 
+## Optional retrieval benchmark
+
+`npm run benchmark:retrieval` compares the public baseline with two opt-in CPU candidates using the 23 diagnostic prompts and 10 text scenarios from the exposed corpus. It scores global passage recall on the diagnostic judgments, the relevance of the displayed architecture fact and exact actions, including unexpected actions. Scenario turns additionally test answer fragments for architecture facts and check expected view and project focus. It reports model byte counts, working set and latency distributions alongside quality deltas. [Setup and measured results](../docs/RETRIEVAL_BENCHMARK.md)
+
 ## Metrics
 
 | Metric | Scoring | Target |

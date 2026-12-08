@@ -12,6 +12,7 @@
     "preview": "node scripts/preview.mjs",
     "sync": "node scripts/sync.mjs",
     "evaluate": "node scripts/evaluate.mjs",
+    "benchmark:retrieval": "node scripts/benchmark-retrieval.mjs",
     "validate:profile": "node scripts/validate-profile.mjs",
     "accept:public": "node scripts/public-acceptance.mjs",
     "verify:registry": "node scripts/registry-smoke.mjs"

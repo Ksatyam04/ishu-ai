@@ -430,6 +430,14 @@ try {
     await ask(browserPrompts.standby);
     assert.equal(await page.locator('#scene').isVisible(), false);
     await page.getByRole('button', { name: 'Settings' }).click();
+    const knowledgeMode = page.getByText('Local keyword search (BM25)', { exact: true });
+    assert.equal(await knowledgeMode.isVisible(), true);
+    assert.equal(await knowledgeMode.evaluate(label => {
+      const settings = label.closest('#settings').getBoundingClientRect();
+      const bounds = label.getBoundingClientRect();
+      return bounds.top >= settings.top && bounds.bottom <= settings.bottom && bounds.right <= settings.right;
+    }), true);
+    await page.screenshot({ path: resolve(assets, label + '-knowledge-mode.png') });
     await page.getByLabel('Low-motion display').check();
     assert.equal(await page.locator('#workspace').getAttribute('data-low-motion'), 'true');
     await page.keyboard.press('Escape');

@@ -217,6 +217,8 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 .voice-preview { display: flex; align-items: flex-start; gap: .7rem; }
 .voice-preview button { flex-shrink: 0; }
 #voice-detail { margin: .15rem 0; font-size: .84rem; color: var(--muted); }
+#knowledge-mode { display: flex; flex-wrap: wrap; gap: .3rem .65rem; font-size: .9rem; color: var(--muted); }
+#knowledge-mode strong { color: var(--text); }
 #history-items article { border-top: 1px solid var(--outline); padding: .65rem 0; }
 #history-items p { margin: .2rem 0; overflow-wrap: anywhere; }
 noscript { position: absolute; left: var(--gutter); bottom: .8rem; }

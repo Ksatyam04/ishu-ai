@@ -15,6 +15,8 @@ npm run preview
 
 Open the local URL printed by the preview server. The public renderer does not need the private companion, a speech model download, or a dedicated inference server.
 
+Settings shows **Local keyword search (BM25)**, the active public knowledge mode. The optional CPU benchmark compares it with MiniLM semantic retrieval and a SmolLM2 passage selector on exposed synthetic fixtures. Run `npm run benchmark:retrieval` after preparing the local runtime and models. [Setup, measurements and scope](docs/RETRIEVAL_BENCHMARK.md)
+
 The exposed conversation evaluation runs 561 standalone questions and 130 multi-turn scenarios through the same routing and in-memory state as the browser. It covers approved academic and employment facts, public project navigation, and simulated speech transcripts. The command prints a summary and writes fixture failures under the ignored `test-results/` directory. [Corpus, scoring and independent holdout protocol](evaluation/README.md)
 
 - [Product specification](SPEC.md)

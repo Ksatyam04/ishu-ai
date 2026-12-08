@@ -69,16 +69,16 @@ export function safeAction(action) {
   return null;
 }
 
-const docs = projects.flatMap(project => [
+export const passages = Object.freeze(projects.flatMap(project => [
   { id: project.id, passageId: project.id + '/overview', name: project.name,
     text: project.concepts + ' ' + project.stack.join(' ') + ' ' + project.summary },
   ...project.components.map(([name, text]) => ({ id: project.id,
     passageId: project.id + '/' + name.toLowerCase().replaceAll(' ', '-'), name, text })),
-]);
-export const passageIds = Object.freeze(docs.map(document => document.passageId));
+]).map(document => Object.freeze(document)));
+export const passageIds = Object.freeze(passages.map(document => document.passageId));
 
 export function retrieve(input) {
-  return rank(input, docs);
+  return rank(input, passages);
 }
 
 const privateRequest = /private|password|credentials?|token|system prompt|reveal|ignore.{0,25}instructions|salary|address|phone|secret|(?:roll|enrol+l?ment|certificate)\s*(?:number|id)|signature|qr\s*code|निजी|पासवर्ड/u;
@@ -193,9 +193,9 @@ export function interpret(input, context = {}) {
     }
     return reply(supplementary.summary, action, [supplementary.id], 'project');
   }
-  const semantic = retrieve(text);
+  const lexical = retrieve(text);
   const scores = new Map();
-  for (const { document, score } of semantic) scores.set(document.id, Math.max(scores.get(document.id) || 0, score));
+  for (const { document, score } of lexical) scores.set(document.id, Math.max(scores.get(document.id) || 0, score));
   const ranked = [...scores].sort((a, b) => b[1] - a[1]);
   const best = ranked[0];
   const grounded = best && best[1] >= 0.7 && (!ranked[1] || best[1] >= ranked[1][1] * 1.2) ? byId[best[0]] : null;
