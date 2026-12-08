@@ -260,11 +260,50 @@ try {
       }
     }
     await ask(browserPrompts.inventory);
-    await page.getByRole('heading', { name: 'Office & Inventory Management' }).waitFor();
-    assert.match(await page.locator('#scene-content').innerText(), /saved in this browser/i);
-    assert.equal(await page.getByRole('link', { name: 'Try the inventory register' }).getAttribute('href'),
-      'https://ksatyam04.github.io/Office-and-Inventory-managenent-system/');
+    const inventory = earlierProjects.find(project => project.id === 'inventory');
+    const inventoryRelease = deployments.projects[inventory.repository];
+    await page.getByRole('heading', { name: inventory.name, exact: true }).waitFor();
+    assert.match(await list.innerText(), /receive 5 Archive boxes and issue 15.*Reload to see 8 on hand, Reorder status/);
+    assert.match(await list.innerText(), /survive reloads.*this site and browser profile.*without a shared database.*uses MySQL/i);
+    const inventorySource = list.getByRole('link', { name: inventory.releaseSourceLabel });
+    const inventorySourceUrl = `https://github.com/Ksatyam04/${inventory.repository}/tree/${inventoryRelease.version}`;
+    assert.equal(await inventorySource.getAttribute('href'), inventorySourceUrl);
+    await ask(browserPrompts.inventoryPersistence);
+    const storageAnswer = page.locator('#response');
+    assert.match(await storageAnswer.innerText(), /survive reloads and stay with this site and browser profile/i);
+    assert.equal(await storageAnswer.evaluate(caption => caption.scrollHeight <= caption.clientHeight), true);
+    await ask(browserPrompts.inventoryOtherDevice);
+    assert.match(await storageAnswer.innerText(), /stay with this site and browser profile/i);
+    await auditEvidenceView(page);
+    await page.screenshot({ path: resolve(assets, label + '-inventory.png') });
+
+    const register = list.getByRole('link', { name: inventory.demoLabel });
+    const registerUrl = 'https://ksatyam04.github.io/Office-and-Inventory-managenent-system/';
+    await ask(browserPrompts.demoFollowUp);
+    await register.waitFor();
+    assert.match(await page.locator('#response').innerText(), /verified demo/);
+    assert.equal(await register.getAttribute('href'), registerUrl);
+    assert.equal(await register.getAttribute('target'), '_blank');
+    assert.equal(await register.getAttribute('rel'), 'noopener noreferrer');
     assert.equal(page.url(), base);
+    assert.deepEqual(page.context().pages(), [page], 'A demo request must wait for visitor activation.');
+    if (process.env.ISHU_VERIFY_INVENTORY_LAUNCH === '1' && ['desktop', 'mobile'].includes(label)) {
+      if (label === 'desktop') {
+        const source = await page.request.get(inventorySourceUrl, { maxRedirects: 0, timeout: 15_000 });
+        assert.equal(source.status(), 200, 'The revision-pinned GitHub reference must be public.');
+        await source.dispose();
+      }
+      const [popup] = await Promise.all([page.waitForEvent('popup'), register.press('Enter')]);
+      try {
+        await popup.waitForURL(registerUrl);
+        await popup.getByRole('heading', { name: 'Stock register', exact: true }).waitFor();
+        await popup.locator('#stock tr[data-sku="BX-104"] .quantity').getByText('18', { exact: true }).waitFor();
+        assert.equal(await popup.locator('#total-movements').innerText(), '0');
+        console.log(`${label}: Inventory opened at its approved URL and rendered the fictional opening stock.`);
+      } finally {
+        await popup.close();
+      }
+    }
     await ask(browserPrompts.liveApplications);
     await page.getByRole('heading', { name: 'Live applications' }).waitFor();
     assert.equal(await page.locator('#scene-content ul li').count(), 3);

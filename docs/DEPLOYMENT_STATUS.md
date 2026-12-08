@@ -55,6 +55,18 @@ The local ISHU build showed BillSense in All projects with its release and origi
 
 Repeat the deployed workflow with `npm run verify:registry -- --billsense`. Set `$env:ISHU_VERIFY_BILLSENSE_LAUNCH='1'` in PowerShell and run `npm run accept:public` to check the local ISHU catalog and follow-up through an actual launch and CSV import.
 
+## Inventory persistence recheck
+
+On December 8 at 19:00 UTC, the focused public check confirmed GitHub Pages deployment `8287671045` succeeded. The exact stock-register URL returned HTTP 200 without redirects. Its HTML, CSS and two JavaScript modules matched the public export at `6e6fe28ce6c94e0cd9072a9da022cc017905ea14` byte for byte. [Published register](https://ksatyam04.github.io/Office-and-Inventory-managenent-system/) · [Public export](https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/6e6fe28ce6c94e0cd9072a9da022cc017905ea14/docs) · [Smoke receipt](deployment-smoke.json)
+
+Edge at 1440×900 and 390×844 started with 18 Archive boxes and no movements in fresh browser contexts. Receiving 5 raised the balance to 23. Issuing 15 took it to 8, and an attempt to issue 9 was rejected without an extra journal entry. After reload, the register showed 8 on hand, **Reorder**, and both journal entries with their original quantities and before-and-after balances. The movement submissions made no network requests.
+
+The static register replays a versioned `localStorage` journal against fictional opening stock and uses Web Locks to serialize saves within the same site and browser profile. Saving requires browser storage and Web Locks. A fresh profile starts from the fixture, and clearing site storage removes saved movements. The Pages demo has no shared MySQL database. The original Tkinter/MySQL desktop application has its own storage. [Browser storage and locking](https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/blob/6e6fe28ce6c94e0cd9072a9da022cc017905ea14/docs/desk.mjs) · [Movement validation and journal replay](https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/blob/6e6fe28ce6c94e0cd9072a9da022cc017905ea14/docs/inventory.mjs)
+
+The local ISHU build resolved a typed request to the inventory project and kept that context for questions about reloads and other devices. The revision-pinned GitHub link returned HTTP 200. On desktop and mobile, asking to open the demo offered the reviewed link and waited for Enter to open the published register. The inventory scene passed the automated accessibility and overflow checks at all five acceptance widths from 360 to 1920 pixels.
+
+Repeat the public journey with `npm run verify:registry -- --inventory`. Set `$env:ISHU_VERIFY_INVENTORY_LAUNCH='1'` in PowerShell and run `npm run accept:public` to check the local ISHU catalog, revision-pinned source link, contextual storage answers and actual launch. The typed test prompts belong to the exposed development regressions.
+
 ## Provider limits
 
 GitHub documents Pages availability for public repositories on GitHub Free, a 1 GB published-site maximum, a soft 100 GB/month bandwidth limit and a 10-minute deployment timeout. A soft limit of 10 builds per hour exempts custom Actions publishing workflows. Requests can be rate-limited. Pages serves the portfolio and synthetic browser demos. Flask, PostgreSQL, long-running workers and model serving require their own hosting decisions. This review checked the published limits on December 8, 2026. It did not measure account quota or entitlements for any future hosting. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)

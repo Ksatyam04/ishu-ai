@@ -82,6 +82,7 @@ const externalSend = /^(?:please\s+)?(?:send|email|forward)\b.+\bto (?:my|the|an
 const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
 const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet|transcript file)\b/u;
 const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
+const persistenceTopic = /\b(?:persist\w*|reload\w*|storage|localstorage|sav(?:e|es|ed|ing)|sync\w*|databases?|another (?:browser|device)|across devices)\b/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -161,12 +162,17 @@ export function interpret(input, context = {}) {
   }
   const currentEarlier = earlierById[context.project];
   const fileImportRequest = fileImportTopic.test(text);
-  const supplementary = earlier[0] ?? (!explicit.length &&
-    (contextRequest || (fileImportRequest && currentEarlier?.fileImport)) ? currentEarlier : null);
+  const persistenceRequest = persistenceTopic.test(text);
+  const contextualEarlier = contextRequest || (fileImportRequest && currentEarlier?.fileImport) ||
+    (persistenceRequest && currentEarlier?.persistence);
+  const supplementary = earlier[0] ?? (!explicit.length && contextualEarlier ? currentEarlier : null);
   if (supplementary) {
     const action = { type: 'earlier-project', legacyId: supplementary.id };
     if (fileImportRequest && supplementary.fileImport) {
       return reply(supplementary.fileImport, action, [supplementary.id], 'architecture');
+    }
+    if (persistenceRequest && supplementary.persistence) {
+      return reply(supplementary.persistence, action, [supplementary.id], 'architecture');
     }
     if (/\b(?:demo|live|launch|try|actually use)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
       return reply('The project view lists its verified demo when available.', action, [supplementary.id], 'demo');
@@ -176,7 +182,8 @@ export function interpret(input, context = {}) {
         action, [supplementary.id], 'architecture');
     }
     if (/\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?)\b/u.test(text)) {
-      const details = [supplementary.method, supplementary.fileImport, supplementary.limitation].filter(Boolean).join(' ');
+      const details = [supplementary.method, supplementary.fileImport,
+        supplementary.persistence, supplementary.limitation].filter(Boolean).join(' ');
       return reply(details, action, [supplementary.id], 'architecture');
     }
     return reply(supplementary.summary, action, [supplementary.id], 'project');

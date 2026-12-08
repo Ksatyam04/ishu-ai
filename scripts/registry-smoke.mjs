@@ -12,7 +12,7 @@ const watched = {
   bookwise: ['browse.js', 'shortlist.js', 'library.css', 'bookwise.svg', 'book-low-tide.html',
     'original/recommend.html', 'original/book-low-tide.html', 'original/original-support.css'],
   billsense: ['bill.css', 'bill.mjs', 'tariff.mjs', 'import.mjs', 'sample.txt', 'original/original.css', 'original/original.mjs'],
-  inventory: ['desk.mjs', 'inventory.mjs'],
+  inventory: ['desk.mjs', 'inventory.css', 'inventory.mjs'],
 };
 const fetchExact = async url => {
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
@@ -24,10 +24,10 @@ const json = async url => (await fetchExact(url)).json();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const receiptPath = new URL('../docs/deployment-smoke.json', import.meta.url);
 const args = process.argv.slice(2);
-const selectors = args.filter(arg => ['--bookwise', '--billsense'].includes(arg));
+const selectors = args.filter(arg => ['--bookwise', '--billsense', '--inventory'].includes(arg));
 assert.ok(args.every(arg => arg === '--pinned' || selectors.includes(arg)) &&
   new Set(args).size === args.length && selectors.length <= 1,
-  'Usage: registry-smoke.mjs [--pinned] [--bookwise | --billsense]');
+  'Usage: registry-smoke.mjs [--pinned] [--bookwise | --billsense | --inventory]');
 const pin = args.includes('--pinned') ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
 const collection = selectors.length ? earlierProjects.filter(project => project.id === selectors[0].slice(2))
   : [selfProject, ...earlierProjects];
@@ -205,25 +205,43 @@ async function originalBillsense(page) {
 }
 
 async function inventory(page) {
+  const row = page.locator('#stock tr[data-sku="BX-104"]');
+  const balance = row.locator('.quantity');
+  const movements = page.locator('#total-movements');
+  const journal = page.locator('#journal tr');
+  const notice = page.locator('#notice');
+  await balance.getByText('18', { exact: true }).waitFor();
+  assert.equal(await movements.innerText(), '0');
+  assert.equal(await journal.count(), 0);
+
+  const requests = [];
+  const watchRequest = request => requests.push(request.url());
+  page.on('request', watchRequest);
   await page.locator('#item').selectOption('BX-104');
   const move = async (direction, units) => {
     await page.locator('#direction').selectOption(direction);
     await page.locator('#units').fill(units);
-    await page.locator('#save-movement').click();
+    await page.locator('#save-movement').press('Enter');
   };
-  await move('in', '3');
-  await page.locator('#notice').getByText(/21 on hand/).waitFor();
-  await move('out', '13');
-  await page.locator('#notice').getByText(/8 on hand/).waitFor();
+  await move('in', '5');
+  await notice.getByText(/23 on hand/).waitFor();
+  await move('out', '15');
+  await notice.getByText(/8 on hand/).waitFor();
   await move('out', '9');
-  await page.locator('#notice').getByText(/Only 8 units are on hand/).waitFor();
+  await notice.getByText(/Only 8 units are on hand/).waitFor();
+  assert.equal(await balance.innerText(), '8');
+  assert.equal(await movements.innerText(), '2');
+  assert.deepEqual(requests, [], 'Stock movements made an unexpected network request.');
+  page.off('request', watchRequest);
+
   await page.reload();
-  assert.equal(await page.locator('#total-movements').innerText(), '2');
-  const item = page.locator('#stock').getByText('Archive boxes', { exact: true });
-  await item.click();
-  assert.equal(await page.locator('#detail-quantity').innerText(), '8');
-  assert.equal(await page.locator('#detail-status').innerText(), 'Reorder');
-  return 'Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row';
+  await balance.getByText('8', { exact: true }).waitFor();
+  assert.equal(await row.locator('.state').innerText(), 'Reorder');
+  assert.equal(await movements.innerText(), '2');
+  assert.equal(await journal.count(), 2);
+  assert.match(await journal.nth(0).innerText(), /Archive boxes\s+BX-104 · #2\s+Stock out\s+−15 units\s+23 → 8/);
+  assert.match(await journal.nth(1).innerText(), /Archive boxes\s+BX-104 · #1\s+Stock in\s+\+5 units\s+18 → 23/);
+  return 'A fresh context starts with 18 Archive boxes and no movements. Receive 5, issue 15 and reject an issue of 9 without a network request. Reload retains 8 on hand, Reorder and both labeled journal entries.';
 }
 
 const journeys = { 'ishu-ai': { '': ishu }, bookwise: { '': bookwise, 'original/': originalBookwise },

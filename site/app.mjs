@@ -354,7 +354,7 @@ function renderComparison(ids) {
     card.append(node('h3', project.name), node('p', project.area, 'scene-meta'),
       node('p', projectStatus(project), 'project-status'), node('p', project.summary),
       factList([['Technology', project.stack.join(' · ')], ['Evidence focus', study?.title ?? project.method],
-        ['Scope and limits', study?.boundary ?? project.limitation]]),
+        ['Scope and limits', study?.boundary ?? earlierScope(project)]]),
       links);
     grid.append(card);
   }
@@ -436,6 +436,10 @@ function renderEarlier(latest) {
   content.append(candidates.length ? menu : node('p', 'No approved dates are available in the project snapshot.'));
 }
 
+function earlierScope(project) {
+  return [project.persistence, project.limitation].filter(Boolean).join(' ');
+}
+
 function renderEarlierProject(project) {
   heading(project.area, project.name);
   content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
@@ -454,7 +458,7 @@ function renderEarlierProject(project) {
   content.append(links);
   if (demo && previews[project.id]) content.append(projectPreview(previews[project.id]));
   content.append(node('h3', 'How it works'), node('p', project.method),
-    node('p', [project.fileImport, project.limitation].filter(Boolean).join(' '), 'technical'),
+    node('p', [project.fileImport, earlierScope(project)].filter(Boolean).join(' '), 'technical'),
     button('All projects', () => navigate({ type: 'portfolio' })));
   if (demo || verifiedLive(project)) renderComparePicker(project);
 }

@@ -51,6 +51,22 @@ test('BillSense import answers follow the selected project and preserve the laun
   assert.equal(interpret('Open its demo', context).intent, 'demo');
 });
 
+test('inventory persistence answers use the selected project and keep storage scope explicit', () => {
+  const action = { type: 'earlier-project', legacyId: 'inventory' };
+  const opened = interpret(browserPrompts.inventory);
+  assert.deepEqual(opened.action, action);
+  const context = { project: opened.action.legacyId };
+  for (const prompt of [browserPrompts.inventoryPersistence, browserPrompts.inventoryOtherDevice]) {
+    const answer = interpret(prompt, context);
+    assert.deepEqual(answer.action, action);
+    assert.equal(answer.intent, 'architecture');
+    assert.match(answer.text, /survive reloads and stay with this site and browser profile/i);
+    assert.equal(interpret(prompt).action, null);
+  }
+  assert.equal(interpret(browserPrompts.demoFollowUp, context).intent, 'demo');
+  assert.deepEqual(interpret(browserPrompts.demoFollowUp, context).action, action);
+});
+
 test('the owner-excluded project has no trusted source or presentation action', () => {
   assert.equal(repoLink('globerra'), null);
   assert.equal(safeAction({ type: 'earlier-project', legacyId: 'globerra' }), null);

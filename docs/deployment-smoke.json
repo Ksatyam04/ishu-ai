@@ -168,9 +168,12 @@
     "Office-and-Inventory-managenent-system": {
       "deploymentId": 8287671045,
       "revision": "6e6fe28ce6c94e0cd9072a9da022cc017905ea14",
+      "recheckedAt": "2026-12-08T19:00:23.799Z",
+      "recheckBrowser": "158.0.4370.61",
       "assets": {
         "./": "d69a483684e9fb6ed31198f4beb60e8370126d6d7a73bcf7a31eea3ca0e7cb64",
         "desk.mjs": "2f028ed9dfc9c8bfed9f9a899eb5217a0389d2c5e0c2d61a6eab3ee0a82a7c52",
+        "inventory.css": "3a256985fdf71023ce008fdde380f92dea393d941b8574b18dbb517687f92cb1",
         "inventory.mjs": "baedff4d731c477c83f2aa91d32b369955d5ccec7437cea12546a527c509b7c3"
       },
       "targets": {
@@ -184,14 +187,14 @@
                 "width": 1440,
                 "height": 900
               },
-              "observation": "Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row"
+              "observation": "A fresh context starts with 18 Archive boxes and no movements. Receive 5, issue 15 and reject an issue of 9 without a network request. Reload retains 8 on hand, Reorder and both labeled journal entries."
             },
             {
               "viewport": {
                 "width": 390,
                 "height": 844
               },
-              "observation": "Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row"
+              "observation": "A fresh context starts with 18 Archive boxes and no movements. Receive 5, issue 15 and reject an issue of 9 without a network request. Reload retains 8 on hand, Reorder and both labeled journal entries."
             }
           ],
           "offline": "fresh navigation requires a connection"

@@ -49,6 +49,8 @@ export const browserPrompts = Object.freeze({
   standby: 'Return to standby',
   demoFollowUp: 'Open its live demo',
   inventory: 'Show Office and Inventory Management',
+  inventoryPersistence: 'Do stock changes persist after I reload?',
+  inventoryOtherDevice: 'Will I see my stock changes on another device?',
   liveApplications: 'Which applications are live?',
   billSense: 'Tell me about Bill Sense',
   bookWise: 'Open BookWise',

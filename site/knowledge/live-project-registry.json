@@ -116,11 +116,12 @@
       "version": "6e6fe28ce6c94e0cd9072a9da022cc017905ea14",
       "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
-        "Stock receipt, issue and overdraw rejection",
-        "Stock quantity, reorder status and movement count persist across reloads"
+        "Archive boxes balance changes from 18 to 23 to 8, with an overdraw rejected",
+        "Reload restores 8 on hand, Reorder status and both movement journal entries",
+        "Fresh browser contexts start with the fictional opening stock and an empty journal"
       ],
       "limits": [
-        "Uses fictional stock and browser-local storage. The original MySQL-backed desktop application is separate."
+        "Uses fictional stock and a localStorage journal for this site and browser profile. Separate profiles and devices have separate journals. The Pages demo has no shared MySQL database."
       ],
       "availability": "online",
       "previousVerifiedUrl": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
