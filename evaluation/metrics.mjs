@@ -8,15 +8,16 @@ const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'c
   'demo', 'profile', 'project', 'projects', 'unsupported']);
 const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages', 'comparisonIds']);
 const knownPassages = new Set(passageIds);
-const compoundProjectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
+const projectNamesByAlias = new Map([...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
   const compactName = normalizedWords(name).replaceAll(' ', '');
-  const compactSpellings = [compactName, normalizedWords(name.replaceAll('&', ' and ')).replaceAll(' ', '')];
-  const spellings = new Set([...compactSpellings, name, ...aliases].map(normalizedWords));
-  return [...spellings]
-    .filter(alias => alias !== compactName && /^[a-z0-9]+(?: [a-z0-9]+)*$/u.test(alias) &&
-      compactSpellings.includes(alias.replaceAll(' ', '')))
-    .map(alias => [new RegExp(`(?<!\\S)${alias}(?!\\S)`, 'gu'), compactName]);
-});
+  const compactWithAnd = normalizedWords(name.replaceAll('&', ' and ')).replaceAll(' ', '');
+  return [name, compactName, compactWithAnd, ...aliases].map(alias => [normalizedWords(alias), compactName]);
+}));
+// Match whole aliases and prioritize longer alternatives such as "office and inventory management".
+const projectAliasPattern = new RegExp(
+  `(?<!\\S)(?:${[...projectNamesByAlias.keys()].sort((left, right) => right.length - left.length).join('|')})(?!\\S)`,
+  'gu',
+);
 
 export async function loadDevelopmentCases() {
   const load = async name => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
@@ -43,9 +44,7 @@ function normalizedWords(input) {
 }
 
 function promptKey(input) {
-  let key = normalizedWords(input);
-  for (const [alias, name] of compoundProjectAliases) key = key.replace(alias, name);
-  return key;
+  return normalizedWords(input).replace(projectAliasPattern, alias => projectNamesByAlias.get(alias));
 }
 
 function validAction(action) {

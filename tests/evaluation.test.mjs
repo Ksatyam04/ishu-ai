@@ -203,7 +203,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
   await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
 
-  for (const input of ['SHOW CommerceIQ!', 'Return to the previous view',
+  for (const input of ['SHOW CommerceIQ!', 'Show commerce eye q', 'Open ops led jer', 'Open Sentinel Signals',
+    'Compare CommerceIQ with BookWise', 'Show stock register', 'Return to the previous view',
     'How does the out.box design separate database updates from retries?',
     'How does CommerceIQ tie a rejected line back to its original spreadsheet-position?',
     scoringCases[0].input.toUpperCase() + '!', earlierActionCases[1].input, recallBoundaryCases()[0].input,
