@@ -1,5 +1,6 @@
 {
-  "schema": 1,
+  "schema": 2,
+  "reviewReceipt": "2026-12-08T17:53:18.418Z",
   "projects": {
     "ishu-ai": {
       "name": "ISHU",
@@ -7,42 +8,59 @@
       "status": "verified-live",
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/ishu-ai/",
-      "source": "https://github.com/Ksatyam04/ishu-ai",
+      "source": "https://github.com/Ksatyam04/ishu-ai/tree/64e5b054bfd420db52ece5f0cb13012294acd1d5",
       "verified": [
-        "Public HTML and project knowledge",
-        "Static deployment"
+        "Project collection and BookWise follow-up",
+        "Explicit demo launch and unavailable flagship handling"
       ],
       "limits": [
         "Speech compatibility varies by browser and installed voices"
-      ]
+      ],
+      "availability": "online",
+      "previousVerifiedUrl": "https://ksatyam04.github.io/ishu-ai/",
+      "originalUrl": null,
+      "version": "64e5b054bfd420db52ece5f0cb13012294acd1d5",
+      "verifiedAt": "2026-12-08T17:53:18.418Z"
     },
     "commerceiq": {
       "name": "CommerceIQ",
       "category": "Data engineering",
       "status": "in-development",
       "url": null,
-      "source": "https://github.com/Ksatyam04/commerceiq"
+      "source": "https://github.com/Ksatyam04/commerceiq",
+      "availability": "unverified",
+      "previousVerifiedUrl": null,
+      "originalUrl": null
     },
     "opsledger": {
       "name": "OpsLedger",
       "category": "Backend engineering",
       "status": "in-development",
       "url": null,
-      "source": "https://github.com/Ksatyam04/opsledger"
+      "source": "https://github.com/Ksatyam04/opsledger",
+      "availability": "unverified",
+      "previousVerifiedUrl": null,
+      "originalUrl": null
     },
     "sentinel-signals": {
       "name": "Sentinel Signals",
       "category": "Industrial machine learning",
       "status": "in-development",
       "url": null,
-      "source": "https://github.com/Ksatyam04/sentinel-signals"
+      "source": "https://github.com/Ksatyam04/sentinel-signals",
+      "availability": "unverified",
+      "previousVerifiedUrl": null,
+      "originalUrl": null
     },
     "evidenceos": {
       "name": "EvidenceOS",
       "category": "Document intelligence",
       "status": "in-development",
       "url": null,
-      "source": "https://github.com/Ksatyam04/evidenceos"
+      "source": "https://github.com/Ksatyam04/evidenceos",
+      "availability": "unverified",
+      "previousVerifiedUrl": null,
+      "originalUrl": null
     },
     "Book-wise-Book-recommender-system-": {
       "name": "BookWise",
@@ -50,20 +68,20 @@
       "status": "verified-limited-demo",
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
-      "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/modernize/synthetic-library",
-      "version": "84778d662de313bab8255d15eb4bef1f43365155",
-      "verifiedAt": "2026-12-03T09:57:04.364Z",
+      "source": "https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/tree/3fe9187031637c49babff8bae2c36254059f192f",
+      "version": "3fe9187031637c49babff8bae2c36254059f192f",
+      "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
-        "Synthetic catalog",
-        "Item-to-item ranking",
-        "Shared Flask and Pages interface",
+        "Synthetic catalog search and title-specific recommendations",
         "Reading list persists across reloads",
-        "Desktop and mobile browser smoke",
-        "Original HTML interface with verified synthetic recommendations"
+        "Original HTML recommendation form with synthetic results"
       ],
       "limits": [
         "Static demo uses a fixed synthetic library and reader profiles."
-      ]
+      ],
+      "availability": "online",
+      "previousVerifiedUrl": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
+      "originalUrl": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/original/"
     },
     "BillSense-AI-Electricity-Bill-Analyser": {
       "name": "BillSense",
@@ -71,19 +89,20 @@
       "status": "verified-interactive-demo",
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
-      "source": "https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/modernize/synthetic-demo",
-      "version": "8e8f8901c24ed5d073c53f682289e5876f5971a2",
-      "verifiedAt": "2026-12-03T09:57:04.365Z",
+      "source": "https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/5906e164a7d8179aaf4c845cab5638db0773a1b9",
+      "version": "5906e164a7d8179aaf4c845cab5638db0773a1b9",
+      "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
-        "Progressive slab billing",
         "Two-scenario comparison",
-        "Charge breakdown",
-        "Synthetic text bill import and validation",
-        "Original dashboard with verified sample bill calculation and rejection"
+        "Synthetic text bill import and out-of-range rejection",
+        "Original dashboard calculation and validation"
       ],
       "limits": [
         "Uses fictional tariffs. The browser import accepts the synthetic BillSense text format. The Flask PDF workflow is separate."
-      ]
+      ],
+      "availability": "online",
+      "previousVerifiedUrl": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
+      "originalUrl": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/original/"
     },
     "Office-and-Inventory-managenent-system": {
       "name": "Office & Inventory Management",
@@ -91,18 +110,19 @@
       "status": "verified-interactive-demo",
       "provider": "GitHub Pages",
       "url": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
-      "source": "https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/modernize/synthetic-demo",
-      "version": "72b84fcec884f04bd651bca4989f3670eabf19c1",
-      "verifiedAt": "2026-12-03T09:57:04.365Z",
+      "source": "https://github.com/Ksatyam04/Office-and-Inventory-managenent-system/tree/6e6fe28ce6c94e0cd9072a9da022cc017905ea14",
+      "version": "6e6fe28ce6c94e0cd9072a9da022cc017905ea14",
+      "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
-        "Stock-in and stock-out",
-        "Reorder status",
-        "Browser-local movement journal that persists across reloads",
-        "Visible stock and movement totals follow the saved register"
+        "Stock receipt, issue and overdraw rejection",
+        "Stock quantity, reorder status and movement count persist across reloads"
       ],
       "limits": [
         "Uses fictional stock and browser-local storage. The original MySQL-backed desktop application is separate."
-      ]
+      ],
+      "availability": "online",
+      "previousVerifiedUrl": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
+      "originalUrl": null
     }
   }
 }

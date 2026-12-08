@@ -6,6 +6,7 @@ import { createCore } from './core.mjs';
 import { sessionState, states } from './state.mjs';
 import { createCues } from './sound.mjs';
 import { caseStudies, previews } from './project-evidence.mjs';
+import { approvedDeployment, deploymentRecord } from './deployments.mjs';
 import snapshot from './knowledge/snapshot.json' with { type: 'json' };
 import deployments from './knowledge/live-project-registry.json' with { type: 'json' };
 
@@ -23,14 +24,12 @@ const introduction = 'Hi, I’m ISHU. Ask me about Satyam Kumar’s projects, or
 const studioGreeting = new URL('./media/ishu-welcome.ogg', import.meta.url).href;
 const views = [];
 function verifiedEarlier(project) {
-  const entry = Object.hasOwn(registry, project.repository) ? registry[project.repository] : null;
-  const expected = 'https://ksatyam04.github.io/' + project.repository + '/';
-  return entry?.url === expected && entry.status === project.status ? entry : null;
+  return project.demoLabel ? approvedDeployment(deployments, project) : null;
 }
 
 function demoLinks(project, demo) {
   const launch = external(project.demoLabel, demo.url);
-  return project.original ? [external(project.original.label, new URL('original/', demo.url).href), launch] : [launch];
+  return demo.originalUrl ? [external(project.original.label, demo.originalUrl), launch] : [launch];
 }
 const history = [];
 const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'portfolio']);
@@ -39,7 +38,6 @@ let selected;
 let prior;
 let profileContext;
 let profileResponse;
-const registry = deployments.schema === 1 ? deployments.projects : {};
 const publicRepositories = Array.isArray(snapshot.collection) ? snapshot.collection : [];
 const archivedRepositories = new Set(publicRepositories.filter(record => record?.visibility === 'public' &&
   record.archived === true).map(record => record.name));
@@ -228,12 +226,16 @@ function renderCaseStudy(project, study) {
 }
 
 function verifiedLive(project) {
-  const entry = registry[project.id];
-  return entry?.status === 'verified-live' && entry.url === 'https://ksatyam04.github.io/' + project.id + '/';
+  return project.demoLabel ? null : approvedDeployment(deployments, project);
+}
+
+function deploymentOffline(project) {
+  return deploymentRecord(deployments, project)?.availability === 'offline';
 }
 
 function projectStatus(project) {
   if (verifiedLive(project)) return 'Verified live';
+  if (deploymentOffline(project)) return 'Public deployment offline';
   if (byId[project.id]) return 'In development · live application pending';
   if (verifiedEarlier(project)) return 'Verified synthetic demo';
   return 'Public source listing';
@@ -310,8 +312,11 @@ function renderDetail(action) {
       if (snapshotBase && files.includes(path)) links.append(external(path, snapshotBase + path));
     }
   } else if (action.type === 'demo') {
-    if (verifiedLive(project)) {
-      links.append(external('Launch live application', registry[project.id].url));
+    const live = verifiedLive(project);
+    if (live) {
+      links.append(external('Launch live application', live.url));
+    } else if (deploymentOffline(project)) {
+      content.append(node('p', 'The last registry review recorded this deployment as offline.'));
     } else {
       content.append(node('p', 'A verified live application is pending.'));
     }
@@ -435,10 +440,14 @@ function renderEarlierProject(project) {
   heading(project.area, project.name);
   content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
   const demo = verifiedEarlier(project);
-  if (demo || verifiedLive(project)) content.prepend(node('p', projectStatus(project), 'project-status'));
+  if (demo || verifiedLive(project) || deploymentOffline(project)) {
+    content.prepend(node('p', projectStatus(project), 'project-status'));
+  }
   const links = node('div', undefined, 'scene-links');
   if (demo) links.append(...demoLinks(project, demo));
-  else if (project.id !== selfProject.id) content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
+  else if (project.id !== selfProject.id && !deploymentOffline(project)) {
+    content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
+  }
   if (project.original) links.append(external('Original HTML source', project.original.source));
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
   content.append(links);
@@ -564,9 +573,9 @@ function render(action) {
       break;
     case 'live':
       heading('Deployment registry', 'Live applications');
-      if (registry['ishu-ai']?.status === 'verified-live' &&
-          registry['ishu-ai'].url === 'https://ksatyam04.github.io/ishu-ai/') {
-        content.append(external('ISHU', registry['ishu-ai'].url));
+      for (const project of [selfProject, ...projects]) {
+        const live = verifiedLive(project);
+        if (live) content.append(external(project.name, live.url));
       }
       const links = node('ul');
       for (const project of earlierProjects) {
@@ -578,7 +587,9 @@ function render(action) {
         }
       }
       if (links.childElementCount) content.append(node('h3', 'Earlier project demos'), links);
-      content.append(node('p', 'Flagship project deployment evidence is pending.'));
+      if (projects.some(project => !verifiedLive(project))) {
+        content.append(node('p', 'Flagship project deployment evidence is pending.'));
+      }
       break;
     default: {
       heading('Repository collection', action.filter ? 'Projects using ' + action.filter : 'Flagship engineering');

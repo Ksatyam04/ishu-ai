@@ -13,7 +13,8 @@
     "sync": "node scripts/sync.mjs",
     "evaluate": "node scripts/evaluate.mjs",
     "validate:profile": "node scripts/validate-profile.mjs",
-    "accept:public": "node scripts/public-acceptance.mjs"
+    "accept:public": "node scripts/public-acceptance.mjs",
+    "verify:registry": "node scripts/registry-smoke.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",

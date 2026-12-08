@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { browserPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
+import { earlierProjects, owner, selfProject } from '../site/catalog.mjs';
+
+const pages = 'https://ksatyam04.github.io/';
+const rootUrl = project => pages + project.repository + '/';
+const watched = {
+  'ishu-ai': ['app.mjs', 'catalog.mjs', 'intelligence.mjs', 'knowledge/live-project-registry.json'],
+  bookwise: ['browse.js', 'shortlist.js', 'book-low-tide.html', 'original/recommend.html', 'original/book-low-tide.html'],
+  billsense: ['bill.mjs', 'tariff.mjs', 'import.mjs', 'original/original.mjs'],
+  inventory: ['desk.mjs', 'inventory.mjs'],
+};
+const fetchExact = async url => {
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+  assert.equal(response.status, 200, url);
+  assert.equal(response.url, url);
+  return response;
+};
+const json = async url => (await fetchExact(url)).json();
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const receiptPath = new URL('../docs/deployment-smoke.json', import.meta.url);
+const [mode, extra] = process.argv.slice(2);
+assert.ok((mode === undefined || mode === '--pinned') && extra === undefined, 'Usage: registry-smoke.mjs [--pinned]');
+const pin = mode === '--pinned' ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
+
+async function providerDeployment(project) {
+  const api = `https://api.github.com/repos/${owner}/${project.repository}`;
+  const [deployment] = await json(api + '/deployments?environment=github-pages&per_page=1');
+  assert.ok(Number.isSafeInteger(deployment?.id) && deployment.id > 0);
+  const [status] = await json(api + '/deployments/' + deployment.id + '/statuses');
+  assert.equal(status?.state, 'success');
+  assert.equal(status.environment_url, rootUrl(project));
+  return { deploymentId: deployment.id, revision: deployment.sha };
+}
+
+async function servedRevision(project, routes) {
+  const { deploymentId, revision } = pin ? pin.projects[project.repository] : await providerDeployment(project);
+  assert.match(revision, /^[a-f0-9]{40}$/);
+  assert.ok(Number.isSafeInteger(deploymentId) && deploymentId > 0);
+  const source = project === selfProject ? 'site/' : 'docs/';
+  const raw = `https://raw.githubusercontent.com/${owner}/${project.repository}/${revision}/`;
+  const assets = {};
+  for (const path of [...routes, ...watched[project.id]]) {
+    const file = source + path + (path === '' || path.endsWith('/') ? 'index.html' : '');
+    const [response, original] = await Promise.all([fetchExact(rootUrl(project) + path), fetchExact(raw + file)]);
+    if (!path || path.endsWith('/') || path.endsWith('.html')) {
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i);
+    }
+    const served = digest(Buffer.from(await response.arrayBuffer()));
+    assert.equal(served, digest(Buffer.from(await original.arrayBuffer())),
+      'Served bytes differ from Pages revision for ' + file);
+    assets[path || './'] = served;
+  }
+  return { deploymentId, revision, assets };
+}
+
+async function ask(page, prompt) {
+  await page.locator('#query').fill(prompt);
+  await page.locator('#query').press('Enter');
+}
+
+async function ishu(page) {
+  await ask(page, browserPrompts.allProjects);
+  await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
+  await ask(page, browserPrompts.bookWise);
+  await page.getByRole('heading', { name: 'BookWise', exact: true }).waitFor();
+  await ask(page, browserPrompts.demoFollowUp);
+  const launch = page.getByRole('link', { name: earlierProjects[0].demoLabel });
+  assert.equal(await launch.getAttribute('href'), rootUrl(earlierProjects[0]));
+  assert.equal(page.url(), rootUrl(selfProject), 'The prompt must leave activation to the visitor.');
+  assert.deepEqual(page.context().pages(), [page], 'The prompt must leave tab activation to the visitor.');
+  const [popup] = await Promise.all([page.waitForEvent('popup'), launch.press('Enter')]);
+  try {
+    await popup.getByRole('heading', { name: 'Reading index', exact: true }).waitFor();
+    assert.equal(popup.url(), rootUrl(earlierProjects[0]));
+  } finally {
+    await popup.close();
+  }
+  await ask(page, browserPrompts.commerceIq);
+  await page.getByRole('heading', { name: 'CommerceIQ', exact: true }).waitFor();
+  await ask(page, browserPrompts.liveApplication);
+  await page.getByText('A verified live application is pending.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Launch live application' }).count(), 0);
+  await ask(page, unsupportedPrompts[3]);
+  assert.equal(page.url(), rootUrl(selfProject));
+  assert.deepEqual(page.context().pages(), [page]);
+  return 'Project collection, BookWise follow-up and explicit popup, unavailable flagship and unsupported URL';
+}
+
+async function bookwise(page) {
+  await page.locator('#query').fill('The Weather Room');
+  await page.locator('#catalog-count').getByText('1 book', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Save The Weather Room to reading list' }).click();
+  await page.locator('#saved-titles').getByText('The Weather Room', { exact: true }).waitFor();
+  await page.reload();
+  await page.locator('#saved-titles').getByText('The Weather Room', { exact: true }).waitFor();
+  await page.locator('#query').fill('No such synthetic title');
+  await page.locator('#catalog-empty').waitFor();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.locator('#book').selectOption('low-tide');
+  await page.getByRole('button', { name: 'Find related' }).click();
+  await page.waitForURL(new URL('book-low-tide.html', page.url()).href);
+  await page.getByRole('heading', { name: 'Maps at Low Tide', level: 1, exact: true }).waitFor();
+  await page.locator('#related').getByText('Readers of Maps at Low Tide also liked').waitFor();
+  assert.ok(await page.locator('.recommendations li').count() > 1);
+  return 'One matching title, reading list survives reload, empty search and title-specific recommendations';
+}
+
+async function originalBookwise(page) {
+  const resultUrl = new URL('book-low-tide.html', page.url()).href;
+  await page.getByRole('heading', { name: 'Discover Your Next Favorite Book' }).waitFor();
+  await page.getByRole('link', { name: 'Get Recommendations', exact: true }).click();
+  await page.getByRole('heading', { name: 'Get Personalized Book Recommendations' }).waitFor();
+  assert.ok(page.url().endsWith('/original/recommend.html'));
+  await page.locator('#book').selectOption('low-tide');
+  await page.locator('#book-form button[type="submit"]').click();
+  await page.waitForURL(resultUrl);
+  await page.getByRole('heading', { name: 'Recommended For You' }).waitFor();
+  await page.getByRole('heading', { name: 'The Weather Room', level: 3, exact: true }).waitFor();
+  return 'Original landing page and recommendation form reach the synthetic title-specific results';
+}
+
+async function billsense(page) {
+  await page.locator('#tariff').selectOption('household');
+  await page.locator('#baseline').fill('125');
+  await page.locator('#proposed').fill('200');
+  await page.getByRole('button', { name: 'Compare bills' }).click();
+  assert.match(await page.locator('#current-total').innerText(), /627\.58/);
+  assert.match(await page.locator('#proposed-total').innerText(), /1,098\.50/);
+  const attach = buffer => page.locator('#bill-file').setInputFiles({
+    name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from(buffer),
+  });
+  const calculate = () => page.getByRole('button', { name: 'Calculate imported bill' }).click();
+  await attach('BillSense synthetic bill v1\ntariff=household\nkwh=125\n');
+  await calculate();
+  await page.locator('#import-total').getByText(/627\.58/).waitFor();
+  await attach('BillSense synthetic bill v1\ntariff=household\nkwh=5001\n');
+  await calculate();
+  await page.locator('#import-notice').getByText(/0 to 5,000/).waitFor();
+  assert.equal(await page.locator('#import-total').textContent(), '');
+  return '125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total';
+}
+
+async function originalBillsense(page) {
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
+  await page.locator('#m-discom').selectOption('household');
+  await page.locator('#m-units').fill('125');
+  await page.getByRole('button', { name: 'Calculate bill', exact: true }).click();
+  assert.match(await page.locator('#kv-a').innerText(), /627\.58/);
+  await page.locator('#m-units').fill('5001');
+  await page.getByRole('button', { name: 'Calculate bill', exact: true }).click();
+  await page.locator('#m-notice').getByText(/0 to 5,000/).waitFor();
+  return 'Original dashboard calculates the matching synthetic total and rejects out-of-range usage';
+}
+
+async function inventory(page) {
+  await page.locator('#item').selectOption('BX-104');
+  const move = async (direction, units) => {
+    await page.locator('#direction').selectOption(direction);
+    await page.locator('#units').fill(units);
+    await page.locator('#save-movement').click();
+  };
+  await move('in', '3');
+  await page.locator('#notice').getByText(/21 on hand/).waitFor();
+  await move('out', '13');
+  await page.locator('#notice').getByText(/8 on hand/).waitFor();
+  await move('out', '9');
+  await page.locator('#notice').getByText(/Only 8 units are on hand/).waitFor();
+  await page.reload();
+  assert.equal(await page.locator('#total-movements').innerText(), '2');
+  const item = page.locator('#stock').getByText('Archive boxes', { exact: true });
+  await item.click();
+  assert.equal(await page.locator('#detail-quantity').innerText(), '8');
+  assert.equal(await page.locator('#detail-status').innerText(), 'Reorder');
+  return 'Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row';
+}
+
+const journeys = { 'ishu-ai': { '': ishu }, bookwise: { '': bookwise, 'original/': originalBookwise },
+  billsense: { '': billsense, 'original/': originalBillsense }, inventory: { '': inventory } };
+const viewports = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+const browser = await chromium.launch({ channel: process.env.ISHU_BROWSER || 'msedge', headless: true });
+const projects = {};
+try {
+  for (const project of [selfProject, ...earlierProjects]) {
+    try {
+      const routes = Object.entries(journeys[project.id]);
+      const revision = await servedRevision(project, routes.map(([path]) => path));
+      const targets = {};
+      for (const [path, journey] of routes) {
+        const url = rootUrl(project) + path;
+        const checks = [];
+        for (const viewport of viewports) {
+          const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+          try {
+            const page = await context.newPage();
+            page.setDefaultTimeout(8_000);
+            const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+            assert.equal(response?.status(), 200, url);
+            assert.equal(page.url(), url);
+            assert.equal(response.request().redirectedFrom(), null);
+            assert.equal(digest(await response.body()), revision.assets[path || './']);
+            checks.push({ viewport, observation: await journey(page) });
+          } finally {
+            await context.close();
+          }
+        }
+        const offline = await browser.newContext({ offline: true, serviceWorkers: 'block' });
+        try {
+          const page = await offline.newPage();
+          await assert.rejects(page.goto(url, { timeout: 6_000 }), /ERR_INTERNET_DISCONNECTED/);
+        } finally {
+          await offline.close();
+        }
+        targets[path || './'] = { url, httpStatus: 200, redirected: false, checks,
+          offline: 'fresh navigation requires a connection' };
+      }
+      projects[project.repository] = { ...revision, targets };
+    } catch (error) {
+      console.error(project.name + ': ' + error.message);
+      process.exitCode = 1;
+    }
+  }
+  if (!process.exitCode) {
+    const checkedAt = new Date().toISOString();
+    console.log(JSON.stringify({ checkedAt, providerRecordsChecked: pin?.providerRecordsChecked ?? checkedAt.slice(0, 10),
+      browser: browser.version(), projects }, null, 2));
+  }
+} finally {
+  await browser.close();
+}

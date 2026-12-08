@@ -4,7 +4,7 @@ import { extname } from 'node:path';
 import { previews } from '../site/project-evidence.mjs';
 
 const files = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
-  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'project-evidence.mjs',
+  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'project-evidence.mjs', 'deployments.mjs',
   'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'knowledge/public-profile.json', 'media/ishu-welcome.ogg',
   ...Object.values(previews).map(image => image.path)]);
 const types = { '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml',

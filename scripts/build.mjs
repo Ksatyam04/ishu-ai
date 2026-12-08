@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const allowed = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
-  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'project-evidence.mjs',
+  'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'project-evidence.mjs', 'deployments.mjs',
   'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'knowledge/public-profile.json', 'media/ishu-welcome.ogg']);
 const studioHash = '0c4390eabc85d7a98d5930fe75fa4809169353fa6aab931848d72472afb3926b';
 const privateMarkers = /(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(?:ql)?:\/\/[^\s:/@]+:[^\s/@]+@)/i;
@@ -39,12 +39,13 @@ async function inventory(path, prefix = '') {
 
 await requireDirectory(sourceRoot);
 for (const directory of assetDirectories) await requireDirectory(join(sourceRoot, directory));
-for (const file of ['profile.mjs', 'knowledge/public-profile.json', 'project-evidence.mjs']) {
+for (const file of ['profile.mjs', 'knowledge/public-profile.json', 'project-evidence.mjs', 'catalog.mjs', 'deployments.mjs']) {
   await sourceFile(file);
 }
 const { validateProfile } = await import('./validate-profile.mjs');
 const { publicProfile } = await import('../site/profile.mjs');
 const { previews } = await import('../site/project-evidence.mjs');
+const { validateDeployments } = await import('./validate-deployments.mjs');
 validateProfile(publicProfile);
 const images = new Map(Object.values(previews).map(image => [image.path, image.sha256]));
 if ([...images.keys()].some(path => !/^media\/preview-[a-z]+\.jpg$/.test(path))) {
@@ -72,6 +73,13 @@ for (const relative of allowed) {
   if (size > budget) throw new Error('Public static budget exceeded.');
   assets.set(relative, data);
 }
+const registry = JSON.parse(assets.get('knowledge/live-project-registry.json'));
+await requireDirectory(join(root, 'docs'));
+const receiptPath = join(root, 'docs/deployment-smoke.json');
+const receiptInfo = await lstat(receiptPath);
+if (!receiptInfo.isFile() || receiptInfo.nlink !== 1) throw new Error('Invalid deployment smoke receipt.');
+const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
+validateDeployments(registry, receipt);
 
 for (const [relative, data] of assets) {
   const target = join(outputRoot, relative);

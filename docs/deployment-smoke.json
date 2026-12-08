@@ -1,0 +1,192 @@
+{
+  "checkedAt": "2026-12-08T17:53:18.418Z",
+  "providerRecordsChecked": "2026-12-08",
+  "browser": "158.0.4370.61",
+  "projects": {
+    "ishu-ai": {
+      "deploymentId": 8386403049,
+      "revision": "64e5b054bfd420db52ece5f0cb13012294acd1d5",
+      "assets": {
+        "./": "05cc92316985799675a38650e44e146b44cbd184972074f961ae9021ddc23d5f",
+        "app.mjs": "57121e2bf007e48194be58a6acfd7697711d32abc60c8c37dd6b5f8aa50c7e63",
+        "catalog.mjs": "b8d354b053c3fcb8644e04bc73a03de60a4adca6373566a9f8cadf04577da55c",
+        "intelligence.mjs": "a06c136c31306ea558719fa964c523f699b7c9246224d9aad148dcca33b317e9",
+        "knowledge/live-project-registry.json": "e02c23929fe383c5571c8d21a9770bbbabdd8f79cede676b1d41fb35ede6552f"
+      },
+      "targets": {
+        "./": {
+          "url": "https://ksatyam04.github.io/ishu-ai/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "Project collection, BookWise follow-up and explicit popup, unavailable flagship and unsupported URL"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "Project collection, BookWise follow-up and explicit popup, unavailable flagship and unsupported URL"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        }
+      }
+    },
+    "Book-wise-Book-recommender-system-": {
+      "deploymentId": 8358558098,
+      "revision": "3fe9187031637c49babff8bae2c36254059f192f",
+      "assets": {
+        "./": "9ebe60ef90a3809efa79ce610f53a0cb7f1a30565a18d715c33cc3c7542da3d5",
+        "original/": "8b20284ec043ea533c77956786a41d1318af99a60ce226e33c2a0d79e39c323d",
+        "browse.js": "bcee19532981b74e9621e34b0daf9b2ea8e2fda633875a89163103f5806baa04",
+        "shortlist.js": "c16a9d2fd564e6255120081874fd51731977b048ef5667b71d5f9766e3646af2",
+        "book-low-tide.html": "d74d23b609c9a06112233591b78173e1800a574909336fc8010ff34aca68928b",
+        "original/recommend.html": "31b3264778c39d9b511ede9523a45afcc1e2e6023dadca8323c12116fb028db9",
+        "original/book-low-tide.html": "b18a7d1e7738f34015d1b304e75a1ee0cc5824f184b4844a142cd9d0a79de44b"
+      },
+      "targets": {
+        "./": {
+          "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "One matching title, reading list survives reload, empty search and title-specific recommendations"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "One matching title, reading list survives reload, empty search and title-specific recommendations"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        },
+        "original/": {
+          "url": "https://ksatyam04.github.io/Book-wise-Book-recommender-system-/original/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "Original landing page and recommendation form reach the synthetic title-specific results"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "Original landing page and recommendation form reach the synthetic title-specific results"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        }
+      }
+    },
+    "BillSense-AI-Electricity-Bill-Analyser": {
+      "deploymentId": 8256336134,
+      "revision": "5906e164a7d8179aaf4c845cab5638db0773a1b9",
+      "assets": {
+        "./": "88d53efa8eea1ca61286a52002d86b9ab217bdad77d3153979cd922b1c25b4c7",
+        "original/": "4d682d8d103b1c0c52adc8ab8e982667feff0b58be907871c9fa1e025700feef",
+        "bill.mjs": "d938e3b88b375aafe5c5d09bd42cd69294116121f6e7915ea7dd884b54d92f1b",
+        "tariff.mjs": "ea2484d37b439c57877ad544e5545ccb47d3d7cd5a7b4b4e77827f5b96837ae6",
+        "import.mjs": "c0c47fd4152746999bd63484f6c3c1217f063cb6f87f3efa71293c32afd41c8a",
+        "original/original.mjs": "289a4d0d68d1a1eec18d751443774473c77ad946483aa4268898d89f1a0c2363"
+      },
+      "targets": {
+        "./": {
+          "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        },
+        "original/": {
+          "url": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/original/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "Original dashboard calculates the matching synthetic total and rejects out-of-range usage"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "Original dashboard calculates the matching synthetic total and rejects out-of-range usage"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        }
+      }
+    },
+    "Office-and-Inventory-managenent-system": {
+      "deploymentId": 8287671045,
+      "revision": "6e6fe28ce6c94e0cd9072a9da022cc017905ea14",
+      "assets": {
+        "./": "d69a483684e9fb6ed31198f4beb60e8370126d6d7a73bcf7a31eea3ca0e7cb64",
+        "desk.mjs": "2f028ed9dfc9c8bfed9f9a899eb5217a0389d2c5e0c2d61a6eab3ee0a82a7c52",
+        "inventory.mjs": "baedff4d731c477c83f2aa91d32b369955d5ccec7437cea12546a527c509b7c3"
+      },
+      "targets": {
+        "./": {
+          "url": "https://ksatyam04.github.io/Office-and-Inventory-managenent-system/",
+          "httpStatus": 200,
+          "redirected": false,
+          "checks": [
+            {
+              "viewport": {
+                "width": 1440,
+                "height": 900
+              },
+              "observation": "Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row"
+            },
+            {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "observation": "Receipt and issue persist at 8 on hand and Reorder after reload; overdraw adds no journal row"
+            }
+          ],
+          "offline": "fresh navigation requires a connection"
+        }
+      }
+    }
+  }
+}

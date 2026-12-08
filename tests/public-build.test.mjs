@@ -4,10 +4,13 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile }
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { approvedDeployment } from '../site/deployments.mjs';
+import { earlierProjects } from '../site/catalog.mjs';
+import { validateDeployments } from '../scripts/validate-deployments.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const internal = 'synthetic-internal-only';
-const expected = ['app.mjs', 'catalog.mjs', 'core.mjs', 'index.html', 'intelligence.mjs',
+const expected = ['app.mjs', 'catalog.mjs', 'core.mjs', 'deployments.mjs', 'index.html', 'intelligence.mjs',
   'knowledge/live-project-registry.json', 'knowledge/public-profile.json', 'knowledge/snapshot.json',
   'mark.svg', 'media/ishu-welcome.ogg', 'media/preview-billsense.jpg', 'media/preview-bookwise.jpg',
   'media/preview-inventory.jpg', 'profile.mjs', 'project-evidence.mjs', 'sound.mjs', 'speech.mjs',
@@ -20,9 +23,11 @@ async function fixture(t) {
   t.after(() => rm(checkout, { recursive: true, force: true }));
   await cp(join(root, 'site'), join(checkout, 'site'), { recursive: true });
   await mkdir(join(checkout, 'scripts'));
-  for (const script of ['build.mjs', 'validate-profile.mjs']) {
+  for (const script of ['build.mjs', 'validate-profile.mjs', 'validate-deployments.mjs']) {
     await cp(join(root, 'scripts', script), join(checkout, 'scripts', script));
   }
+  await mkdir(join(checkout, 'docs'));
+  await cp(join(root, 'docs', 'deployment-smoke.json'), join(checkout, 'docs', 'deployment-smoke.json'));
   return checkout;
 }
 
@@ -63,6 +68,36 @@ test('a stale internal output file stops the build before public files are copie
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Unexpected file in deployment output/);
   assert.deepEqual(await readdir(output), ['private']);
+});
+
+test('the build withholds launch controls when the exact target lacks a matching receipt', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'docs', 'deployment-smoke.json');
+  const review = JSON.parse(await readFile(path, 'utf8'));
+  const project = earlierProjects.find(item => item.id === 'bookwise');
+  const targets = review.projects[project.repository].targets;
+  targets['original/'].url += '?different-release';
+  await writeFile(path, JSON.stringify(review));
+  const result = build(checkout);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Reviewed target must match the launch URL/);
+  assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+});
+
+test('an offline deployment retains its previous URL without offering it as a launch', async () => {
+  const registry = JSON.parse(await readFile(join(root, 'site', 'knowledge', 'live-project-registry.json'), 'utf8'));
+  const review = JSON.parse(await readFile(join(root, 'docs', 'deployment-smoke.json'), 'utf8'));
+  const project = earlierProjects.find(item => item.id === 'bookwise');
+  const entry = registry.projects[project.repository];
+  const previous = entry.url;
+  Object.assign(entry, { status: 'offline', availability: 'offline', previousVerifiedUrl: previous,
+    url: null, originalUrl: null });
+  review.projects[project.repository] = { offlineUrl: previous, observation: 'Synthetic outage fixture' };
+  validateDeployments(registry, review);
+  assert.equal(approvedDeployment(registry, project), null);
+  entry.url = previous;
+  assert.equal(approvedDeployment(registry, project), null);
+  assert.throws(() => validateDeployments(registry, review), /BookWise deployment/);
 });
 
 for (const location of ['site/knowledge', 'dist']) {
