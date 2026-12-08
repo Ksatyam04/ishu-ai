@@ -9,8 +9,8 @@ const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'c
 const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages', 'comparisonIds']);
 const knownPassages = new Set(passageIds);
 const compoundProjectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
-  const compactName = normalize(name);
-  return aliases.map(normalize)
+  const compactName = normalizedWords(name).replaceAll(' ', '');
+  return [...new Set([name, ...aliases].map(normalizedWords))]
     .filter(alias => /^[a-z0-9]+(?: [a-z0-9]+)+$/u.test(alias) && alias.replaceAll(' ', '') === compactName)
     .map(alias => [new RegExp(`(?<!\\S)${alias}(?!\\S)`, 'gu'), compactName]);
 });
@@ -32,11 +32,15 @@ for (let size = 2n; size <= BigInt(knownPassages.size); size++) {
   recallUnits = recallUnits / gcd(recallUnits, size) * size;
 }
 
-function promptKey(input) {
+function normalizedWords(input) {
   // Split punctuation before normalizing aliases so it cannot hide an exposed phrase.
   const visibleInput = input.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '').normalize('NFKC');
   const words = visibleInput.match(/(?:[\p{L}\p{N}]\p{M}*)+/gu) ?? [];
-  let key = normalize(words.join(' '));
+  return normalize(words.join(' '));
+}
+
+function promptKey(input) {
+  let key = normalizedWords(input);
   for (const [alias, name] of compoundProjectAliases) key = key.replace(alias, name);
   return key;
 }
