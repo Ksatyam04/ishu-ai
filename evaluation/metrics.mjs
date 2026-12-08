@@ -10,8 +10,11 @@ const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject'
 const knownPassages = new Set(passageIds);
 const compoundProjectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
   const compactName = normalizedWords(name).replaceAll(' ', '');
-  return [...new Set([name, ...aliases].map(normalizedWords))]
-    .filter(alias => /^[a-z0-9]+(?: [a-z0-9]+)+$/u.test(alias) && alias.replaceAll(' ', '') === compactName)
+  const compactSpellings = [compactName, normalizedWords(name.replaceAll('&', ' and ')).replaceAll(' ', '')];
+  const spellings = new Set([...compactSpellings, name, ...aliases].map(normalizedWords));
+  return [...spellings]
+    .filter(alias => alias !== compactName && /^[a-z0-9]+(?: [a-z0-9]+)*$/u.test(alias) &&
+      compactSpellings.includes(alias.replaceAll(' ', '')))
     .map(alias => [new RegExp(`(?<!\\S)${alias}(?!\\S)`, 'gu'), compactName]);
 });
 

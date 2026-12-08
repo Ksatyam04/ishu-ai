@@ -29,7 +29,9 @@ An earlier development checkpoint measured 19/21 intent, 16/18 navigation and fu
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-08, the fingerprint command succeeded on the comparison-order revision after verification of both mission-pack files covering 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The private evaluation directory remained absent and the probe reserved no attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-08, the fingerprint command succeeded after verification of both mission-pack files covering 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The probe created neither a dataset directory nor an attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+An overlap regression reproduced the gate accepting `Show Office & Inventory Management`, a variant of the exposed browser fixture `Show Office and Inventory Management`. The updated gate rejects the ampersand and compact spellings before creating an attempt or report. All 39 project tests passed. Project verification reproduced the 23/23 intent, 20/20 navigation and full recall@5 on 11 judged development queries, and the 19-file build totaled 207,069 uncompressed bytes. Local Chrome acceptance passed across four workstation viewports and verified the desktop and mobile conversation journeys and the preview's private path boundary.
 
 ## Earlier evaluation gate regressions
 
