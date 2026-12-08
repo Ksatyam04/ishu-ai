@@ -1,26 +1,64 @@
 import { createHash } from 'node:crypto';
-import { mkdir, copyFile, readFile, readdir, lstat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, lstat, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateProfile } from './validate-profile.mjs';
-import { publicProfile } from '../site/profile.mjs';
-import { previews } from '../site/project-evidence.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const allowed = new Set(['index.html', 'styles.css', 'mark.svg', 'app.mjs', 'intelligence.mjs',
   'catalog.mjs', 'profile.mjs', 'speech.mjs', 'state.mjs', 'core.mjs', 'sound.mjs', 'project-evidence.mjs',
   'knowledge/live-project-registry.json', 'knowledge/snapshot.json', 'knowledge/public-profile.json', 'media/ishu-welcome.ogg']);
-validateProfile(publicProfile);
 const studioHash = '0c4390eabc85d7a98d5930fe75fa4809169353fa6aab931848d72472afb3926b';
-const images = new Map(Object.values(previews).map(image => [image.path, image.sha256]));
-for (const path of images.keys()) allowed.add(path);
 const privateMarkers = /(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(?:ql)?:\/\/[^\s:/@]+:[^\s/@]+@)/i;
 const budget = 220 * 1024;
+const sourceRoot = join(root, 'site');
+const outputRoot = join(root, 'dist');
+const assetDirectories = ['knowledge', 'media'];
+
+async function requireDirectory(path) {
+  if (!(await lstat(path)).isDirectory()) throw new Error('Invalid public build directory.');
+}
+
+async function sourceFile(relative) {
+  const source = join(sourceRoot, relative);
+  const info = await lstat(source);
+  if (!info.isFile() || info.nlink !== 1) throw new Error('Invalid public build input.');
+  return source;
+}
+
+async function inventory(path, prefix = '') {
+  await requireDirectory(path);
+  for (const item of await readdir(path, { withFileTypes: true })) {
+    const relative = prefix + item.name;
+    const child = join(path, item.name);
+    if (item.isDirectory() && assetDirectories.includes(relative)) await inventory(child, relative + '/');
+    else if (!item.isFile() || !allowed.has(relative) || (await lstat(child)).nlink !== 1) {
+      throw new Error('Unexpected file in deployment output.');
+    }
+  }
+}
+
+await requireDirectory(sourceRoot);
+for (const directory of assetDirectories) await requireDirectory(join(sourceRoot, directory));
+for (const file of ['profile.mjs', 'knowledge/public-profile.json', 'project-evidence.mjs']) {
+  await sourceFile(file);
+}
+const { validateProfile } = await import('./validate-profile.mjs');
+const { publicProfile } = await import('../site/profile.mjs');
+const { previews } = await import('../site/project-evidence.mjs');
+validateProfile(publicProfile);
+const images = new Map(Object.values(previews).map(image => [image.path, image.sha256]));
+if ([...images.keys()].some(path => !/^media\/preview-[a-z]+\.jpg$/.test(path))) {
+  throw new Error('Invalid reviewed preview path.');
+}
+for (const path of images.keys()) allowed.add(path);
+
+await mkdir(outputRoot, { recursive: true });
+await inventory(outputRoot);
+
+const assets = new Map();
 let size = 0;
 for (const relative of allowed) {
-  const source = join(root, 'site', relative);
-  if (!(await lstat(source)).isFile() || (await lstat(source)).isSymbolicLink()) throw new Error('Invalid public build input.');
-  const data = await readFile(source);
+  const data = await readFile(await sourceFile(relative));
   if (relative === 'media/ishu-welcome.ogg') {
     if (data.length > 65536 || createHash('sha256').update(data).digest('hex') !== studioHash) {
       throw new Error('The reviewed studio recording does not match its approved hash.');
@@ -31,17 +69,14 @@ for (const relative of allowed) {
     }
   } else if (privateMarkers.test(data.toString('utf8'))) throw new Error('Sensitive value found in a public build input.');
   size += data.byteLength;
-  const to = join(root, 'dist', relative);
-  await mkdir(dirname(to), { recursive: true });
-  await copyFile(source, to);
+  if (size > budget) throw new Error('Public static budget exceeded.');
+  assets.set(relative, data);
 }
-async function inventory(path, prefix = '') {
-  for (const item of await readdir(path, { withFileTypes: true })) {
-    const relative = prefix + item.name;
-    if (item.isDirectory() && ['knowledge', 'media'].includes(relative)) await inventory(join(path, item.name), relative + '/');
-    else if (!item.isFile() || !allowed.has(relative)) throw new Error('Unexpected file in deployment output: ' + relative);
-  }
+
+for (const [relative, data] of assets) {
+  const target = join(outputRoot, relative);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, data);
 }
-await inventory(join(root, 'dist'));
-if (size > budget) throw new Error('Public static budget exceeded.');
+await inventory(outputRoot);
 console.log('Validated static build:', allowed.size, 'files,', size, 'uncompressed bytes.');

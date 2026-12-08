@@ -28,6 +28,9 @@ for (const image of Object.values(previews)) {
   assert.match(capture.headers.get('content-type'), /^image\/jpeg\b/i);
   assert.equal(createHash('sha256').update(Buffer.from(await capture.arrayBuffer())).digest('hex'), image.sha256, image.path);
 }
-const absent = await fetch(new URL('private/monitor.py', base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
-assert.equal(absent.status, 404, 'private route must be absent');
+for (const path of ['private/monitor.py', 'private/data/status.json', '.portfolio/autopilot/state.json',
+  '.portfolio/autopilot/control.json', 'evidence/checks/sample.json', 'TASKS.json']) {
+  const absent = await fetch(new URL(path, base), { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+  assert.equal(absent.status, 404, 'private route must be absent: ' + path);
+}
 console.log('Verified public HTML, app, stylesheet, project snapshot and private boundary at', base.href);

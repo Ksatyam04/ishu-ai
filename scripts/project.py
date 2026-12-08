@@ -25,6 +25,11 @@ def main():
         result = subprocess.run([node, command], cwd=ROOT, check=False)
         if result.returncode:
             return result.returncode
+    if args.check == "test":
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "unittest", "discover", "-s", "private", "-p", "test_monitor.py"],
+            cwd=ROOT, check=False,
+        ).returncode
     return 0
 
 

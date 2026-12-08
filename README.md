@@ -25,6 +25,8 @@ Open the local URL printed by the preview server. The public renderer does not n
 
 Knowledge discovery is review-based. Run `npm run sync` to refresh approved public information and generate a local discovery queue.
 
+The [private Autopilot companion](private/README.md) runs locally with Python 3.12. It summarizes scoped task status, matched coordinator receipts and Windows scheduler metadata as JSON or standalone HTML. Run `python -m scripts.project test` for the public unit tests and synthetic companion tests. `npm run build` validates and copies the reviewed static assets into `dist/`, which is the only directory the Pages workflow uploads.
+
 Open **Projects** and choose a project to see what its public evidence supports. Flagship overviews show the release status, a design decision and trade-off, and the scope of the linked tests. **Architecture** lets you expand components and distinguish implementation evidence from design notes. Use **Compare with** or type a comparison request to see projects in order, with their technology, evidence and limitations. [Project evidence and browser verification](docs/PROJECT_EVIDENCE.md)
 
 `npm run evaluate` runs the development regressions and scores intent accuracy, exact interpreter navigation and passage recall@5 on a synthetic development diagnostic. Named project comparisons follow the order in which the visitor mentions the projects. The latest diagnostic matched 23 of 23 intent labels and 20 of 20 navigation labels, with full recall@5 on 11 of 11 judged prompts. All three development targets were met. [Scores and observed errors](docs/QUALITY_EVALUATION_REPORT.md)

@@ -8,7 +8,7 @@ flowchart LR
     Pages --> Public[Public ISHU]
     Public --> Rank[BM25 and session context]
     Rank --> Actions[Validated presentation actions]
-    Local[Local Autopilot records] --> Companion[Private loopback companion]
+    Local[Local Autopilot records and Windows scheduler] --> Companion[Private CLI and offline HTML]
 ```
 
 The public app uses a small static module graph and a reviewed catalog. BM25 ranks actual project terms and architecture passages. Templates and deterministic actions operate only on validated project identifiers. Browser voice is a separate adapter. Pages has no runtime credentials.
@@ -19,4 +19,4 @@ The evaluator calls the public interpreter and scores BM25 retrieval over the fo
 
 The evaluator and its development fixtures live outside the Pages build. The holdout requires human approval for the exact dataset and evaluator fingerprint. It checks for a prior attempt or report before opening the private inputs and rejects invalid case fields before reserving an attempt. The runner rejects normalized overlaps with bundled development and scorer fixtures, shared regression inputs including browser catalog searches, direct prompt literals from browser and interpreter checks, generated profile score questions and example command attributes in `site/index.html`. It removes Unicode format controls and default-ignorable code points, applies Unicode compatibility normalization and extracts letters and numbers with their attached marks. It then normalizes technical terms and maps whole project aliases and display names to a common form. Spaces inside names and aliases are optional for screening, including in the display-name form that spells `&` as `and`. The runner verifies the local mission pack's two exposed conversation files against their manifest digests and checks every turn against the holdout prompts. The fingerprint binds the repository and pack inputs along with the Node, V8, ICU and Unicode versions, platform and CPU architecture. Case-level errors stay in the local report. The command prints aggregate metrics.
 
-Private modules live separately. Deployment enumerates allowed files from `site/`; internal Autopilot data stays on the machine. The native PostgreSQL service is reserved for future private persistence under separately scoped roles.
+The private CLI reads the workspace's scoped Autopilot state and task ledgers, matches successful check records against coordinator receipt digests, and selects operational metadata from one registered Windows task. JSON and offline HTML share the same filtered summary. The public builder checks the source and output directories, validates the allowlisted files and writes their validated bytes to `dist/`. Pages uploads that directory. The native PostgreSQL service is reserved for future private persistence under separately scoped roles.
