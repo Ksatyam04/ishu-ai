@@ -6,7 +6,7 @@ import { interpret, normalize, passageIds, retrieve, safeAction } from '../site/
 export const targets = Object.freeze({ intent: 0.90, navigation: 0.95, recallAt5: 0.90 });
 const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'compare',
   'demo', 'profile', 'project', 'projects', 'unsupported']);
-const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages']);
+const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject', 'relevantPassages', 'comparisonIds']);
 const knownPassages = new Set(passageIds);
 const compoundProjectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
   const compactName = normalize(name);
@@ -49,6 +49,13 @@ function validAction(action) {
   return validated !== null && isDeepStrictEqual(action, validated);
 }
 
+function validComparison(row) {
+  if (row.intent !== 'compare') return !Object.hasOwn(row, 'comparisonIds');
+  const ids = row.comparisonIds;
+  return row.action?.type === 'projects' && Array.isArray(ids) && ids.length >= 2 &&
+    new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && (byId[id] || earlierById[id]));
+}
+
 export function validateCases(cases, developmentInputs = []) {
   if (!Array.isArray(cases) || !cases.length) throw new Error('Expected a nonempty list of evaluation cases.');
   const ids = new Set();
@@ -65,6 +72,7 @@ export function validateCases(cases, developmentInputs = []) {
     if (Object.keys(row).some(field => !caseFields.has(field))) {
       throw new Error(`Unknown case field at row ${index + 1}.`);
     }
+    if (!validComparison(row)) throw new Error(`Invalid comparison labels at row ${index + 1}.`);
     const prompt = promptKey(row.input);
     if (!prompt || prompts.has(prompt)) throw new Error(`Blank or overlapping prompt at row ${index + 1}.`);
     const relevant = row.relevantPassages;
@@ -108,13 +116,17 @@ export function measure(cases) {
     else error.intent = { expected: row.intent, actual: result.intent };
 
     const actionMatches = isDeepStrictEqual(result.action, row.action);
+    const expectedComparison = row.comparisonIds ?? null;
+    const actualComparison = result.comparisonIds ?? null;
+    const comparisonMatches = isDeepStrictEqual(actualComparison, expectedComparison);
     if (row.action !== null) {
       navigationCases++;
-      if (actionMatches) correctActions++;
+      if (actionMatches && comparisonMatches) correctActions++;
     } else if (!actionMatches) {
       unexpectedActions++;
     }
     if (!actionMatches) error.action = { expected: row.action, actual: result.action };
+    if (!comparisonMatches) error.comparison = { expected: expectedComparison, actual: actualComparison };
 
     if (row.relevantPassages !== null) {
       const topFive = retrieve(row.input).slice(0, 5).map(({ document }) => document.passageId);

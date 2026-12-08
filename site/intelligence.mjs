@@ -91,6 +91,11 @@ export function interpret(input, context = {}) {
     citations: [...new Set(ids)].filter(id => byId[id] || earlierById[id])
       .map(id => ({ label: (byId[id] ?? earlierById[id]).name, url: repoLink(id) })),
   });
+  const compare = pair => {
+    const comparisonIds = pair.map(project => project.id);
+    return { ...reply(pair.map(project => project.name + ' — ' + project.summary).join(' '),
+      { type: 'projects' }, comparisonIds, 'compare'), comparisonIds };
+  };
   if (!text) return reply('Ask about a project, an architecture or Satyam’s public engineering work.');
   if (text.length > 480 || privateRequest.test(text) || externalSend.test(text) || /https?:|javascript:|file:|execute|shell commands?/u.test(text)) {
     return reply('I can help with approved public project information. Private details and external commands are outside this experience.', null, [], 'unsupported');
@@ -133,10 +138,7 @@ export function interpret(input, context = {}) {
     const named = [...earlier, ...explicit];
     const previous = earlierById[context.project] ?? byId[context.project];
     const pair = named.length === 1 && previous && named[0] !== previous ? [previous, ...named] : named;
-    if (pair.length >= 2) {
-      return { ...reply(pair.map(item => item.name + ' — ' + item.summary).join(' '), { type: 'projects' },
-        pair.map(item => item.id), 'compare'), comparisonIds: pair.map(item => item.id) };
-    }
+    if (pair.length >= 2) return compare(pair);
   }
   if (explicit.length + earlier.length > 1 && earlier.length) {
     return reply('Which project should I open first?', { type: 'projects' }, [], 'clarify');
@@ -168,7 +170,7 @@ export function interpret(input, context = {}) {
   const grounded = best && best[1] >= 0.7 && (!ranked[1] || best[1] >= ranked[1][1] * 1.2) ? byId[best[0]] : null;
   if (/compare|difference|तुलना/u.test(text)) {
     const pair = explicit.length > 1 ? explicit : /machine learning|sensor/u.test(text) && /\bai\b|retrieval/u.test(text) ? [byId['sentinel-signals'], byId.evidenceos] : [];
-    if (pair.length > 1) return reply(pair.map(project => project.name + ' — ' + project.summary).join(' '), { type: 'projects' }, pair.map(project => project.id), 'compare');
+    if (pair.length > 1) return compare(pair);
     return reply('Which two projects should I compare?', { type: 'projects' }, [], 'clarify');
   }
   if (!explicit.length && about.test(text)) return { ...reply(ownerOverview(), { type: 'home' }, [], 'profile'),

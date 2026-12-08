@@ -2,12 +2,12 @@
 
 ## Development evaluation
 
-The local run on 2026-12-08 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic had zero case errors and zero unexpected actions. All data used in this run was available during development.
+The local run on 2026-12-08 with Node 24.18.0 matched all 36 intent labels and all 14 expected destination IDs in the original regression set. The synthetic development diagnostic checked ordered comparison IDs and had zero case errors and zero unexpected actions. All data used in this run was available during development.
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
 | Intent accuracy | 21/21 (100%) | 90% | Met |
-| Exact navigation accuracy | 18/18 (100%) | 95% | Met |
+| Exact navigation accuracy, including comparison order | 18/18 (100%) | 95% | Met |
 | Mean passage recall@5 | 100% across 11 queries | 90% | Met |
 
 The prior development checkpoint measured 19/21 intent, 16/18 navigation and full recall on 10/11 judged queries. It missed the navigation target. These three previously recorded errors did not reproduce at the current checkpoint.
@@ -21,6 +21,8 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 ## Independent holdout status
 
 The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-08, the fingerprint command succeeded after verification of both mission-pack files covering 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The private evaluation directory remained absent and the probe reserved no attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+The comparison regression initially scored both synthetic actions as correct even though one returned the projects in reverse label order. With ordered IDs in the scorer, it records that case error and credits 1 of 2 actions, below the 95% navigation target in that fixture. Both comparison routes now supply their canonical IDs. All 39 project tests passed and the static build contained 19 allowlisted files totaling 206,301 uncompressed bytes. The first local Chrome acceptance run failed at the initial canvas paint check. The retry passed all four viewports, the profile and project journeys, studio playback and stop, and the preview's private path check.
 
 In a synthetic gate regression, `Open Book-Wise` passed screening despite the exposed browser prompt `Open BookWise`. Screening now folds spacing variants of catalog aliases. The regression rejects the BookWise variant and the equivalent `Bill Sense` and `BillSense` forms before creating an attempt or report. All 38 tests passed. Project verification reproduced the development scores and validated 19 allowlisted files totaling 206,358 uncompressed bytes. Local Chrome acceptance passed at four viewports and verified the profile and project journeys, voice controls, studio audio playback and stop, and the preview's private-route check.
 

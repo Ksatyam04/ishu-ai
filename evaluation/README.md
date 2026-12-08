@@ -7,10 +7,10 @@ Run `npm run evaluate` with Node 24. The original `development.json` regression 
 | Metric | Scoring | Target |
 | --- | --- | --- |
 | Intent accuracy | Exact intent across all cases | 90% |
-| Navigation accuracy | Exact validated action, including its destination ID where applicable, among cases that expect an action | 95% |
+| Navigation accuracy | Exact validated action and destination, including ordered comparison IDs, among cases that expect an action | 95% |
 | Recall@5 | Mean per-query fraction of labeled relevant passages in the five highest-scored catalog passages | 90% |
 
-Cases that expect no action contribute to intent accuracy. Any action they produce is reported in `unexpectedActions` and the error list. Recall scores cases with at least one relevance judgment. A case with five or fewer positive-scoring results uses all those results. Recall measures BM25 retrieval across the four flagship projects indexed by the interpreter before project selection. The target comparison uses the exact mean of the per-query recall fractions. Navigation measures the interpreter action for flagship and earlier projects. Browser rendering, scene-specific commands, comparison participants and history state have separate checks.
+Cases that expect no action contribute to intent accuracy. Any action they produce is reported in `unexpectedActions` and the error list. Recall scores cases with at least one relevance judgment. A case with five or fewer positive-scoring results uses all those results. Recall measures BM25 retrieval across the four flagship projects indexed by the interpreter before project selection. The target comparison uses the exact mean of the per-query recall fractions. Navigation measures the interpreter action for flagship and earlier projects. Comparison mismatches record the expected and actual ordered IDs in the case errors. Browser rendering, scene-specific commands and history state have separate checks.
 
 ## Independent holdout
 
@@ -36,6 +36,7 @@ Save both JSON files as UTF-8. An optional UTF-8 byte order mark is accepted and
 | `input` | Original synthetic prompt |
 | `intent` | Expected intent from `answer`, `architecture`, `back`, `clarify`, `code`, `compare`, `demo`, `profile`, `project`, `projects`, `unsupported` |
 | `action` | Exact action object or `null`. Examples include `{"type":"architecture","id":"commerceiq"}`, `{"type":"earlier-project","legacyId":"bookwise"}` and `{"type":"projects"}` |
+| `comparisonIds` | Required when `intent` is `compare`, with `action` set to `{"type":"projects"}`. Supply at least two distinct known project IDs in the expected display order. Omit it from other cases. |
 | `selectedProject` | Optional known flagship or earlier project ID for a contextual prompt |
 | `relevantPassages` | Unique relevant passage IDs, or `null` when recall is unscored |
 

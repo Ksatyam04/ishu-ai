@@ -57,6 +57,28 @@ test('scoring checks the destination and contextual identity of earlier project 
   }
 });
 
+test('navigation scores the ordered project IDs behind a comparison action', () => {
+  const contextual = { id: 'contextual-comparison', input: 'Compare it with CommerceIQ', selectedProject: 'bookwise',
+    intent: 'compare', action: { type: 'projects' }, comparisonIds: ['commerceiq', 'bookwise'], relevantPassages: null };
+  const inferred = { id: 'inferred-comparison', input: 'Compare the machine learning and AI projects',
+    intent: 'compare', action: { type: 'projects' }, comparisonIds: ['sentinel-signals', 'evidenceos'],
+    relevantPassages: ['sentinel-signals/overview'] };
+  const result = measure([contextual, inferred]);
+  assert.equal(result.intent.sum, 2);
+  assert.equal(result.navigation.sum, 1);
+  assert.equal(result.navigation.meetsTarget, false);
+  assert.deepEqual(result.errors.map(({ id, comparison }) => ({ id, comparison })), [{ id: contextual.id,
+    comparison: { expected: ['commerceiq', 'bookwise'], actual: ['bookwise', 'commerceiq'] } }]);
+
+  validateCases([contextual, inferred]);
+  const { comparisonIds, ...withoutIds } = contextual;
+  for (const invalid of [withoutIds, { ...contextual, comparisonIds: ['bookwise', 'bookwise'] },
+    { ...contextual, comparisonIds: ['bookwise', 'unknown'] },
+    { ...contextual, action: null }, { ...contextual, intent: 'projects' }]) {
+    assert.throws(() => validateCases([invalid, inferred]), /Invalid comparison labels at row 1/);
+  }
+});
+
 test('the holdout fingerprint binds interpreter project evidence bytes', async t => {
   const work = fileURLToPath(new URL('../test-results/', import.meta.url));
   await mkdir(work, { recursive: true });
