@@ -40,7 +40,7 @@ export async function systemFingerprint(exposedCorpus) {
   const { node, v8, icu, unicode } = process.versions;
   const runtime = { node, v8, icu, unicode, platform: process.platform, arch: process.arch };
   const files = [
-    'site/intelligence.mjs', 'site/catalog.mjs', 'site/profile.mjs', 'site/project-evidence.mjs',
+    'site/intelligence.mjs', 'site/catalog.mjs', 'site/profile.mjs', 'site/project-evidence.mjs', 'site/speech.mjs',
     'site/knowledge/public-profile.json', examplePage, 'scripts/evaluate.mjs',
     'evaluation/metrics.mjs', 'evaluation/holdout.mjs', 'evaluation/scoring-fixtures.mjs',
     'evaluation/regression-prompts.mjs', 'evaluation/development.json', 'evaluation/diagnostic.json',

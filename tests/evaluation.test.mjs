@@ -82,7 +82,7 @@ test('navigation scores the ordered project IDs behind a comparison action', () 
   }
 });
 
-test('the holdout fingerprint binds interpreter project evidence bytes', async t => {
+test('the holdout fingerprint binds project evidence and voice pronunciation bytes', async t => {
   const work = fileURLToPath(new URL('../test-results/', import.meta.url));
   await mkdir(work, { recursive: true });
   const checkout = await mkdtemp(join(work, '.fingerprint-'));
@@ -92,10 +92,13 @@ test('the holdout fingerprint binds interpreter project evidence bytes', async t
 
   const evaluator = await import(pathToFileURL(join(checkout, 'evaluation', 'holdout.mjs')));
   const exposedCorpus = { digests: [] }; // The pack bytes are held constant in this regression.
-  const original = await evaluator.systemFingerprint(exposedCorpus);
-  const projectEvidence = join(checkout, 'site', 'project-evidence.mjs');
-  await writeFile(projectEvidence, '\n// Synthetic freeze change.\n', { flag: 'a' });
-  assert.notEqual(await evaluator.systemFingerprint(exposedCorpus), original);
+  let previous = await evaluator.systemFingerprint(exposedCorpus);
+  for (const file of ['project-evidence.mjs', 'speech.mjs']) {
+    await writeFile(join(checkout, 'site', file), '\n// Synthetic freeze change.\n', { flag: 'a' });
+    const current = await evaluator.systemFingerprint(exposedCorpus);
+    assert.notEqual(current, previous, file);
+    previous = current;
+  }
 });
 
 test('the holdout gate requires review, rejects altered and overlapping inputs, and scores once', async t => {
@@ -207,7 +210,8 @@ test('the holdout gate requires review, rejects altered and overlapping inputs, 
   await assert.rejects(readFile(attemptPath), { code: 'ENOENT' });
   await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
 
-  for (const input of ['SHOW CommerceIQ!', 'Show commerce eye q', 'Open ops led jer', 'Open Sentinel Signals',
+  for (const input of ['SHOW CommerceIQ!', 'Show commerce eye q', 'Show Commerce I Q', 'Show Commerce I.Q.',
+    'Open ops led jer', 'Open Sentinel Signals',
     'Compare CommerceIQ with BookWise', 'Show stock register', 'Return to the previous view',
     'How does the out.box design separate database updates from retries?',
     'How does CommerceIQ tie a rejected line back to its original spreadsheet-position?',

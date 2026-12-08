@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { byId, earlierById } from '../site/catalog.mjs';
 import { interpret, normalize, passageIds, retrieve, safeAction } from '../site/intelligence.mjs';
+import { speechPhrases } from '../site/speech.mjs';
 
 export const targets = Object.freeze({ intent: 0.90, navigation: 0.95, recallAt5: 0.90 });
 const intents = new Set(['answer', 'architecture', 'back', 'clarify', 'code', 'compare',
@@ -10,7 +11,7 @@ const caseFields = new Set(['id', 'input', 'intent', 'action', 'selectedProject'
 const knownPassages = new Set(passageIds);
 const projectAliases = [...Object.values(byId), ...Object.values(earlierById)].flatMap(({ name, aliases }) => {
   const compactName = normalizedWords(name).replaceAll(' ', '');
-  const forms = [name, name.replaceAll('&', ' and '), ...aliases].map(normalizedWords);
+  const forms = [name, name.replaceAll('&', ' and '), ...aliases, speechPhrases(name).join(' ')].map(normalizedWords);
   return forms.map(form => [form, compactName]);
 });
 const projectNamesByAlias = new Map(projectAliases.map(([alias, name]) => [alias.replaceAll(' ', ''), name]));
