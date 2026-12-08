@@ -114,7 +114,8 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 }
 .scene-list strong { font-size: clamp(1.05rem, 1.65vw, 1.5rem); font-weight: 500; overflow-wrap: anywhere; }
 .scene-list span { color: var(--muted); font-size: .875rem; }
-#workspace:is([data-view="portfolio"], [data-view="project"], [data-view="earlier-project"]) #scene {
+#workspace:is([data-view="portfolio"], [data-view="project"], [data-view="earlier-project"],
+  [data-view="architecture"], [data-view="comparison"], [data-view="code"], [data-view="demo"]) #scene {
   color-scheme: light;
   --text: #201b18;
   --muted: #625650;
@@ -125,7 +126,8 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
   color: var(--text);
   border: 0;
 }
-#workspace:is([data-view="portfolio"], [data-view="project"], [data-view="earlier-project"]) #scene h2 {
+#workspace:is([data-view="portfolio"], [data-view="project"], [data-view="earlier-project"],
+  [data-view="architecture"], [data-view="comparison"], [data-view="code"], [data-view="demo"]) #scene h2 {
   font-family: Georgia, 'Times New Roman', serif;
   letter-spacing: -.045em;
 }
@@ -163,6 +165,33 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 .project-case dl { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: .65rem 1.05rem; margin: 0; }
 .project-case dt { font-weight: 620; }
 .project-case dd { margin: 0; }
+.scene-content .project-lede { font-size: clamp(1.1rem, 1.6vw, 1.35rem); line-height: 1.45; }
+.scene-content .project-status {
+  width: fit-content; margin: 0 0 .9rem; padding: .24rem .6rem; background: var(--elevated);
+  border-inline-start: 3px solid var(--accent); font-size: .875rem; font-weight: 650;
+}
+.compare-picker {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .55rem; max-width: 28rem;
+}
+.compare-picker label { grid-column: 1 / -1; font-weight: 620; }
+.compare-picker select {
+  min-width: 0; min-height: 44px; padding: .35rem .55rem; color: var(--text); background: var(--elevated);
+  border: 1px solid var(--outline); border-radius: 4px;
+}
+.architecture-flow { max-width: 48rem; padding-inline-start: 1.65rem; }
+.architecture-flow li::marker { font-weight: 650; color: var(--muted); }
+.architecture-flow summary { min-height: 34px; font-weight: 620; }
+.component-kind { display: inline-block; margin-inline-start: .65rem; color: var(--muted); font-size: .875rem; }
+.comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35rem; }
+.comparison-project { min-width: 0; border-top: 1px solid var(--outline); padding-top: .75rem; }
+.comparison-project h3 {
+  color: var(--text); margin: 0; font: 500 clamp(1.35rem, 2.4vw, 2rem)/1.15 Georgia, serif; overflow-wrap: anywhere;
+}
+.comparison-project h3 + p { margin: .3rem 0 .65rem; }
+.comparison-project dl { margin: 0 0 1rem; }
+.comparison-project dt { font-weight: 620; }
+.comparison-project dd { margin: .12rem 0 .6rem; }
+.comparison-project .scene-links { align-items: center; }
 .scene-content details { border-bottom: 1px solid var(--outline); padding: .75rem 0; }
 .scene-content summary { cursor: pointer; color: var(--text); }
 .scene-content ul { padding-left: 1.4rem; }
@@ -216,9 +245,10 @@ noscript { position: absolute; left: var(--gutter); bottom: .8rem; }
   .scene-list button { grid-template-columns: minmax(0, 54%) minmax(0, 1fr); min-height: 3.55rem; }
   .scene-list span { font-size: .8rem; }
   .scene-header button { padding-inline: .55rem; }
+  .scene-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   [data-view="portfolio"] #scene { bottom: calc(var(--dock-bottom) + 6.95rem); }
   [data-view="portfolio"] .conversation { width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-  .showcase-demos, .showcase-index { grid-template-columns: 1fr; }
+  .showcase-demos, .showcase-index, .comparison-grid { grid-template-columns: 1fr; }
   .showcase-demos .showcase-entry { grid-template-columns: minmax(0, 36%) 1fr; grid-template-rows: auto auto auto; gap: 0 .7rem; align-items: center; }
   .showcase-demos .project-preview { grid-row: span 3; }
   .showcase-demos .showcase-entry + .showcase-entry { border-top: 1px solid var(--outline); padding-top: .45rem; }
@@ -226,6 +256,7 @@ noscript { position: absolute; left: var(--gutter); bottom: .8rem; }
   .project-search p { font-size: .8125rem; }
   .project-case dl { grid-template-columns: 1fr; gap: .1rem; }
   .project-case dd + dt { margin-top: .6rem; }
+  .component-kind { display: block; margin-inline-start: 1.2rem; }
   .showcase-entry p { margin-top: .35rem; }
 }
 @media (max-height: 520px) {

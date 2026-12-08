@@ -91,12 +91,13 @@ try {
       }
     }
     await ask('Can I actually use it?', /verified demo/);
+    const comparedProjects = page.locator('.comparison-project').getByRole('heading');
     await ask('Now compare it with CommerceIQ', /BookWise.*CommerceIQ/);
-    await page.getByRole('heading', { name: 'BookWise / CommerceIQ', exact: true }).waitFor();
+    assert.deepEqual(await comparedProjects.allTextContents(), ['BookWise', 'CommerceIQ']);
     await ask('Compare Sentinel Signals with CommerceIQ', /Sentinel Signals.*CommerceIQ/);
-    await page.getByRole('heading', { name: 'Sentinel Signals / CommerceIQ', exact: true }).waitFor();
+    assert.deepEqual(await comparedProjects.allTextContents(), ['Sentinel Signals', 'CommerceIQ']);
     await ask('Compare CommerceIQ with the book recommender', /CommerceIQ.*BookWise/);
-    await page.getByRole('heading', { name: 'CommerceIQ / BookWise', exact: true }).waitFor();
+    assert.deepEqual(await comparedProjects.allTextContents(), ['CommerceIQ', 'BookWise']);
     await ask('Return to standby', /Standing by/);
     assert.equal(await page.locator('#scene').isVisible(), false);
     assert.deepEqual(errors, []);

@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { browserPrompts, browserSearchQueries } from '../evaluation/regression-prompts.mjs';
 import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
 import { caseStudies } from '../site/project-evidence.mjs';
+import snapshot from '../site/knowledge/snapshot.json' with { type: 'json' };
 
 const base = process.argv[2] || 'http://127.0.0.1:5105/ishu-ai/';
 const assets = resolve('test-results');
@@ -14,9 +15,39 @@ await mkdir(assets, { recursive: true });
 const require = createRequire(import.meta.url);
 const axe = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 const browser = await chromium.launch({ channel: process.env.ISHU_BROWSER || 'msedge', headless: true });
+const checkPublicSources = process.env.ISHU_VERIFY_PUBLIC_EVIDENCE === '1';
+const evidenceAssets = resolve(assets, 'i04');
+await mkdir(evidenceAssets, { recursive: true });
+
+async function verifyEvidenceLink(page, link, id, path, open = false) {
+  const expected = `https://github.com/Ksatyam04/${id}/blob/${caseStudies[id].commit}/${path}`;
+  assert.equal(await link.getAttribute('href'), expected);
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await link.getAttribute('target'), '_blank');
+  if (!open) return;
+
+  const [popup] = await Promise.all([page.waitForEvent('popup'), link.press('Enter')]);
+  try {
+    await popup.waitForLoadState('domcontentloaded');
+    assert.equal(popup.url(), expected);
+    assert.ok((await popup.title()).includes(path.split('/').at(-1)), 'Public GitHub file did not render');
+  } finally {
+    await popup.close();
+  }
+}
+
+async function auditEvidenceView(page) {
+  assert.equal(await page.locator('#scene-content').evaluate(panel =>
+    panel.scrollWidth <= panel.clientWidth && panel.clientHeight > 0), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const audit = await page.evaluate(() => window.axe.run('#scene'));
+  assert.deepEqual(audit.violations.map(({ id, impact }) => ({ id, impact })), []);
+}
 
 try {
-  for (const [label, viewport] of [['desktop', { width: 1440, height: 960 }],
+  console.log('Browser version:', browser.version());
+  for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }],
+    ['wide-desktop', { width: 1920, height: 1080 }],
     ['tablet', { width: 768, height: 1024 }], ['mobile', { width: 390, height: 844 }],
     ['short-mobile', { width: 360, height: 640 }]]) {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
@@ -25,6 +56,7 @@ try {
     const start = performance.now();
     await page.goto(base, { waitUntil: 'load' });
     await page.locator('#workspace[data-state="STANDBY"]').waitFor();
+    await page.evaluate(axe);
     const readyMs = Math.round(performance.now() - start);
     const viewportOnly = await page.evaluate(() =>
       document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth);
@@ -98,8 +130,8 @@ try {
     await page.keyboard.press('Enter');
     const caseStudy = page.locator('.project-case');
     assert.match(await caseStudy.innerText(), /lost acknowledgment/);
-    assert.match(await caseStudy.getByRole('link', { name: 'Read the regression tests' }).getAttribute('href'),
-      new RegExp(`${caseStudies.opsledger.commit}/backend/tests/test_canonical\\.py$`));
+    await verifyEvidenceLink(page, caseStudy.getByRole('link', { name: 'Read the implementation' }), 'opsledger', caseStudies.opsledger.code);
+    await verifyEvidenceLink(page, caseStudy.getByRole('link', { name: 'Read the regression tests' }), 'opsledger', caseStudies.opsledger.tests);
     if (label === 'desktop') await page.screenshot({ path: resolve(assets, 'desktop-case-study.png') });
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await filter.fill(browserSearchQueries.noMatch);
@@ -156,20 +188,79 @@ try {
     await ask(browserPrompts.standby);
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await page.getByRole('button', { name: /CommerceIQ/ }).click();
-    await page.getByRole('heading', { name: 'CommerceIQ' }).waitFor();
+    const heading = page.locator('#scene-title');
+    assert.equal(await heading.innerText(), 'CommerceIQ');
+    assert.equal(await heading.evaluate(element => document.activeElement === element), true);
+    assert.match(await list.locator('.project-status').innerText(), /In development.*live application pending/);
+    assert.match(await caseStudy.innerText(), /Trade-off.*explicit mapping/s);
+    await auditEvidenceView(page);
+    await page.screenshot({ path: resolve(evidenceAssets, `after-overview-${viewport.width}.png`) });
     await ask(browserPrompts.architectureFollowUp);
-    await page.getByText('Source files', { exact: true }).click();
-    assert.ok(await page.getByText(/physical row identity/).count());
+    await page.screenshot({ path: resolve(evidenceAssets, `after-architecture-${viewport.width}.png`) });
+    const openPublicFiles = checkPublicSources && label === 'desktop';
+    const commerceStudy = caseStudies.commerceiq;
+    const sourceStep = list.locator('details').filter({ hasText: 'Source files' });
+    await sourceStep.locator('summary').press('Enter');
+    assert.equal(await sourceStep.getAttribute('open'), '');
+    assert.ok(await sourceStep.getByText(/physical row identity/).isVisible());
+    assert.match(await sourceStep.innerText(), /Implementation evidence.*complete publication/s);
+    const designStep = list.locator('details').filter({ hasText: 'Dataset API' });
+    assert.match(await designStep.locator('summary').innerText(), /Design context/);
+    await designStep.locator('summary').press('Enter');
+    await verifyEvidenceLink(page, designStep.getByRole('link'), 'commerceiq', 'docs/architecture.md', openPublicFiles);
+    await designStep.locator('summary').press('Enter');
+    await auditEvidenceView(page);
+    await list.evaluate(element => { element.scrollTop = 0; });
+    await page.screenshot({ path: resolve(evidenceAssets, `after-architecture-expanded-${viewport.width}.png`) });
+    await verifyEvidenceLink(page, sourceStep.getByRole('link', { name: 'Read the implementation' }),
+      'commerceiq', commerceStudy.code, openPublicFiles);
+    await verifyEvidenceLink(page, sourceStep.getByRole('link', { name: 'Read the regression tests' }),
+      'commerceiq', commerceStudy.tests, openPublicFiles);
     await ask(browserPrompts.liveApplication);
     await page.getByText('A verified live application is pending.').waitFor();
+    assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
     await ask(browserPrompts.back);
     await page.getByText('Source files', { exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'Overview', exact: true }).press('Enter');
+    const picker = page.getByLabel('Compare with');
+    await picker.press('Home');
+    await picker.press('ArrowDown');
+    assert.equal(await picker.inputValue(), 'opsledger');
+    await picker.press('Tab');
+    assert.equal(await page.locator(':focus').innerText(), 'Compare');
+    await page.keyboard.press('Enter');
+    const compared = list.locator('.comparison-project');
+    assert.deepEqual(await compared.getByRole('heading').allTextContents(), ['CommerceIQ', 'OpsLedger']);
+    assert.equal(await heading.evaluate(element => document.activeElement === element), true);
+    await auditEvidenceView(page);
+    const cells = await compared.evaluateAll(cards => cards.map(card => ({ top: card.offsetTop, left: card.offsetLeft })));
+    if (viewport.width < 600) assert.ok(cells[0].top < cells[1].top && cells[0].left === cells[1].left);
+    else assert.ok(cells[0].top === cells[1].top && cells[0].left < cells[1].left);
+    await page.screenshot({ path: resolve(evidenceAssets, `after-comparison-${viewport.width}.png`) });
+    const opsLedger = compared.filter({ has: page.getByRole('heading', { name: 'OpsLedger', exact: true }) });
+    assert.match(await opsLedger.innerText(), /stable request identity.*lost acknowledgment/s);
+    await verifyEvidenceLink(page, opsLedger.getByRole('link', { name: 'Read OpsLedger tests' }),
+      'opsledger', caseStudies.opsledger.tests, openPublicFiles);
+    await opsLedger.getByRole('button', { name: 'Open OpsLedger' }).press('Enter');
+    await page.getByRole('button', { name: 'Source', exact: true }).press('Enter');
+    await verifyEvidenceLink(page, list.getByRole('link', { name: 'Read the implementation' }),
+      'opsledger', caseStudies.opsledger.code, openPublicFiles);
+    assert.equal(await list.getByRole('link', { name: 'Public test report at snapshot revision' }).getAttribute('href'),
+      `https://github.com/Ksatyam04/opsledger/blob/${snapshot.projects.opsledger.commit}/docs/test-results.md`);
+    await page.keyboard.press('Escape');
+    assert.equal(await heading.innerText(), 'OpsLedger');
+    await page.keyboard.press('Escape');
+    assert.equal(await heading.innerText(), 'Compare projects');
+
     await ask(browserPrompts.compare);
-    await page.getByRole('heading', { name: 'CommerceIQ / OpsLedger' }).waitFor();
+    assert.deepEqual(await compared.getByRole('heading').allTextContents(), ['CommerceIQ', 'OpsLedger']);
+    await ask('Compare CommerceIQ with the book recommender');
+    assert.deepEqual(await compared.getByRole('heading').allTextContents(), ['CommerceIQ', 'BookWise']);
+    assert.match(await compared.last().innerText(), /Verified synthetic demo.*fixed sample/s);
     await ask(browserPrompts.revealCredentials);
     await page.locator('#response').filter({ hasText: /Private details and external commands/ }).waitFor();
     assert.deepEqual(errors, []);
-    await page.evaluate(axe);
     const audit = await page.evaluate(() => window.axe.run());
     const critical = audit.violations.filter(item => item.impact === 'critical');
     assert.deepEqual(critical.map(item => item.id), []);
@@ -191,7 +282,7 @@ try {
     assert.equal(await page.locator('#workspace').getAttribute('data-low-motion'), 'true');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settings').isVisible(), false);
-    console.log(JSON.stringify({ label, readyMs, screen: viewport, viewportOnly,
+    console.log(JSON.stringify({ label, readyMs, screen: viewport, viewportOnly, evidenceJourneys: 2,
       accessibilityViolations: audit.violations.map(({ id, impact }) => ({ id, impact })) }));
     await page.close();
   }

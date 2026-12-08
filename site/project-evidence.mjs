@@ -22,6 +22,8 @@ export const previews = {
 export const caseStudies = {
   commerceiq: {
     title: 'Trace a total back to the spreadsheet',
+    component: 'Source files',
+    tradeoff: 'Fixed-point amounts make totals reproducible. Each import needs explicit mapping and precision rules.',
     decision: 'Keep the original row number and calculate signed amounts in fixed point. That lets a reviewer reconcile a return or rejected row with the source spreadsheet.',
     checks: 'The published suite covers exact CSV reconciliation, physical row lineage, and totals that are independent of the caller’s decimal precision.',
     boundary: 'This evidence covers ingestion and reconciliation. The complete publication and analytics workflow has its own acceptance criteria.',
@@ -31,6 +33,8 @@ export const caseStudies = {
   },
   opsledger: {
     title: 'Give retries a stable request identity',
+    component: 'Request gateway',
+    tradeoff: 'Canonical hashing makes equivalent requests comparable. Delivery still needs its own retry and acknowledgment handling.',
     decision: 'Canonicalize the adjustment before hashing it. Equivalent object key orders produce the same identity while meaningful array order is preserved.',
     checks: 'The published suite checks the exact serialized bytes and digest, equivalent key orders, and rejection of ambiguous JSON.',
     boundary: 'This evidence covers request identity. Approval, worker delivery, and recovery after a lost acknowledgment are separate workflow gates.',
@@ -40,6 +44,8 @@ export const caseStudies = {
   },
   'sentinel-signals': {
     title: 'Validate sensor cycles before modeling',
+    component: 'Archive intake',
+    tradeoff: 'Explicit channel and sample requirements catch incompatible inputs early. New sensor formats need compatibility checks before use.',
     decision: 'Validate the declared channels and sample shape at intake. Keep cycle context in rejections so a reviewer can track down incompatible inputs.',
     checks: 'The published suite exercises compatible samples, invalid manifests, and shape and size limits.',
     boundary: 'These checks cover archive validation. Model performance requires an independently evaluated held-out experiment.',
@@ -49,6 +55,8 @@ export const caseStudies = {
   },
   evidenceos: {
     title: 'Keep extracted text tied to its source',
+    component: 'Document intake',
+    tradeoff: 'Source anchors support document inspection. Extraction alone cannot establish whether a retrieved passage supports an answer.',
     decision: 'Retain headings and source anchors during extraction. Hash the upload for identity and discard active HTML before text goes downstream.',
     checks: 'The published suite checks source anchors, ignored active content, stable hashing and bounded parsing.',
     boundary: 'These checks cover document extraction. Ranking and answer support require separate retrieval and generation evaluations.',

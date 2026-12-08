@@ -1,6 +1,6 @@
 import { byId, earlierById, earlierProjects, owner, projects, selfProject } from './catalog.mjs';
 import { academicOverview, ownerOverview, publicProfile } from './profile.mjs';
-import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from './intelligence.mjs';
+import { interpret, normalize, rank, repoLink, safeAction } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
 import { createCore } from './core.mjs';
 import { sessionState, states } from './state.mjs';
@@ -193,24 +193,97 @@ function heading(kind, name) {
   title.textContent = name;
 }
 
+function factList(entries) {
+  const facts = node('dl');
+  for (const [label, value] of entries) facts.append(node('dt', label), node('dd', value));
+  return facts;
+}
+
+function evidenceLinks(project, study) {
+  const links = node('div', undefined, 'scene-links');
+  links.append(external('Read the implementation', studyLink(project, study, study.code)),
+    external('Read the regression tests', studyLink(project, study, study.tests)));
+  return links;
+}
+
+function studyLink(project, study, path) {
+  return `${repoLink(project.id)}/blob/${study.commit}/${path}`;
+}
+
 function renderCaseStudy(project, study) {
   const feature = node('section', undefined, 'project-case');
-  const facts = node('dl');
-  for (const [label, value] of [['Design decision', study.decision], ['Test evidence', study.checks],
-    ['Release scope', study.boundary]]) {
-    facts.append(node('dt', label), node('dd', value));
-  }
-  const base = `${repoLink(project.id)}/blob/${study.commit}/`;
-  const links = node('div', undefined, 'scene-links');
-  links.append(external('Read the implementation', base + study.code), external('Read the regression tests', base + study.tests));
+  const facts = factList([['Design decision', study.decision], ['Trade-off', study.tradeoff],
+    ['Test evidence', study.checks], ['Scope and limits', study.boundary]]);
+  const links = evidenceLinks(project, study);
   feature.append(node('h3', study.title), facts, links);
   content.append(feature);
+}
+
+function verifiedLive(project) {
+  const entry = registry[project.id];
+  return entry?.status === 'verified-live' && entry.url === 'https://ksatyam04.github.io/' + project.id + '/';
+}
+
+function projectStatus(project) {
+  if (verifiedLive(project)) return 'Verified live';
+  if (byId[project.id]) return 'In development · live application pending';
+  if (verifiedEarlier(project)) return 'Verified synthetic demo';
+  return 'Public source listing';
+}
+
+function renderComparePicker(project) {
+  const form = node('form', undefined, 'compare-picker');
+  const select = node('select');
+  select.id = 'compare-project';
+  select.required = true;
+  const label = node('label', 'Compare with');
+  label.htmlFor = select.id;
+  const placeholder = node('option', 'Choose a project');
+  placeholder.value = '';
+  select.append(placeholder);
+  for (const candidate of [...projects, ...earlierProjects.filter(verifiedEarlier), selfProject]) {
+    if (candidate.id === project.id) continue;
+    const option = node('option', candidate.name);
+    option.value = candidate.id;
+    select.append(option);
+  }
+  const submit = node('button', 'Compare');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    navigate({ type: 'comparison', ids: [project.id, select.value] });
+  });
+  form.append(label, select, submit);
+  content.append(form);
+}
+
+function renderArchitecture(project, study) {
+  content.append(node('p', 'Expand a component to see its role and the scope of its evidence.'));
+  const flow = node('ol', undefined, 'architecture-flow');
+  for (const [name, description] of project.components) {
+    const step = node('li');
+    const part = node('details');
+    const implemented = study?.component === name;
+    const summary = node('summary');
+    summary.append(node('span', name), node('span', implemented ? 'Implementation evidence' : 'Design context', 'component-kind'));
+    part.append(summary, node('p', description));
+    if (implemented) {
+      part.append(node('p', study.decision), node('p', study.boundary, 'technical'), evidenceLinks(project, study));
+    } else if (study) {
+      part.append(external('Read the architecture notes', studyLink(project, study, 'docs/architecture.md')));
+    }
+    step.append(part);
+    flow.append(step);
+  }
+  content.append(flow);
 }
 
 function renderDetail(action) {
   const project = byId[action.id];
   const info = snapshot.projects[project.id];
-  const live = registry[project.id];
+  const study = caseStudies[project.id];
+  const repository = repoLink(project.id);
+  const revision = /^[a-f0-9]{40}$/.test(info?.commit) ? info.commit : null;
+  const snapshotBase = revision ? `${repository}/blob/${revision}/` : null;
   heading(project.area, project.name);
   const tabs = node('div', undefined, 'scene-tabs');
   for (const [type, label] of [['project', 'Overview'], ['architecture', 'Architecture'], ['code', 'Source'], ['demo', 'Media and live']]) {
@@ -218,40 +291,61 @@ function renderDetail(action) {
     tab.setAttribute('aria-pressed', String(type === action.type));
     tabs.append(tab);
   }
-  content.append(tabs, node('p', info?.stage || 'In development', 'scene-meta'));
+  content.append(tabs, node('p', projectStatus(project), 'project-status'));
   const links = node('div', undefined, 'scene-links');
   if (action.type === 'architecture') {
-    for (const [name, description] of project.components) {
-      const part = node('details');
-      part.append(node('summary', name), node('p', description));
-      content.append(part);
-    }
+    renderArchitecture(project, study);
   } else if (action.type === 'code') {
+    if (study) content.append(evidenceLinks(project, study));
     const files = Array.isArray(info?.files) ? info.files : [];
     for (const path of project.code) {
-      const url = sourceLink(project.id, path);
-      if (url && files.includes(path)) links.append(external(path, url));
+      if (snapshotBase && files.includes(path)) links.append(external(path, snapshotBase + path));
     }
   } else if (action.type === 'demo') {
-    if (live?.url === 'https://ksatyam04.github.io/' + project.id + '/' && live.status === 'verified-live') {
-      links.append(external('Launch live application', live.url));
+    if (verifiedLive(project)) {
+      links.append(external('Launch live application', registry[project.id].url));
     } else {
       content.append(node('p', 'A verified live application is pending.'));
     }
     content.append(node('p', 'A verified product video is pending.'));
   } else {
-    content.append(node('p', project.summary), node('p', project.problem),
+    content.append(node('p', project.summary, 'project-lede'), node('p', project.problem),
       node('p', project.stack.join(' · '), 'technical'));
-    if (caseStudies[project.id]) renderCaseStudy(project, caseStudies[project.id]);
-    if (Array.isArray(info?.checks) && info.checks.length) {
-      const list = node('ul');
-      for (const check of info.checks) list.append(node('li', check));
-      content.append(node('h3', 'Recorded verification'), list);
-    }
+    renderComparePicker(project);
+    if (study) renderCaseStudy(project, study);
   }
-  links.append(external('GitHub repository', repoLink(project.id)));
-  if (info?.report === true) links.append(external('Public test report', repoLink(project.id) + '/blob/HEAD/docs/test-results.md'));
+  if (snapshotBase && (action.type === 'project' || action.type === 'code')) {
+    const date = snapshot.asOf.slice(0, 10);
+    content.append(node('p', `Public source snapshot from ${date} · ${revision.slice(0, 7)}`, 'scene-meta'));
+    if (action.type === 'project' && info.checks?.length) {
+      content.append(node('p', 'Checks recorded in that snapshot · ' + info.checks.join(', '), 'technical'));
+    }
+    if (info.report === true) links.append(external('Public test report at snapshot revision', snapshotBase + 'docs/test-results.md'));
+  }
+  links.append(external('GitHub repository', repository));
   content.append(links);
+}
+
+function renderComparison(ids) {
+  heading('Project evidence', 'Compare projects');
+  const grid = node('div', undefined, 'comparison-grid');
+  for (const id of ids) {
+    const project = byId[id] ?? earlierById[id];
+    const study = caseStudies[id];
+    const card = node('article', undefined, 'comparison-project');
+    const target = byId[id] ? { type: 'project', id } : { type: 'earlier-project', legacyId: id };
+    const links = node('div', undefined, 'scene-links');
+    links.append(button('Open ' + project.name, () => navigate(target)));
+    if (study) links.append(external('Read ' + project.name + ' tests', studyLink(project, study, study.tests)));
+    else links.append(external(project.name + ' source', repoLink(id)));
+    card.append(node('h3', project.name), node('p', project.area, 'scene-meta'),
+      node('p', projectStatus(project), 'project-status'), node('p', project.summary),
+      factList([['Technology', project.stack.join(' · ')], ['Evidence focus', study?.title ?? project.method],
+        ['Scope and limits', study?.boundary ?? project.limitation]]),
+      links);
+    grid.append(card);
+  }
+  content.append(grid);
 }
 
 function earlierRow(project, date) {
@@ -293,6 +387,7 @@ function renderEarlierProject(project) {
   heading(project.area, project.name);
   content.append(node('p', project.summary), node('h3', 'What you can try'), node('p', project.workflow));
   const demo = verifiedEarlier(project);
+  if (demo || verifiedLive(project)) content.prepend(node('p', projectStatus(project), 'project-status'));
   const links = node('div', undefined, 'scene-links');
   if (demo) {
     if (project.original) links.append(external(project.original.label, new URL('original/', demo.url).href));
@@ -305,6 +400,7 @@ function renderEarlierProject(project) {
   if (demo && previews[project.id]) content.append(projectPreview(previews[project.id]));
   content.append(node('h3', 'How it works'), node('p', project.method), node('p', project.limitation, 'technical'),
     button('All projects', () => navigate({ type: 'portfolio' })));
+  if (demo || verifiedLive(project)) renderComparePicker(project);
 }
 
 function projectPreview(preview) {
@@ -391,13 +487,7 @@ function render(action) {
       content.append(external('GitHub profile', 'https://github.com/' + owner));
       break;
     case 'comparison':
-      heading('Engineering comparison', action.ids.map(id => (byId[id] ?? earlierById[id]).name).join(' / '));
-      for (const id of action.ids) {
-        const project = byId[id] ?? earlierById[id];
-        const target = byId[id] ? { type: 'project', id } : { type: 'earlier-project', legacyId: id };
-        content.append(node('h3', project.name), node('p', project.summary),
-          node('p', project.stack.join(' · '), 'technical'), button('Open ' + project.name, () => navigate(target)));
-      }
+      renderComparison(action.ids);
       break;
     case 'portfolio': {
       heading('', 'All projects');
