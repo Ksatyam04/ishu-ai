@@ -11,7 +11,7 @@ const watched = {
   'ishu-ai': ['app.mjs', 'catalog.mjs', 'intelligence.mjs', 'knowledge/live-project-registry.json'],
   bookwise: ['browse.js', 'shortlist.js', 'library.css', 'bookwise.svg', 'book-low-tide.html',
     'original/recommend.html', 'original/book-low-tide.html', 'original/original-support.css'],
-  billsense: ['bill.mjs', 'tariff.mjs', 'import.mjs', 'original/original.mjs'],
+  billsense: ['bill.css', 'bill.mjs', 'tariff.mjs', 'import.mjs', 'sample.txt', 'original/original.css', 'original/original.mjs'],
   inventory: ['desk.mjs', 'inventory.mjs'],
 };
 const fetchExact = async url => {
@@ -24,10 +24,12 @@ const json = async url => (await fetchExact(url)).json();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const receiptPath = new URL('../docs/deployment-smoke.json', import.meta.url);
 const args = process.argv.slice(2);
-assert.ok(args.every(arg => ['--pinned', '--bookwise'].includes(arg)) && new Set(args).size === args.length,
-  'Usage: registry-smoke.mjs [--pinned] [--bookwise]');
+const selectors = args.filter(arg => ['--bookwise', '--billsense'].includes(arg));
+assert.ok(args.every(arg => arg === '--pinned' || selectors.includes(arg)) &&
+  new Set(args).size === args.length && selectors.length <= 1,
+  'Usage: registry-smoke.mjs [--pinned] [--bookwise | --billsense]');
 const pin = args.includes('--pinned') ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
-const collection = args.includes('--bookwise') ? earlierProjects.filter(project => project.id === 'bookwise')
+const collection = selectors.length ? earlierProjects.filter(project => project.id === selectors[0].slice(2))
   : [selfProject, ...earlierProjects];
 
 async function providerDeployment(project) {
@@ -149,18 +151,45 @@ async function billsense(page) {
   await page.getByRole('button', { name: 'Compare bills' }).click();
   assert.match(await page.locator('#current-total').innerText(), /627\.58/);
   assert.match(await page.locator('#proposed-total').innerText(), /1,098\.50/);
-  const attach = buffer => page.locator('#bill-file').setInputFiles({
-    name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from(buffer),
+  const attach = (name, mimeType, buffer) => page.locator('#bill-file').setInputFiles({
+    name, mimeType, buffer: Buffer.from(buffer),
   });
   const calculate = () => page.getByRole('button', { name: 'Calculate imported bill' }).click();
-  await attach('BillSense synthetic bill v1\ntariff=household\nkwh=125\n');
+  const [download] = await Promise.all([page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download a sample file' }).click()]);
+  assert.equal(download.url(), new URL('sample.txt', page.url()).href);
+  assert.equal(download.suggestedFilename(), 'sample.txt');
+  const traffic = [];
+  page.on('request', request => traffic.push(request.url()));
+  await attach('sample.txt', 'text/plain', await readFile(await download.path()));
   await calculate();
-  await page.locator('#import-total').getByText(/627\.58/).waitFor();
-  await attach('BillSense synthetic bill v1\ntariff=household\nkwh=5001\n');
+  const total = page.locator('#import-total');
+  const details = page.locator('#import-details');
+  const charges = page.locator('#import-charges tr');
+  await total.getByText('₹1,149.04', { exact: true }).waitFor();
+  assert.match(await details.innerText(), /Apartment sample.*187 kWh/);
+  const fresh = () => attach('apartment-215.csv', 'text/csv', 'tariff,kwh\napartment,215\n');
+  await fresh();
+  await calculate();
+  await total.getByText('₹1,403.41', { exact: true }).waitFor();
+  assert.match(await details.innerText(), /Apartment sample.*215 kWh/);
+  assert.equal(await charges.count(), 6);
+  await attach('out-of-range.csv', 'text/csv', 'tariff,kwh\napartment,5001\n');
   await calculate();
   await page.locator('#import-notice').getByText(/0 to 5,000/).waitFor();
-  assert.equal(await page.locator('#import-total').textContent(), '');
-  return '125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total';
+  assert.equal(await total.textContent(), '');
+  assert.equal(await charges.count(), 0);
+  await attach('unsupported.pdf', 'application/pdf', '%PDF-1.4\n');
+  await calculate();
+  await page.locator('#import-notice').getByText('Choose a BillSense synthetic .txt or .csv file.').waitFor();
+  assert.equal(await total.textContent(), '');
+  await fresh();
+  await calculate();
+  await total.getByText('₹1,403.41', { exact: true }).waitFor();
+  assert.match(await page.locator('#current-total').innerText(), /627\.58/);
+  assert.match(await page.locator('#proposed-total').innerText(), /1,098\.50/);
+  assert.deepEqual(traffic, [], 'Import made an unexpected network request.');
+  return '125/200 kWh comparison, downloaded TXT (187 kWh, ₹1,149.04), fresh CSV (215 kWh, ₹1,403.41, six charges), 5,001 kWh and PDF rejection, successful retry with comparison retained and no file upload';
 }
 
 async function originalBillsense(page) {

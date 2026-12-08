@@ -453,7 +453,8 @@ function renderEarlierProject(project) {
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
   content.append(links);
   if (demo && previews[project.id]) content.append(projectPreview(previews[project.id]));
-  content.append(node('h3', 'How it works'), node('p', project.method), node('p', project.limitation, 'technical'),
+  content.append(node('h3', 'How it works'), node('p', project.method),
+    node('p', [project.fileImport, project.limitation].filter(Boolean).join(' '), 'technical'),
     button('All projects', () => navigate({ type: 'portfolio' })));
   if (demo || verifiedLive(project)) renderComparePicker(project);
 }

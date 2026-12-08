@@ -43,6 +43,18 @@ The local ISHU acceptance run enumerated the catalog, opened BookWise by typed n
 
 Repeat the focused public check with `npm run verify:registry -- --bookwise --pinned`. In PowerShell, set `$env:ISHU_VERIFY_BOOKWISE_LAUNCH='1'` and run `node scripts/public-acceptance.mjs` to repeat the local ISHU check through an actual BookWise launch.
 
+## BillSense import recheck
+
+On December 8 at 18:32 UTC, GitHub Pages deployment `8256336134` reported success. The calculator and original dashboard returned HTTP 200 without redirects. Nine served files, including the sample and the import and tariff modules, matched the public export at `5906e164a7d8179aaf4c845cab5638db0773a1b9`. The focused recheck updates only BillSense's evidence in the registry receipt. [Published calculator](https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/) · [Release source](https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/tree/5906e164a7d8179aaf4c845cab5638db0773a1b9/docs) · [Smoke receipt](deployment-smoke.json)
+
+Edge at 1440×900 and 390×844 imported the downloaded 187 kWh TXT sample for ₹1,149.04 and a new 215 kWh CSV for ₹1,403.41 across six charge rows. It rejected 5,001 kWh and a synthetic PDF, cleared the import result and restored it on valid retry. The independent 125 and 200 kWh comparison stayed at ₹627.58 and ₹1,098.50. The original dashboard also calculated ₹627.58 at 125 kWh and rejected 5,001 kWh.
+
+The Pages calculator accepts the three-line BillSense TXT template or an exact `tariff,kwh` CSV header with a single unquoted record. Both formats are synthetic UTF-8 files of 1–256 bytes, with whole usage from 0 to 5,000 kWh. The browser reads the file and calculates fictional rates in integer paise. The import produced no network requests after the sample download. The Pages calculator has no backend and supports no PDF, scans or other image bills. The original dashboard and its HTML credit remain accessible separately. [Import validator](https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/blob/5906e164a7d8179aaf4c845cab5638db0773a1b9/docs/import.mjs) · [Tariff calculation](https://github.com/Ksatyam04/BillSense-AI-Electricity-Bill-Analyser/blob/5906e164a7d8179aaf4c845cab5638db0773a1b9/docs/tariff.mjs)
+
+The local ISHU build showed BillSense in All projects with its release and original HTML links. The typed follow-up explained the formats and limits. At 1440×900 and 390×844, requesting the demo waited for activation. Pressing Enter on the link opened the verified calculator, where the 215 kWh CSV again itemized to ₹1,403.41.
+
+Repeat the deployed workflow with `npm run verify:registry -- --billsense`. Set `$env:ISHU_VERIFY_BILLSENSE_LAUNCH='1'` in PowerShell and run `npm run accept:public` to check the local ISHU catalog and follow-up through an actual launch and CSV import.
+
 ## Provider limits
 
 GitHub documents Pages availability for public repositories on GitHub Free, a 1 GB published-site maximum, a soft 100 GB/month bandwidth limit and a 10-minute deployment timeout. A soft limit of 10 builds per hour exempts custom Actions publishing workflows. Requests can be rate-limited. Pages serves the portfolio and synthetic browser demos. Flask, PostgreSQL, long-running workers and model serving require their own hosting decisions. This review checked the published limits on December 8, 2026. It did not measure account quota or entitlements for any future hosting. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)

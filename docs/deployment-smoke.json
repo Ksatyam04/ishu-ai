@@ -105,12 +105,17 @@
     "BillSense-AI-Electricity-Bill-Analyser": {
       "deploymentId": 8256336134,
       "revision": "5906e164a7d8179aaf4c845cab5638db0773a1b9",
+      "recheckedAt": "2026-12-08T18:32:46.143Z",
+      "recheckBrowser": "158.0.4370.61",
       "assets": {
         "./": "88d53efa8eea1ca61286a52002d86b9ab217bdad77d3153979cd922b1c25b4c7",
         "original/": "4d682d8d103b1c0c52adc8ab8e982667feff0b58be907871c9fa1e025700feef",
+        "bill.css": "f30006403419fb192f167c4e0741ed75bcbc11659dbdf8f2993e91d21b1a52dd",
         "bill.mjs": "d938e3b88b375aafe5c5d09bd42cd69294116121f6e7915ea7dd884b54d92f1b",
         "tariff.mjs": "ea2484d37b439c57877ad544e5545ccb47d3d7cd5a7b4b4e77827f5b96837ae6",
         "import.mjs": "c0c47fd4152746999bd63484f6c3c1217f063cb6f87f3efa71293c32afd41c8a",
+        "sample.txt": "81c839c92690e1415c431a94eec4937b3f2ee10ef90a3861a3206dd5682f4ed4",
+        "original/original.css": "2270fd5f758aaf31f91ad46d1c554ff375d7a6129572cfd2a8d76badf519c55d",
         "original/original.mjs": "289a4d0d68d1a1eec18d751443774473c77ad946483aa4268898d89f1a0c2363"
       },
       "targets": {
@@ -124,14 +129,14 @@
                 "width": 1440,
                 "height": 900
               },
-              "observation": "125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total"
+              "observation": "125/200 kWh comparison, downloaded TXT (187 kWh, ₹1,149.04), fresh CSV (215 kWh, ₹1,403.41, six charges), 5,001 kWh and PDF rejection, successful retry with comparison retained and no file upload"
             },
             {
               "viewport": {
                 "width": 390,
                 "height": 844
               },
-              "observation": "125/200 kWh comparison, synthetic text import and out-of-range rejection with cleared total"
+              "observation": "125/200 kWh comparison, downloaded TXT (187 kWh, ₹1,149.04), fresh CSV (215 kWh, ₹1,403.41, six charges), 5,001 kWh and PDF rejection, successful retry with comparison retained and no file upload"
             }
           ],
           "offline": "fresh navigation requires a connection"

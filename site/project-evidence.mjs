@@ -9,7 +9,7 @@ export const previews = {
     path: 'media/preview-billsense.jpg',
     sha256: '30576924d739578b1ea769fc96e8c87980d1713d288eae0accba1aeaeaa293cf',
     alt: 'BillSense calculates a synthetic 187 kWh bill totaling ₹1,149.04 and displays the breakdown.',
-    result: 'Recalculate a 187 kWh bill and inspect each charge.',
+    result: 'Compare usage scenarios or itemize a synthetic TXT or CSV bill.',
   },
   inventory: {
     path: 'media/preview-inventory.jpg',

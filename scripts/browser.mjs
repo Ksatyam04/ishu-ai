@@ -219,17 +219,46 @@ try {
     await ask('Show me all my projects, including earlier projects, together');
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
     await ask(browserPrompts.standby);
-    await ask('Show earlier projects');
-    await page.getByRole('heading', { name: 'Earlier projects' }).waitFor();
+    await ask(browserPrompts.allProjects);
+    await page.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
     const list = page.locator('#scene-content');
     await list.getByRole('button', { name: /BillSense/ }).click();
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
-    assert.match(await page.locator('#scene-content').innerText(), /import the synthetic sample bill/i);
+    assert.match(await list.innerText(), /187 kWh total ₹1,149\.04/);
+    assert.match(await list.innerText(), /256 bytes.*UTF-8 files.*tariff,kwh.*one unquoted row/);
+    const billsense = earlierProjects.find(project => project.id === 'billsense');
+    const billRelease = deployments.projects[billsense.repository];
+    assert.equal(await list.getByRole('link', { name: billsense.releaseSourceLabel }).getAttribute('href'), billRelease.source);
+    assert.equal(await list.getByRole('link', { name: 'Original HTML source' }).getAttribute('href'), billsense.original.source);
+    await ask('Which files can I import into it?');
+    const importAnswer = page.locator('#response');
+    assert.match(await importAnswer.innerText(), /synthetic TXT or one-row CSV up to 256 bytes\. PDFs and images are unsupported/);
+    assert.equal(await importAnswer.evaluate(caption => caption.scrollHeight <= caption.clientHeight), true);
+    await auditEvidenceView(page);
+    await page.screenshot({ path: resolve(assets, label + '-billsense.png') });
     const bill = page.getByRole('link', { name: 'Try the BillSense calculator' });
-    assert.equal(await bill.getAttribute('href'), 'https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/');
+    const billUrl = 'https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/';
+    assert.equal(await bill.getAttribute('href'), billUrl);
     assert.equal(await bill.getAttribute('target'), '_blank');
     await ask(browserPrompts.demoFollowUp);
     await bill.waitFor();
+    assert.match(await page.locator('#response').innerText(), /verified demo/);
+    assert.deepEqual(page.context().pages(), [page], 'A demo request must wait for visitor activation.');
+    if (process.env.ISHU_VERIFY_BILLSENSE_LAUNCH === '1' && ['desktop', 'mobile'].includes(label)) {
+      const [popup] = await Promise.all([page.waitForEvent('popup'), bill.press('Enter')]);
+      try {
+        await popup.waitForURL(billUrl);
+        await popup.getByRole('heading', { name: 'Import a synthetic bill', exact: true }).waitFor();
+        await popup.getByLabel('Synthetic bill file').setInputFiles({
+          name: 'apartment-215.csv', mimeType: 'text/csv', buffer: Buffer.from('tariff,kwh\napartment,215\n'),
+        });
+        await popup.getByRole('button', { name: 'Calculate imported bill' }).click();
+        await popup.locator('#import-total').getByText('₹1,403.41', { exact: true }).waitFor();
+        console.log(`${label}: BillSense opened at its approved URL and imported a synthetic CSV.`);
+      } finally {
+        await popup.close();
+      }
+    }
     await ask(browserPrompts.inventory);
     await page.getByRole('heading', { name: 'Office & Inventory Management' }).waitFor();
     assert.match(await page.locator('#scene-content').innerText(), /saved in this browser/i);

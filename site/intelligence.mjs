@@ -81,6 +81,7 @@ const privateRequest = /private|password|credentials?|token|system prompt|reveal
 const externalSend = /^(?:please\s+)?(?:send|email|forward)\b.+\bto (?:my|the|an?)\b/u;
 const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
 const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet|transcript file)\b/u;
+const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -158,9 +159,15 @@ export function interpret(input, context = {}) {
   if (explicit.length + earlier.length > 1 && earlier.length) {
     return reply('Which project should I open first?', { type: 'projects' }, [], 'clarify');
   }
-  const supplementary = earlier[0] ?? (!explicit.length && contextRequest ? earlierById[context.project] : null);
+  const currentEarlier = earlierById[context.project];
+  const fileImportRequest = fileImportTopic.test(text);
+  const supplementary = earlier[0] ?? (!explicit.length &&
+    (contextRequest || (fileImportRequest && currentEarlier?.fileImport)) ? currentEarlier : null);
   if (supplementary) {
     const action = { type: 'earlier-project', legacyId: supplementary.id };
+    if (fileImportRequest && supplementary.fileImport) {
+      return reply(supplementary.fileImport, action, [supplementary.id], 'architecture');
+    }
     if (/\b(?:demo|live|launch|try|actually use)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
       return reply('The project view lists its verified demo when available.', action, [supplementary.id], 'demo');
     }
@@ -169,7 +176,8 @@ export function interpret(input, context = {}) {
         action, [supplementary.id], 'architecture');
     }
     if (/\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?)\b/u.test(text)) {
-      return reply(supplementary.method + ' ' + supplementary.limitation, action, [supplementary.id], 'architecture');
+      const details = [supplementary.method, supplementary.fileImport, supplementary.limitation].filter(Boolean).join(' ');
+      return reply(details, action, [supplementary.id], 'architecture');
     }
     return reply(supplementary.summary, action, [supplementary.id], 'project');
   }

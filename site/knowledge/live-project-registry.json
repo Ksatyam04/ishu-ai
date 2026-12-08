@@ -95,11 +95,12 @@
       "verifiedAt": "2026-12-08T17:53:18.418Z",
       "verified": [
         "Two-scenario comparison",
-        "Synthetic text bill import and out-of-range rejection",
+        "Downloaded synthetic TXT and single-record CSV imports with itemized totals",
+        "Out-of-range usage and unsupported PDF rejection, with recovery and typed comparison retained",
         "Original dashboard calculation and validation"
       ],
       "limits": [
-        "Uses fictional tariffs. The browser import accepts the synthetic BillSense text format. The Flask PDF workflow is separate."
+        "Uses fictional tariffs. The browser reads synthetic UTF-8 BillSense TXT or single-record CSV files up to 256 bytes. The Pages demo supports neither PDF nor image bills."
       ],
       "availability": "online",
       "previousVerifiedUrl": "https://ksatyam04.github.io/BillSense-AI-Electricity-Bill-Analyser/",

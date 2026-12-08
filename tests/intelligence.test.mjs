@@ -40,6 +40,17 @@ test('earlier project questions share the context and safety boundary', () => {
   assert.equal(interpret('Open its live demo', { project: 'billsense' }).action.legacyId, 'billsense');
 });
 
+test('BillSense import answers follow the selected project and preserve the launch action', () => {
+  const opened = interpret('Show me BillSense');
+  const context = { project: opened.action?.legacyId };
+  const answer = interpret('Can I upload a PDF or CSV?', context);
+  assert.deepEqual(answer.action, { type: 'earlier-project', legacyId: 'billsense' });
+  assert.equal(answer.intent, 'architecture');
+  assert.match(answer.text, /one-row CSV up to 256 bytes\. PDFs and images are unsupported/);
+  assert.doesNotMatch(interpret('Can I upload a PDF or CSV?', { project: 'bookwise' }).text, /one-row CSV/);
+  assert.equal(interpret('Open its demo', context).intent, 'demo');
+});
+
 test('the owner-excluded project has no trusted source or presentation action', () => {
   assert.equal(repoLink('globerra'), null);
   assert.equal(safeAction({ type: 'earlier-project', legacyId: 'globerra' }), null);
