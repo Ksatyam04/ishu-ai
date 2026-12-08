@@ -1,4 +1,9 @@
 export const owner = 'Ksatyam04';
+
+export function isOwnerExcludedRepository({ id, name }) {
+  return id === 1136151240 || /^globerra(?:[ ._-]|$)/i.test(name);
+}
+
 export const profile = {
   name: 'Satyam Kumar',
   intro: 'I’m ISHU, the personal AI assistant of Satyam Kumar. Explore his engineering projects, ask how they work, or inspect the evidence behind them.',

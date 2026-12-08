@@ -179,17 +179,18 @@ test('pagination reconciles stable identities, archived work, new work and delib
   const fork = repository(92, 'Fork-Sample', { fork: true });
   const empty = repository(93, 'Empty-Sample', { size: 0 });
   const denied = repository(1136151240, 'Renamed-Exclusion');
+  const deniedName = repository(99, 'GloBerra_fixture');
   const profile = repository(94, owner);
   const self = repository(95, 'ishu-ai');
   const other = repository(96, 'Other-Owner-Sample', { owner: { login: 'OtherOwner' } });
   const renamedApproval = repository(97, 'Renamed-Reviewed-Project');
   const sameNameReplacement = repository(98, 'Former-Public-Name');
   f.config.repositoryIds = { 'Former-Public-Name': renamedApproval.id };
-  f.config.earlier = [fork.name, 'Former-Public-Name'];
+  f.config.earlier = [fork.name, denied.name, deniedName.name, 'Former-Public-Name'];
   await f.write('approval.json', f.config);
 
   const secondPage = discovery(2);
-  const candidates = [...f.rows.slice(-2, -1), archived, fork, empty, denied, profile, self, other,
+  const candidates = [...f.rows.slice(-2, -1), archived, fork, empty, denied, deniedName, profile, self, other,
     renamedApproval, sameNameReplacement];
   f.add(listing, f.rows, '<' + host + secondPage + '>; rel="next"');
   f.add(secondPage, candidates);
@@ -211,6 +212,7 @@ test('pagination reconciles stable identities, archived work, new work and delib
   assert.deepEqual(Object.fromEntries(audit.repositories.slice(4).map(({ name, disposition }) => [name, disposition])), {
     [candidate]: 'pending-source-review', [archived.name]: 'pending-source-review',
     [fork.name]: 'fork-pending-review', [empty.name]: 'empty-source', [denied.name]: 'excluded',
+    [deniedName.name]: 'excluded',
     [profile.name]: 'profile-metadata', [self.name]: 'self-project',
     [renamedApproval.name]: 'excluded', [sameNameReplacement.name]: 'excluded',
   });

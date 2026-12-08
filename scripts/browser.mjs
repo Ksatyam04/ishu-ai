@@ -51,9 +51,13 @@ async function verifyEarlierReview(viewport, label) {
   const pendingFork = { id: 102, name: 'Unreviewed-Fork', visibility: 'public', fork: true };
   const reviewedFork = { id: 103, name: 'Reviewed-Fork', visibility: 'public', fork: true };
   const archivedDemo = { id: 1136160879, name: 'Book-wise-Book-recommender-system-', visibility: 'public', archived: true };
+  const scopeExcluded = [
+    { id: 1136151240, name: 'Renamed-Exclusion', visibility: 'public' },
+    { id: 105, name: 'GloBerra_fixture', visibility: 'public' },
+  ];
   const excluded = [
     pendingFork,
-    { id: 1136151240, name: 'Renamed-Exclusion', visibility: 'public' },
+    ...scopeExcluded,
     { id: 104, name: 'Synthetic-Private-Project', visibility: 'private' },
   ];
   const revision = 'a'.repeat(40);
@@ -68,7 +72,8 @@ async function verifyEarlierReview(viewport, label) {
   let reviewed = false;
   await page.route(new URL('knowledge/snapshot.json', base).href, route => route.fulfill({
     json: { ...snapshot, collection: [record, reviewedFork, archivedDemo, ...excluded],
-      earlier: reviewed ? [record, reviewedFork].map(project => ({ id: project.name, commit: revision })) : [] },
+      earlier: reviewed
+        ? [record, reviewedFork, ...scopeExcluded].map(project => ({ id: project.name, commit: revision })) : [] },
   }));
   try {
     await page.goto(base);
@@ -77,7 +82,7 @@ async function verifyEarlierReview(viewport, label) {
     assert.equal(await link.getAttribute('href'), source);
     assert.match(await link.locator('..').innerText(), /Public source.*Archived/);
     for (const project of [...excluded, reviewedFork]) {
-      assert.equal(await scene.getByText(project.name, { exact: true }).count(), 0);
+      assert.equal(await scene.getByText(project.name, { exact: true }).count(), 0, project.name);
     }
     await ask('Show earlier projects');
     await page.getByRole('heading', { name: 'Earlier projects', exact: true }).waitFor();
@@ -95,6 +100,9 @@ async function verifyEarlierReview(viewport, label) {
     const forkLink = scene.getByRole('link', { name: reviewedFork.name, exact: true });
     assert.equal(await forkLink.getAttribute('href'), 'https://github.com/Ksatyam04/' + reviewedFork.name + '/tree/' + revision);
     assert.match(await forkLink.locator('..').innerText(), /Reviewed source.*Fork/);
+    for (const project of scopeExcluded) {
+      assert.equal(await scene.getByRole('link', { name: project.name, exact: true }).count(), 0, project.name);
+    }
     assert.equal(await scene.getByRole('link', { name: /demo/i }).count(), 0);
     assert.equal(await scene.evaluate(panel => panel.scrollWidth <= panel.clientWidth), true);
     await page.screenshot({ path: resolve(assets, label + '-reviewed-earlier.png') });

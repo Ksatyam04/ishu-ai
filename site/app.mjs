@@ -1,4 +1,4 @@
-import { byId, earlierById, earlierProjects, owner, projects, selfProject } from './catalog.mjs';
+import { byId, earlierById, earlierProjects, isOwnerExcludedRepository, owner, projects, selfProject } from './catalog.mjs';
 import { academicOverview, ownerOverview, publicProfile } from './profile.mjs';
 import { normalize, rank, repoLink } from './intelligence.mjs';
 import { rankVoices, speechControl } from './speech.mjs';
@@ -373,7 +373,7 @@ function additionalPublicSources() {
   for (const record of publicRepositories) {
     if (record?.visibility !== 'public' || typeof record.name !== 'string' ||
         !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(record.name) ||
-        !Number.isSafeInteger(record.id) || record.id <= 0 || record.id === 1136151240 ||
+        !Number.isSafeInteger(record.id) || record.id <= 0 || isOwnerExcludedRepository(record) ||
         known.has(record.name.toLowerCase()) || seen.has(record.id)) continue;
     const approval = reviews.get(record.name);
     const review = /^[a-f\d]{40}$/.test(approval?.commit) ? approval : null;

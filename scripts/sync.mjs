@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { owner, projects, selfProject } from '../site/catalog.mjs';
+import { isOwnerExcludedRepository, owner, projects, selfProject } from '../site/catalog.mjs';
 
 const file = path => fileURLToPath(new URL(path, import.meta.url));
 const allowedChecks = new Set(['doctor', 'backend-unit', 'project-test', 'project-smoke',
@@ -26,7 +26,7 @@ function ownedPublic(repo) {
 
 function excluded(repo, config) {
   const name = repo.name.toLowerCase();
-  return repo.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(name) ||
+  return isOwnerExcludedRepository(repo) ||
     config.excluded.some(candidate => candidate.toLowerCase() === name) ||
     Object.entries(config.repositoryIds ?? {}).some(([candidate, id]) =>
       (candidate.toLowerCase() === name) !== (id === repo.id));
@@ -126,7 +126,7 @@ function inventoryPage(rows, headers) {
     if (typeof repo.archived !== 'boolean' || typeof repo.fork !== 'boolean' ||
         !Number.isSafeInteger(repo.size) || repo.size < 0) throw new SyncError('Invalid GitHub repository status.');
     // The owner exclusion only needs enough metadata to account for its identity.
-    if (repo.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(repo.name)) {
+    if (isOwnerExcludedRepository(repo)) {
       return { id: repo.id, name: repo.name, archived: repo.archived, fork: repo.fork };
     }
     const topics = Array.isArray(repo.topics)
