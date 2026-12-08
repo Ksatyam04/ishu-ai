@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadExposedCorpus, runHoldout, systemFingerprint } from '../evaluation/holdout.mjs';
 import { measure, validateCases } from '../evaluation/metrics.mjs';
 import { earlierActionCases, invalidContextPrompt, recallBoundaryCases, scoringCases } from '../evaluation/scoring-fixtures.mjs';
@@ -55,6 +55,22 @@ test('scoring checks the destination and contextual identity of earlier project 
   for (const legacyId of [['bookwise'], 'unknown']) {
     assert.throws(() => validateCases([{ ...wrongProject, action: { ...bookwiseAction, legacyId } }]), /Invalid case/);
   }
+});
+
+test('the holdout fingerprint binds interpreter project evidence bytes', async t => {
+  const work = fileURLToPath(new URL('../test-results/', import.meta.url));
+  await mkdir(work, { recursive: true });
+  const checkout = await mkdtemp(join(work, '.fingerprint-'));
+  t.after(() => rm(checkout, { recursive: true, force: true }));
+  await Promise.all(['evaluation', 'scripts', 'site', 'tests'].map(directory =>
+    cp(new URL(`../${directory}/`, import.meta.url), join(checkout, directory), { recursive: true })));
+
+  const evaluator = await import(pathToFileURL(join(checkout, 'evaluation', 'holdout.mjs')));
+  const exposedCorpus = { digests: [] }; // The pack bytes are held constant in this regression.
+  const original = await evaluator.systemFingerprint(exposedCorpus);
+  const projectEvidence = join(checkout, 'site', 'project-evidence.mjs');
+  await writeFile(projectEvidence, '\n// Synthetic freeze change.\n', { flag: 'a' });
+  assert.notEqual(await evaluator.systemFingerprint(exposedCorpus), original);
 });
 
 test('the holdout gate requires review, rejects altered and overlapping inputs, and scores once', async t => {
