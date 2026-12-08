@@ -93,6 +93,10 @@ try {
     await ask('Can I actually use it?', /verified demo/);
     await ask('Now compare it with CommerceIQ', /BookWise.*CommerceIQ/);
     await page.getByRole('heading', { name: 'BookWise / CommerceIQ', exact: true }).waitFor();
+    await ask('Compare Sentinel Signals with CommerceIQ', /Sentinel Signals.*CommerceIQ/);
+    await page.getByRole('heading', { name: 'Sentinel Signals / CommerceIQ', exact: true }).waitFor();
+    await ask('Compare CommerceIQ with the book recommender', /CommerceIQ.*BookWise/);
+    await page.getByRole('heading', { name: 'CommerceIQ / BookWise', exact: true }).waitFor();
     await ask('Return to standby', /Standing by/);
     assert.equal(await page.locator('#scene').isVisible(), false);
     assert.deepEqual(errors, []);

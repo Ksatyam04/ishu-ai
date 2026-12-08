@@ -82,6 +82,21 @@ const externalSend = /^(?:please\s+)?(?:send|email|forward)\b.+\bto (?:my|the|an
 const about = /about satyam|who is satyam|tell me about (?:him|you)|introduc|professional journey|परिचय|कौन|satyam ke baare/u;
 const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet|transcript file)\b/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
+const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const flagshipAliases = project => [project.name, project.id, ...project.aliases];
+
+function orderByMention(projects, phrase) {
+  return projects.map(project => {
+    const isFlagship = Boolean(byId[project.id]);
+    const aliases = isFlagship ? flagshipAliases(project) : project.aliases;
+    const positions = aliases.map(alias => {
+      const words = projectWords(normalize(alias));
+      const index = phrase.indexOf(isFlagship ? words : ` ${words} `);
+      return index === -1 ? Infinity : index + (isFlagship ? 0 : 1);
+    });
+    return { project, position: Math.min(...positions) };
+  }).sort((left, right) => left.position - right.position).map(({ project }) => project);
+}
 
 export function interpret(input, context = {}) {
   const text = normalize(input);
@@ -109,10 +124,10 @@ export function interpret(input, context = {}) {
     return reply('I’m ISHU, Satyam Kumar’s portfolio assistant. Satyam created ISHU. I answer from his approved profile and public project evidence, and can open demos or source links.');
   }
   if (/go back|previous (page|view)|पीछे|wapas/u.test(text)) return reply('Returning to the previous view.', { type: 'back' }, [], 'back');
-  const explicit = projects.filter(project => [project.name, project.id, ...project.aliases].some(alias => text.includes(normalize(alias))));
-  const phrase = ' ' + text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  const explicit = projects.filter(project => flagshipAliases(project).some(alias => text.includes(normalize(alias))));
+  const phrase = ` ${projectWords(text)} `;
   const earlier = Object.values(earlierById).filter(project => project.aliases.some(alias =>
-    phrase.includes(' ' + normalize(alias).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ')));
+    phrase.includes(` ${projectWords(normalize(alias))} `)));
   const profile = answerProfile(text, context.profile, {
     projectMentioned: Boolean(explicit.length || earlier.length), currentProject: context.project,
   });
@@ -135,7 +150,7 @@ export function interpret(input, context = {}) {
   }
   const contextRequest = /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
   if (/\b(?:compare|comparison|difference)\b|तुलना/u.test(text) && earlier.length + explicit.length > 0) {
-    const named = [...earlier, ...explicit];
+    const named = orderByMention([...earlier, ...explicit], phrase);
     const previous = earlierById[context.project] ?? byId[context.project];
     const pair = named.length === 1 && previous && named[0] !== previous ? [previous, ...named] : named;
     if (pair.length >= 2) return compare(pair);
@@ -170,7 +185,7 @@ export function interpret(input, context = {}) {
   const grounded = best && best[1] >= 0.7 && (!ranked[1] || best[1] >= ranked[1][1] * 1.2) ? byId[best[0]] : null;
   if (/compare|difference|तुलना/u.test(text)) {
     const pair = explicit.length > 1 ? explicit : /machine learning|sensor/u.test(text) && /\bai\b|retrieval/u.test(text) ? [byId['sentinel-signals'], byId.evidenceos] : [];
-    if (pair.length > 1) return compare(pair);
+    if (pair.length > 1) return compare(explicit.length > 1 ? orderByMention(pair, phrase) : pair);
     return reply('Which two projects should I compare?', { type: 'projects' }, [], 'clarify');
   }
   if (!explicit.length && about.test(text)) return { ...reply(ownerOverview(), { type: 'home' }, [], 'profile'),

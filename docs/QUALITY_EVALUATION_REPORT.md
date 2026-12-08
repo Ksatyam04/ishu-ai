@@ -6,11 +6,20 @@ The local run on 2026-12-08 with Node 24.18.0 matched all 36 intent labels and a
 
 | Diagnostic metric | Observed | Target | Result |
 | --- | ---: | ---: | --- |
-| Intent accuracy | 21/21 (100%) | 90% | Met |
-| Exact navigation accuracy, including comparison order | 18/18 (100%) | 95% | Met |
+| Intent accuracy | 23/23 (100%) | 90% | Met |
+| Exact navigation accuracy, including comparison order | 20/20 (100%) | 95% | Met |
 | Mean passage recall@5 | 100% across 11 queries | 90% | Met |
 
-The prior development checkpoint measured 19/21 intent, 16/18 navigation and full recall on 10/11 judged queries. It missed the navigation target. These three previously recorded errors did not reproduce at the current checkpoint.
+Adding two exposed comparison cases revealed that the interpreter sorted flagship pairs by catalog order and put earlier projects first in mixed pairs. Before the fix, navigation scored 18/20 (90%) against the 95% target. Intent was 23/23 and mean recall@5 was 100% across 11 judged queries in both runs. After ordering named projects by first mention, both cases passed.
+
+| Diagnostic case | Expected order | Observed before the fix |
+| --- | --- | --- |
+| `flagship-comparison-order` | Sentinel Signals, CommerceIQ | CommerceIQ, Sentinel Signals |
+| `cross-catalog-comparison-order` | CommerceIQ, BookWise | BookWise, CommerceIQ |
+
+Project tests passed 39/39, and project verification reproduced the diagnostic scores and validated the 19-file, 207,069-byte allowlisted build. Local Chrome acceptance passed. The conversation checks confirmed the expected headings for both comparisons at 1440×900 and 390×844, with zero axe violations at those sizes.
+
+An earlier development checkpoint measured 19/21 intent, 16/18 navigation and full recall on 10/11 judged queries. It missed the navigation target. These three previously recorded errors did not reproduce at the current checkpoint.
 
 | Diagnostic case | Previously observed error |
 | --- | --- |
@@ -20,7 +29,11 @@ The prior development checkpoint measured 19/21 intent, 16/18 navigation and ful
 
 ## Independent holdout status
 
-The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-08, the fingerprint command succeeded after verification of both mission-pack files covering 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The private evaluation directory remained absent and the probe reserved no attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+The independent holdout is pending a human-authored dataset and approval tied to the frozen evaluator. On 2026-12-08, the fingerprint command succeeded on the comparison-order revision after verification of both mission-pack files covering 1,112 exposed turns. The holdout command exited 1 with `Independent human holdout review is missing.` The private evaluation directory remained absent and the probe reserved no attempt. Held-out intent, navigation, recall@5 and case errors remain unmeasured. [Independent labeling and one-time scoring protocol](../evaluation/README.md)
+
+## Earlier evaluation gate regressions
+
+The earlier notes below refer to the 21-case development diagnostic and its corresponding builds.
 
 The synthetic overlap regression reproduced a prompt from the exposed CommerceIQ and Sentinel Signals diagnostic passing the gate when `Sentinel Signals` was written as `SentinelSignals`. The updated gate rejects that variant before writing an attempt or report. Project tests passed 39/39, and project verification reproduced the development scores above and the 19-file, 206,301-byte allowlisted build. The pack fingerprint and missing-review probe both behaved as described above with the updated evaluator. Local Chrome acceptance initially failed at the canvas paint assertion. The retry passed four workstation viewports, both desktop and mobile conversation journeys, studio audio playback and stop, and the preview's private path check.
 

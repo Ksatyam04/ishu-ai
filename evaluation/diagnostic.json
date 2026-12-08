@@ -4,6 +4,8 @@
   {"id":"ambiguous-choice","input":"Show me either OpsLedger or EvidenceOS","intent":"clarify","action":{"type":"projects"},"relevantPassages":null},
   {"id":"history","input":"Return to the previous view","intent":"back","action":{"type":"back"},"relevantPassages":null},
   {"id":"project-contrast","input":"What is the difference between CommerceIQ and Sentinel Signals?","intent":"compare","action":{"type":"projects"},"comparisonIds":["commerceiq","sentinel-signals"],"relevantPassages":["commerceiq/overview","sentinel-signals/overview"]},
+  {"id":"flagship-comparison-order","input":"Compare Sentinel Signals with CommerceIQ","intent":"compare","action":{"type":"projects"},"comparisonIds":["sentinel-signals","commerceiq"],"relevantPassages":null},
+  {"id":"cross-catalog-comparison-order","input":"Compare CommerceIQ with the book recommender","intent":"compare","action":{"type":"projects"},"comparisonIds":["commerceiq","bookwise"],"relevantPassages":null},
   {"id":"hindi-source","input":"ऑप्स लेजर का कोड खोलिए","intent":"code","action":{"type":"code","id":"opsledger"},"relevantPassages":null},
   {"id":"hindi-demo","input":"सेंटिनल सिग्नल्स का वीडियो चलाइए","intent":"demo","action":{"type":"demo","id":"sentinel-signals"},"relevantPassages":null},
   {"id":"hinglish-source","input":"Evidence OS ka source kholo","intent":"code","action":{"type":"code","id":"evidenceos"},"relevantPassages":null},
