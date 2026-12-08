@@ -109,15 +109,6 @@ export const earlierProjects = [
     demoLabel: 'Try the inventory register',
     status: 'verified-interactive-demo',
   },
-  {
-    id: 'globerra', repository: 'Globerra-testing', name: 'Globerra', area: 'Frontend prototype',
-    aliases: ['globerra', 'globerra testing'], stack: ['HTML', 'CSS', 'JavaScript'],
-    summary: 'A public logistics frontend prototype in the owner’s GitHub account.',
-    workflow: 'Open the public repository to inspect its project history.',
-    method: 'The repository contains five HTML pages with frontend testing assets.',
-    limitation: 'This is a source listing. Demo verification and source and asset reuse rights are under review.',
-    status: 'source-only',
-  },
 ];
 
 export const selfProject = {

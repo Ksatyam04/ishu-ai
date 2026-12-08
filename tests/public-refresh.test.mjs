@@ -8,13 +8,19 @@ import { owner, projects } from '../site/catalog.mjs';
 
 const candidate = 'Earlier-Sample';
 const host = 'https://api.github.com';
-const listing = '/users/' + owner + '/repos?type=owner&per_page=100&page=1';
+const discovery = page => '/users/' + owner + '/repos?type=owner&sort=full_name&direction=asc&per_page=100&page=' + page;
+const listing = discovery(1);
 const commit = 'a'.repeat(40);
 const tree = 'b'.repeat(40);
 const pushed = '2025-06-12T12:00:00Z';
 const rawMarker = 'synthetic-unreviewed-document';
 const privateName = 'Synthetic-Private-Repository';
 const route = name => '/repos/' + owner + '/' + name;
+const repository = (id, name, fields = {}) => ({
+  id, name, owner: { login: owner }, private: false, visibility: 'public', archived: false, fork: false,
+  size: 42, default_branch: 'main', language: 'JavaScript', topics: [], pushed_at: pushed,
+  description: rawMarker, ...fields,
+});
 
 const preload = `
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -23,7 +29,7 @@ globalThis.fetch = async (url, { headers }) => {
   const path = url.slice(${host.length});
   const reply = Object.hasOwn(replies, path) ? replies[path] : null;
   const etag = headers['If-None-Match'] ?? null;
-  appendFileSync('requests.jsonl', JSON.stringify({ path, etag }) + '\\n');
+  appendFileSync('requests.jsonl', JSON.stringify({ path, etag, authenticated: Boolean(headers.Authorization) }) + '\\n');
   if (!url.startsWith(${JSON.stringify(host + '/')}) || !reply) return new Response(null, { status: 400 });
   if (failure?.path === path) {
     if (failure.status === 'network') throw new Error('synthetic-transport-detail');
@@ -31,7 +37,7 @@ globalThis.fetch = async (url, { headers }) => {
     return new Response(null, { status: failure.status });
   }
   if (reply.etag === etag) return new Response(null, { status: 304 });
-  return Response.json(reply.data, { headers: { etag: reply.etag } });
+  return Response.json(reply.data, { headers: { etag: reply.etag, ...(reply.link && { link: reply.link }) } });
 };
 `;
 
@@ -47,6 +53,7 @@ async function fixture(t) {
     output: 'site/knowledge/snapshot.json',
     cache: '.cache/github.json',
     review: '.cache/review.json',
+    inventory: '.cache/inventory.json',
   };
   for (const directory of ['scripts', 'site/knowledge', '.cache']) {
     await mkdir(join(root, directory), { recursive: true });
@@ -57,14 +64,10 @@ async function fixture(t) {
   await writeFile(join(root, 'fetch-fixture.mjs'), preload);
 
   const config = { approved: [...projects.map(project => project.id), candidate], earlier: [], excluded: [] };
-  const rows = [...config.approved, privateName].map((name, index) => ({
-    id: index + 1, name, owner: { login: owner }, private: name === privateName,
-    visibility: name === privateName ? 'private' : 'public', size: 42,
-    default_branch: 'main', language: 'JavaScript', topics: [], pushed_at: pushed,
-    description: rawMarker,
-  }));
+  const rows = config.approved.map((name, index) => repository(index + 1, name));
+  rows.push(repository(rows.length + 1, privateName, { private: true, visibility: 'private' }));
   const replies = {};
-  const add = (path, data) => { replies[path] = { etag: '"fixture-' + Object.keys(replies).length + '"', data }; };
+  const add = (path, data, link) => { replies[path] = { etag: '"fixture-' + path + '"', data, link }; };
   add(listing, rows);
   for (const name of config.approved) {
     const prefix = route(name);
@@ -85,11 +88,11 @@ async function fixture(t) {
 
   await write('approval.json', config);
   return {
-    write, read, load, paths, config, replies,
+    write, read, load, paths, config, replies, add, rows,
     async run(failure, { manual = false, workflowEvent } = {}) {
       await write('replies.json', { replies, failure });
       await writeFile(join(root, 'requests.jsonl'), '');
-      const env = { ...process.env, GH_TOKEN: '', NODE_OPTIONS: '--import=./fetch-fixture.mjs' };
+      const env = { ...process.env, GH_TOKEN: 'synthetic-listing-token', NODE_OPTIONS: '--import=./fetch-fixture.mjs' };
       const options = { cwd: root, env, encoding: 'utf8', timeout: 20_000 };
       let result;
       if (workflowEvent) {
@@ -119,7 +122,10 @@ test('historical ETags survive migration and a manual refresh promotes only an e
   const first = await f.run();
   assert.equal(first.status, 0, first.stderr);
   assert.equal(first.requests.length, Object.keys(historicalCache).length);
-  for (const { path, etag } of first.requests) assert.equal(etag, historicalCache[path].etag);
+  for (const { path, etag, authenticated } of first.requests) {
+    assert.equal(etag, historicalCache[path].etag);
+    assert.equal(authenticated, path === listing);
+  }
   const before = await f.load(f.paths.output);
   assert.equal(before.schema, 1);
   assert.deepEqual(before.earlier, []);
@@ -129,14 +135,16 @@ test('historical ETags survive migration and a manual refresh promotes only an e
   assert.equal(before.projects.commerceiq.designDiagram, true);
   assert.match(before.projects.commerceiq.readmeSha256, /^[0-9a-f]{64}$/);
   assert.deepEqual(before.collection.find(item => item.name === candidate),
-    { id: projects.length + 1, name: candidate, visibility: 'public' });
-  assert.deepEqual(await f.load(f.paths.review), [{ id: candidate, candidateCategory: 'Web engineering' }]);
+    { id: projects.length + 1, name: candidate, archived: false, fork: false, visibility: 'public' });
+  const review = [{ id: candidate, repositoryId: projects.length + 1, candidateCategory: 'Web engineering',
+    disposition: 'pending-source-review' }];
+  assert.deepEqual(await f.load(f.paths.review), review);
   const migrated = await f.load(f.paths.cache);
-  assert.equal(migrated[listing].data.at(-1), null);
+  assert.equal(migrated[listing].data.repositories.at(-1), null);
   assert.deepEqual(migrated[route('commerceiq') + '/commits/main'].data, { commit, tree });
   for (const path of Object.values(f.paths)) {
     const output = await f.read(path);
-    for (const marker of [privateName, rawMarker, Buffer.from(rawMarker).toString('base64')]) {
+    for (const marker of [privateName, rawMarker, Buffer.from(rawMarker).toString('base64'), 'synthetic-listing-token']) {
       assert.equal(output.includes(marker), false);
     }
   }
@@ -161,8 +169,106 @@ test('historical ETags survive migration and a manual refresh promotes only an e
   await f.write('approval.json', f.config);
   assert.equal((await f.run()).status, 0);
   assert.deepEqual((await f.load(f.paths.output)).earlier, []);
-  assert.deepEqual(await f.load(f.paths.review), [{ id: candidate, candidateCategory: 'Web engineering' }]);
+  assert.deepEqual(await f.load(f.paths.review), review);
   assert.equal(await f.read(f.paths.cache).then(raw => raw.includes(route(candidate))), false);
+});
+
+test('pagination reconciles stable identities, archived work, new work and deliberate fork approval', async t => {
+  const f = await fixture(t);
+  const archived = repository(91, 'Archived-Sample', { archived: true });
+  const fork = repository(92, 'Fork-Sample', { fork: true });
+  const empty = repository(93, 'Empty-Sample', { size: 0 });
+  const denied = repository(1136151240, 'Renamed-Exclusion');
+  const profile = repository(94, owner);
+  const self = repository(95, 'ishu-ai');
+  const other = repository(96, 'Other-Owner-Sample', { owner: { login: 'OtherOwner' } });
+  const renamedApproval = repository(97, 'Renamed-Reviewed-Project');
+  const sameNameReplacement = repository(98, 'Former-Public-Name');
+  f.config.repositoryIds = { 'Former-Public-Name': renamedApproval.id };
+  f.config.earlier = [fork.name, 'Former-Public-Name'];
+  await f.write('approval.json', f.config);
+
+  const secondPage = discovery(2);
+  const candidates = [...f.rows.slice(-2, -1), archived, fork, empty, denied, profile, self, other,
+    renamedApproval, sameNameReplacement];
+  f.add(listing, f.rows, '<' + host + secondPage + '>; rel="next"');
+  f.add(secondPage, candidates);
+  for (const { name } of [archived, fork]) {
+    f.add(route(name) + '/commits/main', { sha: commit, commit: { tree: { sha: tree } } });
+    f.add(route(name) + '/languages', { JavaScript: 1 });
+  }
+
+  const first = await f.run();
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(first.requests.slice(0, 2).map(({ path }) => path), [listing, secondPage]);
+  assert.ok(first.requests.every(({ path }) => !candidates.some(repo => path.startsWith(route(repo.name) + '/'))));
+  const before = await f.load(f.paths.output);
+  assert.deepEqual(before.collection.slice(-4).map(({ name }) => name), [candidate, archived.name, empty.name, self.name]);
+  assert.deepEqual(before.earlier, []);
+  const audit = await f.load(f.paths.inventory);
+  assert.deepEqual(audit.pages, [{ page: 1, next: 2, rows: f.rows.length },
+    { page: 2, next: null, rows: candidates.length }]);
+  assert.deepEqual(Object.fromEntries(audit.repositories.slice(4).map(({ name, disposition }) => [name, disposition])), {
+    [candidate]: 'pending-source-review', [archived.name]: 'pending-source-review',
+    [fork.name]: 'fork-pending-review', [empty.name]: 'empty-source', [denied.name]: 'excluded',
+    [profile.name]: 'profile-metadata', [self.name]: 'self-project',
+    [renamedApproval.name]: 'excluded', [sameNameReplacement.name]: 'excluded',
+  });
+  assert.deepEqual((await f.load(f.paths.review)).map(({ id }) => id), [candidate, archived.name, fork.name, empty.name]);
+
+  const paths = Object.values(f.paths);
+  const prior = await Promise.all(paths.map(path => f.read(path)));
+  const failure = await f.run({ path: secondPage, status: 503 });
+  assert.equal(failure.status, 1, failure.stderr);
+  assert.ok(failure.requests[0].etag);
+  assert.deepEqual(await Promise.all(paths.map(path => f.read(path))), prior);
+
+  f.config.earlier.push(archived.name);
+  f.config.forks = { [fork.id]: 'Owner-authored changes reviewed for source-only display' };
+  await f.write('approval.json', f.config);
+  const approved = await f.run();
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.deepEqual(approved.requests.filter(({ etag }) => !etag).map(({ path }) => path),
+    [archived, fork].flatMap(({ name }) => [route(name) + '/commits/main', route(name) + '/languages']));
+  const after = await f.load(f.paths.output);
+  assert.deepEqual(after.earlier.map(({ id }) => id), [archived.name, fork.name]);
+  assert.equal(after.collection.find(({ id }) => id === archived.id).archived, true);
+  assert.equal(after.collection.find(({ id }) => id === fork.id).fork, true);
+
+  f.replies[secondPage].etag = '"changed-second-page"';
+  f.replies[secondPage].data = candidates.map(repo => repo.id === archived.id
+    ? { ...repo, private: true, visibility: 'private' } : repo);
+  const changed = await f.run();
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.ok(changed.requests.every(({ path }) => !path.startsWith(route(archived.name) + '/')));
+  for (const path of paths) assert.doesNotMatch(await f.read(path), /Archived-Sample|Other-Owner-Sample|Synthetic-Private-Repository/);
+});
+
+test('a page-budget or conflicting identity failure preserves the prior public snapshot', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.run()).status, 0);
+  const prior = await f.read(f.paths.output);
+  const fullPage = [
+    ...f.rows,
+    ...Array.from({ length: 100 - f.rows.length }, (_, index) =>
+      repository(200 + index, 'Synthetic-Hidden-' + index, { private: true, visibility: 'private' })),
+  ];
+  f.replies[listing].etag = '"full-fixture-page"';
+  f.replies[listing].data = fullPage;
+  for (let page = 2; page <= 10; page++) {
+    f.add(discovery(page), [], '<' + host + discovery(page + 1) + '>; rel="next"');
+  }
+  const timeout = await f.run();
+  assert.equal(timeout.status, 1);
+  assert.match(timeout.stderr, /page budget/);
+  assert.deepEqual(timeout.requests.map(({ path }) => path), Array.from({ length: 10 }, (_, index) => discovery(index + 1)));
+  assert.equal(await f.read(f.paths.output), prior);
+
+  f.replies[discovery(2)].data = [{ ...f.rows[0], name: 'Renamed-During-Scan' }];
+  const conflict = await f.run();
+  assert.equal(conflict.status, 1);
+  assert.match(conflict.stderr, /identity changed/);
+  assert.equal(await f.read(f.paths.output), prior);
 });
 
 test('failed refresh preserves the complete last-known snapshot, cache and review queue', async t => {

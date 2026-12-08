@@ -1,13 +1,17 @@
 {
   "schema": 1,
-  "asOf": "2026-12-01T13:09:05.580Z",
+  "asOf": "2026-12-08T17:30:50.291Z",
   "projects": {
     "commerceiq": {
-      "commit": "771b5be051dbaf62e29a5aa4f47a33167b90ffbb",
+      "commit": "ed2ba8c9156e86f21c4c58eac16548d99db14a79",
+      "updated": "2026-12-07T13:14:12Z",
       "stage": "In development · public verification recorded",
       "report": true,
       "checks": [
-        "backend-unit"
+        "backend-unit",
+        "project-test",
+        "project-smoke",
+        "frontend-test"
       ],
       "ci": true,
       "files": [
@@ -16,18 +20,28 @@
       ],
       "languages": [
         "Python",
-        "PLpgSQL"
+        "TypeScript",
+        "PLpgSQL",
+        "JavaScript",
+        "CSS",
+        "HTML"
       ],
       "designDiagram": true,
       "releasePublished": false,
-      "readmeSha256": "b919ff5c748dfda1394326bd42f23da8921bc3c177fef863d0937a8b0154a039"
+      "readmeSha256": "7745c33ac7a78dd0ca6857ab57c11db555461672efc98a44e5ecf1306eb7761b"
     },
     "evidenceos": {
-      "commit": "50f12610c7d6cef2a3c7f6cd400e8adb8a2c51b4",
+      "commit": "99f0a8d84da551492ff73590583a657cf9dbd342",
+      "updated": "2026-12-08T13:22:25Z",
       "stage": "In development · public verification recorded",
       "report": true,
       "checks": [
-        "doctor"
+        "doctor",
+        "project-test",
+        "project-smoke",
+        "project-verify",
+        "frontend-test",
+        "frontend-build"
       ],
       "ci": true,
       "files": [
@@ -35,21 +49,25 @@
         "schema.sql"
       ],
       "languages": [
+        "Python",
         "PLpgSQL",
-        "Python"
+        "TypeScript",
+        "JavaScript",
+        "CSS",
+        "HTML"
       ],
       "designDiagram": true,
       "releasePublished": false,
-      "readmeSha256": "f5ab71d8cd4bc03d64b049fea893079e64eefead96906b7052ef1d58b477dd14"
+      "readmeSha256": "7e1abd07dcafa94eb998356e3f8c721defedd7d8d4a03fdaa748d160a46be33c"
     },
     "opsledger": {
-      "commit": "7fcea62cdc6f093e84f6848b04aba36b7310731b",
+      "commit": "1161ff915df95269733540af1b54a2ecff3b0e7a",
+      "updated": "2026-12-08T15:07:56Z",
       "stage": "In development · public verification recorded",
       "report": true,
       "checks": [
         "doctor",
-        "backend-unit",
-        "project-verify"
+        "project-test"
       ],
       "ci": true,
       "files": [
@@ -58,26 +76,23 @@
       ],
       "languages": [
         "Python",
-        "PLpgSQL",
+        "TypeScript",
         "JavaScript",
-        "TypeScript"
+        "PLpgSQL",
+        "CSS",
+        "HTML"
       ],
       "designDiagram": true,
       "releasePublished": false,
-      "readmeSha256": "bf92812274b9b5edc60b96bdf9320b516c0ba673979fb6f0b4df71697564ad13"
+      "readmeSha256": "94b21767b95fe5be4d11951693611d86f2145896e7b239d522976050f150fc66"
     },
     "sentinel-signals": {
-      "commit": "b82fd8ff6455f74f1781580726660ff9fd3709e9",
+      "commit": "495a536893d5235d6d8ebac8c6128f8a277ae10a",
+      "updated": "2026-12-07T12:48:05Z",
       "stage": "In development · public verification recorded",
       "report": true,
       "checks": [
-        "doctor",
-        "backend-unit",
-        "project-test",
-        "project-smoke",
-        "project-verify",
-        "npm-test",
-        "npm-build"
+        "project-verify"
       ],
       "ci": true,
       "files": [
@@ -85,14 +100,94 @@
         "ML_EVALUATION.md"
       ],
       "languages": [
-        "PLpgSQL",
         "Python",
-        "JavaScript"
+        "TypeScript",
+        "PLpgSQL",
+        "JavaScript",
+        "CSS",
+        "HTML"
       ],
       "designDiagram": true,
       "releasePublished": false,
-      "readmeSha256": "0edaddc7d56642b24cf75145f9647633773dcf04212774cd92140f7d60e7cc32"
+      "readmeSha256": "b837df36c7b8cbb5946f1ce07624597b808c52ef4666384f45b8f741241ee77b"
     }
   },
-  "earlier": []
+  "earlier": [
+    {
+      "id": "BillSense-AI-Electricity-Bill-Analyser",
+      "area": "Web engineering",
+      "commit": "9a8b7d145510dac10889d62a70945b8fe819beb0",
+      "updated": "2026-12-03T12:47:13Z"
+    },
+    {
+      "id": "Book-wise-Book-recommender-system-",
+      "area": "Data analytics",
+      "commit": "fd8a353927c4fd5793b6b75a9e116ff768f957ae",
+      "updated": "2026-12-07T19:44:38Z"
+    },
+    {
+      "id": "Office-and-Inventory-managenent-system",
+      "area": "Software engineering",
+      "commit": "1f3c54bfa25dacce183abec421d40d0ba4214535",
+      "updated": "2026-12-04T14:04:44Z"
+    }
+  ],
+  "collection": [
+    {
+      "id": 1223612092,
+      "name": "BillSense-AI-Electricity-Bill-Analyser",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1136160879,
+      "name": "Book-wise-Book-recommender-system-",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1479058615,
+      "name": "commerceiq",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1479058987,
+      "name": "evidenceos",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1479311253,
+      "name": "ishu-ai",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1132065367,
+      "name": "Office-and-Inventory-managenent-system",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1479058753,
+      "name": "opsledger",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    },
+    {
+      "id": 1479058868,
+      "name": "sentinel-signals",
+      "archived": false,
+      "fork": false,
+      "visibility": "public"
+    }
+  ]
 }

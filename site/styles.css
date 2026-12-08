@@ -104,6 +104,8 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 .scene-content h3 { font-size: 1rem; font-weight: 500; color: var(--muted); margin-top: 1.7rem; }
 .scene-content .technical, .scene-content .scene-meta { color: var(--muted); font-size: .9rem; }
 .scene-content .scene-links { display: flex; flex-wrap: wrap; gap: .55rem 1.2rem; margin-top: 1rem; }
+.repository-list { display: grid; gap: .5rem; padding-inline-start: 1.35rem; overflow-wrap: anywhere; }
+.repository-list span { color: var(--muted); }
 .scene-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
 .scene-tabs button[aria-pressed="true"] { background: #e2c8a9; color: #191713; }
 .scene-list { display: grid; }
@@ -156,7 +158,7 @@ h2 { margin: .14rem 0 0; font-size: clamp(1.7rem, 3.35vw, 3.5rem); font-weight: 
 .showcase-entry button:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .2em; }
 .showcase-entry strong { font-size: clamp(1.05rem, 1.55vw, 1.45rem); font-weight: 620; }
 .showcase-entry p { margin: .25rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--muted); }
-.showcase-entry > a { display: flex; align-items: center; width: fit-content; min-height: 44px; font-size: .875rem; font-weight: 650; }
+.showcase-launches a { display: flex; align-items: center; width: fit-content; min-height: 44px; font-size: .875rem; font-weight: 650; }
 .project-preview { display: block; width: min(100%, 36rem); height: auto; margin: 1rem 0; border: 1px solid var(--outline); }
 .showcase-demos .project-preview { width: 100%; aspect-ratio: 8 / 5; object-fit: contain; margin: 0 0 .25rem; }
 .showcase-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }

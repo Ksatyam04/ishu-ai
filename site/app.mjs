@@ -27,6 +27,11 @@ function verifiedEarlier(project) {
   const expected = 'https://ksatyam04.github.io/' + project.repository + '/';
   return entry?.url === expected && entry.status === project.status ? entry : null;
 }
+
+function demoLinks(project, demo) {
+  const launch = external(project.demoLabel, demo.url);
+  return project.original ? [external(project.original.label, new URL('original/', demo.url).href), launch] : [launch];
+}
 const history = [];
 const localScenes = new Set(['profile', 'comparison', 'earlier', 'release', 'live', 'github', 'portfolio']);
 let view = { type: 'home' };
@@ -35,6 +40,9 @@ let prior;
 let profileContext;
 let profileResponse;
 const registry = deployments.schema === 1 ? deployments.projects : {};
+const publicRepositories = Array.isArray(snapshot.collection) ? snapshot.collection : [];
+const archivedRepositories = new Set(publicRepositories.filter(record => record?.visibility === 'public' &&
+  record.archived === true).map(record => record.name));
 let meter;
 let meterTicket = 0;
 let voiceOn = false;
@@ -352,31 +360,42 @@ function earlierRow(project, date) {
   const control = button('', () => navigate({ type: 'earlier-project', legacyId: project.id }));
   const detail = date ? project.area + ' · ' + date : project.area +
     (verifiedEarlier(project) ? ' · Playable demo' : ' · Overview');
-  control.append(node('strong', project.name), node('span', detail));
+  const archive = archivedRepositories.has(project.repository) ? ' · Archived' : '';
+  control.append(node('strong', project.name), node('span', detail + archive));
   return control;
 }
 
 function additionalPublicSources() {
   const known = new Set([...projects.map(project => project.id),
     ...earlierProjects.map(project => project.repository), selfProject.repository, owner].map(name => name.toLowerCase()));
+  const seen = new Set();
   const reviews = new Map(snapshot.earlier.map(project => [project.id, project]));
   const sources = [];
-  for (const record of Array.isArray(snapshot.collection) ? snapshot.collection : []) {
+  for (const record of publicRepositories) {
     if (record?.visibility !== 'public' || typeof record.name !== 'string' ||
         !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(record.name) ||
-        record.id === 1136151240 || /^globerra(?:[._-]|$)/i.test(record.name) ||
-        known.has(record.name.toLowerCase())) continue;
+        !Number.isSafeInteger(record.id) || record.id <= 0 || record.id === 1136151240 ||
+        known.has(record.name.toLowerCase()) || seen.has(record.id)) continue;
+    const approval = reviews.get(record.name);
+    const review = /^[a-f\d]{40}$/.test(approval?.commit) ? approval : null;
+    if (record.fork && !review) continue;
     known.add(record.name.toLowerCase());
-    const review = reviews.get(record.name);
+    seen.add(record.id);
     const source = 'https://github.com/' + owner + '/' + record.name;
-    sources.push({ name: record.name, source, review: /^[a-f\d]{40}$/.test(review?.commit) ? review : null });
+    sources.push({ ...record, source, review });
   }
   return sources;
 }
 
-function repositoryLink(record) {
+function repositoryItem(record) {
   const url = record.review ? record.source + '/tree/' + record.review.commit : record.source;
-  return external(record.name, url);
+  const item = node('li');
+  const label = record.review ? 'Reviewed source' : record.empty ? 'Empty public repository' : 'Public source';
+  item.dataset.search = normalize(record.name.replace(/[_.-]/g, ' ') + ' ' + (record.review?.area ?? ''));
+  item.append(external(record.name, url), node('span', ' · ' + [
+    label, record.archived && 'Archived', record.fork && 'Fork',
+  ].filter(Boolean).join(' · ')));
+  return item;
 }
 
 function renderEarlier(latest) {
@@ -389,12 +408,8 @@ function renderEarlier(latest) {
     content.append(menu);
     const reviewed = additionalPublicSources().filter(record => record.review);
     if (reviewed.length) {
-      const sources = node('ul', undefined, 'scene-links');
-      for (const record of reviewed) {
-        const item = node('li');
-        item.append(repositoryLink(record));
-        sources.append(item);
-      }
+      const sources = node('ul', undefined, 'repository-list');
+      for (const record of reviewed) sources.append(repositoryItem(record));
       content.append(node('h3', 'Reviewed public source'), sources);
     }
     return;
@@ -422,10 +437,7 @@ function renderEarlierProject(project) {
   const demo = verifiedEarlier(project);
   if (demo || verifiedLive(project)) content.prepend(node('p', projectStatus(project), 'project-status'));
   const links = node('div', undefined, 'scene-links');
-  if (demo) {
-    if (project.original) links.append(external(project.original.label, new URL('original/', demo.url).href));
-    links.append(external(project.demoLabel, demo.url));
-  }
+  if (demo) links.append(...demoLinks(project, demo));
   else if (project.id !== selfProject.id) content.append(node('p', 'A verified public demo is pending.', 'scene-meta'));
   if (project.original) links.append(external('Original HTML source', project.original.source));
   links.append(external(project.name + ' GitHub repository', repoLink(project.id)));
@@ -456,15 +468,18 @@ function showcaseSection(label, entries, layout) {
     const target = byId[project.id] ? { type: 'project', id: project.id }
       : { type: 'earlier-project', legacyId: project.id };
     const control = button('', () => navigate(target));
-    control.append(node('strong', project.name), node('span', project.area));
+    const archive = archivedRepositories.has(project.repository ?? project.id) ? ' · Archived' : '';
+    control.append(node('strong', project.name), node('span', project.area + archive));
     item.dataset.search = normalize([project.name, project.area, project.summary, ...project.stack,
       ...(project.aliases ?? []), project.concepts ?? ''].join(' '));
     const preview = demo && previews[project.id];
     if (preview) item.append(projectPreview(preview));
     item.append(control, node('p', preview?.result ?? caseStudies[project.id]?.title ?? project.summary));
-    if (demo) item.append(project.original
-      ? external(project.original.label, new URL('original/', demo.url).href)
-      : external(project.demoLabel, demo.url));
+    if (demo) {
+      const actions = node('div', undefined, 'showcase-launches');
+      actions.append(...demoLinks(project, demo));
+      item.append(actions);
+    }
     menu.append(item);
   }
   section.append(node('h3', label), menu);
@@ -526,17 +541,12 @@ function render(action) {
       heading('', 'All projects');
       const demos = earlierProjects.filter(verifiedEarlier);
       const sections = [];
-      if (demos.length) sections.push(showcaseSection('Try a live demo', demos, 'demos'));
+      if (demos.length) sections.push(showcaseSection('Earlier project demos', demos, 'demos'));
       sections.push(showcaseSection('Flagships in development', projects, 'index'));
       const other = earlierProjects.filter(project => !demos.includes(project));
       sections.push(showcaseSection('More projects', [...other, selfProject], 'index'));
-      const discovered = node('ul', undefined, 'scene-links');
-      for (const record of additionalPublicSources()) {
-        const item = node('li');
-        item.dataset.search = normalize(record.name.replace(/[_.-]/g, ' '));
-        item.append(repositoryLink(record), node('span', record.review ? ' · Reviewed source' : ' · Public source'));
-        discovered.append(item);
-      }
+      const discovered = node('ul', undefined, 'repository-list');
+      for (const record of additionalPublicSources()) discovered.append(repositoryItem(record));
       if (discovered.childElementCount) {
         const section = node('section', undefined, 'showcase-section');
         section.append(node('h3', 'Further public repositories'), discovered);
@@ -563,9 +573,7 @@ function render(action) {
         const demo = verifiedEarlier(project);
         if (demo) {
           const item = node('li');
-          item.append(project.original
-            ? external(project.original.label, new URL('original/', demo.url).href)
-            : external(project.demoLabel, demo.url));
+          item.append(...demoLinks(project, demo));
           links.append(item);
         }
       }

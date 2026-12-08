@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interpret, normalize, rank, safeAction, sourceLink } from '../site/intelligence.mjs';
+import { interpret, normalize, rank, repoLink, safeAction, sourceLink } from '../site/intelligence.mjs';
 import { speechControl } from '../site/speech.mjs';
-import { createClient, eligible, classify, publicCollection, verifiedChecks } from '../scripts/sync.mjs';
+import { createClient, classify, verifiedChecks } from '../scripts/sync.mjs';
 import { browserPrompts, interpreterPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 
 test('resolves spoken names and preserves selected context for follow-up navigation', () => {
@@ -40,16 +40,9 @@ test('earlier project questions share the context and safety boundary', () => {
   assert.equal(interpret('Open its live demo', { project: 'billsense' }).action.legacyId, 'billsense');
 });
 
-test('public collection accepts new owner source and rejects private and excluded identities', () => {
-  const base = { owner: { login: 'Ksatyam04' }, private: false, visibility: 'public' };
-  assert.deepEqual(publicCollection([
-    { ...base, id: 1, name: 'New-Project', archived: true },
-    { ...base, id: 2, name: 'private-project', private: true },
-    { ...base, id: 1136151240, name: 'renamed-exclusion' },
-    { ...base, id: 3, name: 'Globerra_new' },
-    { ...base, id: 4, name: 'Ksatyam04' },
-    { ...base, id: 1, name: 'Duplicate' },
-  ]), [{ id: 1, name: 'New-Project', visibility: 'public' }]);
+test('the owner-excluded project has no trusted source or presentation action', () => {
+  assert.equal(repoLink('globerra'), null);
+  assert.equal(safeAction({ type: 'earlier-project', legacyId: 'globerra' }), null);
 });
 
 test('private requests, hostile actions and unsupported fact questions fail closed', () => {
@@ -92,13 +85,7 @@ test('browser denial leaves the text fallback available', () => {
   assert.match(notices[0], /permission was denied/);
 });
 
-test('GitHub discovery filters private, forked, empty, archived and excluded work', () => {
-  const repository = { id: 1, owner: { login: 'Ksatyam04' }, private: false, visibility: 'public', size: 1, name: 'example' };
-  assert.equal(eligible(repository, []), true);
-  for (const change of [{ private: true }, { fork: true }, { archived: true }, { size: 0 }, { owner: { login: 'Other' } }]) {
-    assert.equal(Boolean(eligible({ ...repository, ...change }, [])), false);
-  }
-  assert.equal(eligible(repository, ['example']), false);
+test('GitHub review queues classify candidate sources from metadata', () => {
   assert.equal(classify({ topics: ['machine-learning'] }, { Python: 1 }), 'Machine learning');
 });
 

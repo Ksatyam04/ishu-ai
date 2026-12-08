@@ -46,7 +46,15 @@ async function auditEvidenceView(page) {
 
 async function verifyEarlierReview(viewport, label) {
   const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
-  const record = { id: 101, name: 'Earlier-Sample', visibility: 'public' };
+  const record = { id: 101, name: 'Earlier-Sample', visibility: 'public', archived: true };
+  const pendingFork = { id: 102, name: 'Unreviewed-Fork', visibility: 'public', fork: true };
+  const reviewedFork = { id: 103, name: 'Reviewed-Fork', visibility: 'public', fork: true };
+  const archivedDemo = { id: 1136160879, name: 'Book-wise-Book-recommender-system-', visibility: 'public', archived: true };
+  const excluded = [
+    pendingFork,
+    { id: 1136151240, name: 'Renamed-Exclusion', visibility: 'public' },
+    { id: 104, name: 'Synthetic-Private-Project', visibility: 'private' },
+  ];
   const revision = 'a'.repeat(40);
   const source = 'https://github.com/Ksatyam04/' + record.name;
   const scene = page.locator('#scene-content');
@@ -58,16 +66,21 @@ async function verifyEarlierReview(viewport, label) {
   };
   let reviewed = false;
   await page.route(new URL('knowledge/snapshot.json', base).href, route => route.fulfill({
-    json: { ...snapshot, collection: [record], earlier: reviewed ? [{ id: record.name, commit: revision }] : [] },
+    json: { ...snapshot, collection: [record, reviewedFork, archivedDemo, ...excluded],
+      earlier: reviewed ? [record, reviewedFork].map(project => ({ id: project.name, commit: revision })) : [] },
   }));
   try {
     await page.goto(base);
     await ask(browserPrompts.allProjects);
     await link.waitFor();
     assert.equal(await link.getAttribute('href'), source);
-    assert.match(await link.locator('..').innerText(), /Public source/);
+    assert.match(await link.locator('..').innerText(), /Public source.*Archived/);
+    for (const project of [...excluded, reviewedFork]) {
+      assert.equal(await scene.getByText(project.name, { exact: true }).count(), 0);
+    }
     await ask('Show earlier projects');
     await page.getByRole('heading', { name: 'Earlier projects', exact: true }).waitFor();
+    await scene.getByRole('button', { name: /BookWise.*Archived/ }).waitFor();
     assert.equal(await link.count(), 0);
 
     reviewed = true;
@@ -77,12 +90,18 @@ async function verifyEarlierReview(viewport, label) {
     assert.equal(await link.getAttribute('href'), source + '/tree/' + revision);
     assert.equal(await link.getAttribute('target'), '_blank');
     assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await link.locator('..').innerText(), /Reviewed source.*Archived/);
+    const forkLink = scene.getByRole('link', { name: reviewedFork.name, exact: true });
+    assert.equal(await forkLink.getAttribute('href'), 'https://github.com/Ksatyam04/' + reviewedFork.name + '/tree/' + revision);
+    assert.match(await forkLink.locator('..').innerText(), /Reviewed source.*Fork/);
+    assert.equal(await scene.getByRole('link', { name: /demo/i }).count(), 0);
     assert.equal(await scene.evaluate(panel => panel.scrollWidth <= panel.clientWidth), true);
     await page.screenshot({ path: resolve(assets, label + '-reviewed-earlier.png') });
     await ask(browserPrompts.allProjects);
     await link.waitFor();
     assert.equal(await link.getAttribute('href'), source + '/tree/' + revision);
     assert.match(await link.locator('..').innerText(), /Reviewed source/);
+    for (const project of excluded) assert.equal(await scene.getByText(project.name, { exact: true }).count(), 0);
   } finally {
     await page.close();
   }
@@ -146,13 +165,19 @@ try {
     await page.getByRole('heading', { name: 'All projects' }).waitFor();
     const collection = page.locator('#scene-content .scene-list button');
     const expected = [...projects, ...earlierProjects, selfProject].map(project => project.name);
-    assert.ok(expected.includes('Globerra') && expected.includes('BookWise') && expected.includes('BillSense'));
+    assert.ok(expected.includes('BookWise') && expected.includes('BillSense'));
     for (const name of expected) {
       await collection.getByText(name, { exact: true }).waitFor();
     }
     assert.equal(await collection.count(), expected.length);
+    assert.equal(await page.locator('#scene-content').getByText(/Globerra/i).count(), 0);
     const liveDemos = page.locator('.showcase-demos');
-    assert.equal(await liveDemos.getByRole('link').count(), 3);
+    assert.equal(await liveDemos.getByRole('link').count(), 5);
+    for (const project of earlierProjects) {
+      const launch = liveDemos.getByRole('link', { name: project.demoLabel, exact: true });
+      assert.equal(await launch.getAttribute('href'), `https://ksatyam04.github.io/${project.repository}/`);
+      assert.equal(await launch.getAttribute('target'), '_blank');
+    }
     for (const [name, slug] of [['Open the original BookWise design', 'Book-wise-Book-recommender-system-'],
       ['Open the original BillSense dashboard', 'BillSense-AI-Electricity-Bill-Analyser']]) {
       const link = liveDemos.getByRole('link', { name, exact: true });
@@ -213,7 +238,10 @@ try {
     await ask(browserPrompts.liveApplications);
     await page.getByRole('heading', { name: 'Live applications' }).waitFor();
     assert.equal(await page.locator('#scene-content ul li').count(), 3);
-    assert.ok(await page.getByRole('link', { name: 'Try the inventory register' }).isVisible());
+    for (const project of earlierProjects) {
+      const launch = page.getByRole('link', { name: project.demoLabel, exact: true });
+      assert.equal(await launch.getAttribute('href'), `https://ksatyam04.github.io/${project.repository}/`);
+    }
     await ask(browserPrompts.billSense);
     await page.getByRole('heading', { name: 'BillSense', exact: true }).waitFor();
     await ask(browserPrompts.bookWise);

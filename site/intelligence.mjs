@@ -161,10 +161,6 @@ export function interpret(input, context = {}) {
   const supplementary = earlier[0] ?? (!explicit.length && contextRequest ? earlierById[context.project] : null);
   if (supplementary) {
     const action = { type: 'earlier-project', legacyId: supplementary.id };
-    if (/\b(?:demo|live|launch|try)\b/u.test(text) && supplementary.status === 'source-only') {
-      return reply('Globerra is available as a public source listing. A verified demonstration is pending.',
-        action, [supplementary.id], 'demo');
-    }
     if (/\b(?:demo|live|launch|try|actually use)\b/u.test(text) && supplementary.id !== 'ishu-ai') {
       return reply('The project view lists its verified demo when available.', action, [supplementary.id], 'demo');
     }
