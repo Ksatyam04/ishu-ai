@@ -75,6 +75,15 @@ for (const relative of allowed) {
   assets.set(relative, data);
 }
 const snapshot = JSON.parse(assets.get('knowledge/snapshot.json'));
+const snapshotFields = new Set(['schema', 'asOf', 'projects', 'earlier', 'collection']);
+const updateTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/;
+if (snapshot?.schema !== 1 || Object.keys(snapshot).some(key => !snapshotFields.has(key)) ||
+    typeof snapshot.asOf !== 'string' || !updateTime.test(snapshot.asOf) ||
+    !snapshot.projects || typeof snapshot.projects !== 'object' || Array.isArray(snapshot.projects) ||
+    !Array.isArray(snapshot.earlier) ||
+    (Object.hasOwn(snapshot, 'collection') && !Array.isArray(snapshot.collection))) {
+  throw new Error('Invalid public source snapshot format. Refresh the approved snapshot before building.');
+}
 const collection = snapshot.collection ?? [];
 const earlierNames = snapshot.earlier.map(({ id }) => id);
 const evidenceNames = Object.keys(snapshot.projects);
@@ -98,7 +107,6 @@ const listingFlags = ['archived', 'fork', 'empty'];
 const reviewFields = new Set(['id', 'area', 'commit', 'updated']);
 const repositoryName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 const revision = /^[a-f0-9]{40}$/;
-const updateTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/;
 const invalidListing = collection.some(record => Object.keys(record).some(key => !listingFields.has(key)) ||
   !Number.isSafeInteger(record.id) || record.id <= 0 ||
   typeof record.name !== 'string' || !repositoryName.test(record.name) ||

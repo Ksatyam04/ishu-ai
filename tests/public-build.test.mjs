@@ -146,6 +146,31 @@ test('public source listings cannot carry implementation, launch, or asset field
   assert.equal(valid.status, 0, valid.stderr);
 });
 
+test('undeclared snapshot sections cannot bypass the public source listing schema', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'snapshot.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8'));
+  const invalidSnapshots = [
+    { ...snapshot, presentations: [{ asset: internal }] },
+    { ...snapshot, asOf: { asset: internal } },
+    { ...snapshot, projects: [] },
+    { ...snapshot, earlier: {} },
+    { ...snapshot, collection: {} },
+  ];
+  for (const invalid of invalidSnapshots) {
+    await writeFile(path, JSON.stringify(invalid));
+    const result = build(checkout);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /Invalid public source snapshot format/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
+
+  delete snapshot.collection;
+  await writeFile(path, JSON.stringify(snapshot));
+  const legacy = build(checkout);
+  assert.equal(legacy.status, 0, legacy.stderr);
+});
+
 test('the build withholds launch controls when the exact target lacks a matching receipt', async t => {
   const checkout = await fixture(t);
   const path = join(checkout, 'docs', 'deployment-smoke.json');
