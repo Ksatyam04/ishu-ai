@@ -109,6 +109,43 @@ test('the public build rejects source records without a known public identity', 
   }
 });
 
+test('public source listings cannot carry implementation, launch, or asset fields', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'snapshot.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8'));
+  const record = { id: 101, name: 'Reviewed-Sample', visibility: 'public' };
+  const review = { id: record.name, area: 'Web engineering', commit: 'a'.repeat(40), updated: null };
+  const invalidListings = [
+    { ...snapshot, collection: [...snapshot.collection, { ...record, id: '1136151240' }] },
+    { ...snapshot, collection: [...snapshot.collection, { ...record, preview: 'media/preview-sample.jpg' }] },
+    ...[
+      { implementation: 'synthetic implementation evidence' },
+      { launch: 'https://example.invalid/synthetic/' },
+      { area: { asset: 'synthetic asset contents' } },
+      { commit: { sha: review.commit } },
+    ].map(fields => ({
+      ...snapshot,
+      collection: [...snapshot.collection, record],
+      earlier: [...snapshot.earlier, { ...review, ...fields }],
+    })),
+  ];
+  for (const listing of invalidListings) {
+    await writeFile(path, JSON.stringify(listing));
+    const result = build(checkout);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Invalid public source listing metadata/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
+
+  await writeFile(path, JSON.stringify({
+    ...snapshot,
+    collection: [...snapshot.collection, record],
+    earlier: [...snapshot.earlier, review],
+  }));
+  const valid = build(checkout);
+  assert.equal(valid.status, 0, valid.stderr);
+});
+
 test('the build withholds launch controls when the exact target lacks a matching receipt', async t => {
   const checkout = await fixture(t);
   const path = join(checkout, 'docs', 'deployment-smoke.json');

@@ -93,6 +93,24 @@ if (collection.some(record => record.visibility !== 'public') ||
   throw new Error('Source snapshot contains a record without a known public identity. Refresh the approved snapshot before building.');
 }
 
+const listingFields = new Set(['id', 'name', 'visibility', 'archived', 'fork', 'empty']);
+const listingFlags = ['archived', 'fork', 'empty'];
+const reviewFields = new Set(['id', 'area', 'commit', 'updated']);
+const repositoryName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
+const revision = /^[a-f0-9]{40}$/;
+const updateTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/;
+const invalidListing = collection.some(record => Object.keys(record).some(key => !listingFields.has(key)) ||
+  !Number.isSafeInteger(record.id) || record.id <= 0 ||
+  typeof record.name !== 'string' || !repositoryName.test(record.name) ||
+  listingFlags.some(key => Object.hasOwn(record, key) && typeof record[key] !== 'boolean'));
+const invalidReview = snapshot.earlier.some(record => Object.keys(record).some(key => !reviewFields.has(key)) ||
+  typeof record.commit !== 'string' || !revision.test(record.commit) ||
+  (record.area !== undefined && (typeof record.area !== 'string' || !/^[A-Za-z ]{1,32}$/.test(record.area))) ||
+  (record.updated != null && (typeof record.updated !== 'string' || !updateTime.test(record.updated))));
+if (invalidListing || invalidReview) {
+  throw new Error('Invalid public source listing metadata. Refresh the approved snapshot before building.');
+}
+
 const registry = JSON.parse(assets.get('knowledge/live-project-registry.json'));
 await requireDirectory(join(root, 'docs'));
 const receiptPath = join(root, 'docs/deployment-smoke.json');

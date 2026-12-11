@@ -40,6 +40,6 @@ Run `node --test tests/public-refresh.test.mjs` for synthetic multi-page discove
 
 ### Source and presentation rights
 
-A **Reviewed source** label identifies a commit-pinned repository link approved for listing. The reviewed catalog supplies implementation evidence. The deployment registry and its matching smoke receipt control launch availability. Redistribution or deployment requires documented provenance and permissions for the exact source revision and each included asset.
+A **Reviewed source** label identifies a commit-pinned repository link approved for listing. The build checks the identity, listing fields and commit format before copying the snapshot. Earlier source reviews carry a repository name, revision and optional category and update time. The build rejects implementation, launch and asset fields in source-listing records. The reviewed catalog supplies implementation evidence. The deployment registry and its matching smoke receipt control launch availability. Redistribution or deployment requires documented provenance and permissions for the exact source revision and each included asset.
 
-The owner scope excludes Globerra from source review and presentation. Its source and asset rights remain unverified, and ISHU omits its listing and launch controls. The local tests exercise the exclusion and listing behavior with synthetic records.
+The owner’s Globerra exclusion permits local inventory metadata only. ISHU withholds its public listing, implementation evidence, media and launch controls. A source and asset audit requires a change to the owner’s scope. The local tests exercise the exclusion and listing behavior with synthetic records.
