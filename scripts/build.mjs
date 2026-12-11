@@ -44,6 +44,7 @@ for (const file of ['profile.mjs', 'knowledge/public-profile.json', 'project-evi
 }
 const { validateProfile } = await import('./validate-profile.mjs');
 const { publicProfile } = await import('../site/profile.mjs');
+const { earlierProjects, isOwnerExcludedRepository, projects } = await import('../site/catalog.mjs');
 const { previews } = await import('../site/project-evidence.mjs');
 const { validateDeployments } = await import('./validate-deployments.mjs');
 validateProfile(publicProfile);
@@ -73,6 +74,25 @@ for (const relative of allowed) {
   if (size > budget) throw new Error('Public static budget exceeded.');
   assets.set(relative, data);
 }
+const snapshot = JSON.parse(assets.get('knowledge/snapshot.json'));
+const collection = snapshot.collection ?? [];
+const earlierNames = snapshot.earlier.map(({ id }) => id);
+const evidenceNames = Object.keys(snapshot.projects);
+if (collection.some(isOwnerExcludedRepository) ||
+    [...earlierNames, ...evidenceNames].some(name => isOwnerExcludedRepository({ name }))) {
+  throw new Error('Excluded repository in the public snapshot. Refresh the approved snapshot before building.');
+}
+
+const flagshipIds = new Set(projects.map(project => project.id));
+const publicNames = new Set(snapshot.collection?.map(record => record.name) ??
+  earlierProjects.map(project => project.repository));
+const publicIds = new Set([...publicNames].map(name => name.toLowerCase()));
+if (collection.some(record => record.visibility !== 'public') ||
+    earlierNames.some(name => !publicNames.has(name)) ||
+    evidenceNames.some(id => !flagshipIds.has(id) || (snapshot.collection && !publicIds.has(id)))) {
+  throw new Error('Source snapshot contains a record without a known public identity. Refresh the approved snapshot before building.');
+}
+
 const registry = JSON.parse(assets.get('knowledge/live-project-registry.json'));
 await requireDirectory(join(root, 'docs'));
 const receiptPath = join(root, 'docs/deployment-smoke.json');

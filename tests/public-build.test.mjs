@@ -70,6 +70,45 @@ test('a stale internal output file stops the build before public files are copie
   assert.deepEqual(await readdir(output), ['private']);
 });
 
+test('the public build rejects excluded identities in a stale source snapshot', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'snapshot.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8'));
+  const revision = 'a'.repeat(40);
+  const staleSections = [
+    { collection: [...snapshot.collection, { id: 1136151240, name: 'Renamed-Exclusion', visibility: 'public' }] },
+    { earlier: [...snapshot.earlier, { id: 'GloBerra_fixture', commit: revision }] },
+    { projects: { ...snapshot.projects, 'Globerra-fixture': { commit: revision } } },
+  ];
+  for (const stale of staleSections) {
+    await writeFile(path, JSON.stringify({ ...snapshot, ...stale }));
+    const result = build(checkout);
+    assert.equal(result.status, 1, Object.keys(stale)[0]);
+    assert.match(result.stderr, /Excluded repository in the public snapshot/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
+});
+
+test('the public build rejects source records without a known public identity', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'snapshot.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8'));
+  const revision = 'a'.repeat(40);
+  const name = 'Renamed-Exclusion';
+  const staleSections = [
+    { earlier: [...snapshot.earlier, { id: name, commit: revision }] },
+    { projects: { ...snapshot.projects, [name]: { commit: revision } } },
+    { collection: [...snapshot.collection, { id: 101, name, visibility: 'private' }] },
+  ];
+  for (const stale of staleSections) {
+    await writeFile(path, JSON.stringify({ ...snapshot, ...stale }));
+    const result = build(checkout);
+    assert.equal(result.status, 1, Object.keys(stale)[0]);
+    assert.match(result.stderr, /Source snapshot contains a record without a known public identity/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
+});
+
 test('the build withholds launch controls when the exact target lacks a matching receipt', async t => {
   const checkout = await fixture(t);
   const path = join(checkout, 'docs', 'deployment-smoke.json');
