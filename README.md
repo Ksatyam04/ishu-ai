@@ -13,7 +13,7 @@ npm run build
 npm run preview
 ```
 
-Open the local URL printed by the preview server. The public renderer does not need the private companion, a speech model download, or a dedicated inference server.
+Open the local URL printed by the preview server. The published site is served by GitHub Pages and runs its core portfolio features in the visitor's browser. The public renderer does not need the private companion, a speech model download, or a dedicated inference server.
 
 Settings shows **Local keyword search (BM25)**, the active public knowledge mode. The optional CPU benchmark compares it with MiniLM semantic retrieval and a SmolLM2 passage selector on exposed synthetic fixtures. Run `npm run benchmark:retrieval` after preparing the local runtime and models. [Setup, measurements and scope](docs/RETRIEVAL_BENCHMARK.md)
 
@@ -32,7 +32,7 @@ Run `npm run sync` to refresh public GitHub evidence and write the local invento
 
 Owner-excluded repositories stay in the local inventory for accounting. The public build rejects excluded identities and source records without a known public identity. A **Reviewed source** link identifies the repository and commit approved for listing. Redistribution and deployment require a separate review of source and asset provenance and documented permissions. [Source and presentation rights](ARCHITECTURE.md#source-and-presentation-rights)
 
-The [private Autopilot companion](private/README.md) runs locally with Python 3.12. It summarizes scoped task status, matched coordinator receipts and Windows scheduler metadata as JSON or standalone HTML. Run `python -m scripts.project test` for the public unit tests and synthetic companion tests. `npm run build` validates and copies the reviewed static assets into `dist/`, which is the only directory the Pages workflow uploads.
+The private Autopilot companion runs locally with Python 3.12. It summarizes scoped task status, matched coordinator receipts and Windows scheduler metadata as JSON or standalone HTML. Run `python -m scripts.project test` for the public unit tests and synthetic companion tests. `npm run build` validates and copies the reviewed static assets into `dist/`, which is the only directory the Pages workflow uploads.
 
 Open **Projects** and choose a project to see what its public evidence supports. Flagship overviews show the release status, a design decision and trade-off, and the scope of the linked tests. **Architecture** lets you expand components and distinguish implementation evidence from design notes. Use **Compare with** or type a comparison request to see projects in order, with their technology, evidence and limitations. [Project evidence and browser verification](docs/PROJECT_EVIDENCE.md)
 
