@@ -67,6 +67,25 @@ The local ISHU build resolved a typed request to the inventory project and kept 
 
 Repeat the public journey with `npm run verify:registry -- --inventory`. Set `$env:ISHU_VERIFY_INVENTORY_LAUNCH='1'` in PowerShell and run `npm run accept:public` to check the local ISHU catalog, revision-pinned source link, contextual storage answers and actual launch. The typed test prompts belong to the exposed development regressions.
 
+## OpsLedger local demo verification
+
+On December 11, 2026, the O11 release smoke passed all four checks. The configured `psql` client confirmed PostgreSQL 17.12 on the existing local service with separate restricted runtime and migration logins. The integration harness applied migrations in disposable schemas and ran the maintained API and receiver over loopback. A fresh frontend production build matched the served HTML, JavaScript and CSS byte for byte.
+
+- An editor submitted a four-unit decrease from 25 units. The same key and payload returned the original request, and a changed payload with that key returned HTTP 409. Self-approval was rejected. A separate owner approved the request bound to its payload hash and workflow version. After a lost acknowledgment, the receiver replayed the stored receipt and the balance stayed at 21 with one committed adjustment.
+- All three operational report tests passed. The Chrome journey ran at 390×844, 768×1024, 1440×900 and 1920×1080. An editor submitted a three-unit increase and a separate owner approved it. The worker recovered after a lost acknowledgment and a rejected delivery attempt. After reload, the request showed **Succeeded** and an acknowledgment for 23 units. SQL confirmed one adjustment and one receipt in each browser fixture. **Activity** showed submission, approval, retry and acknowledgment in reverse chronological order and linked back to the same request. Keyboard navigation, overflow checks and the scoped axe checks passed.
+
+Repeat the local checks from the OpsLedger checkout with its existing Python 3.12 environment and PostgreSQL configuration. Put the configured PostgreSQL 17 client on PATH and use the existing frontend build. [Public OpsLedger setup](https://github.com/Ksatyam04/opsledger#run-opsledger-locally)
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.project db-check
+.\.venv\Scripts\python.exe -B -m scripts.release_smoke
+.\.venv\Scripts\python.exe -B -m unittest backend.integration.test_o09 -v
+```
+
+In the local ISHU build, selecting OpsLedger and asking to open its live application showed **Media and live** with the pending state, the repository link and no launch control. Installed Chrome passed this check at 360, 390, 768, 1440 and 1920 pixels. The build regression rejected a claimed provider and verification results on the unverified registry entry. Run `npm run accept:public` from ISHU to repeat the browser and build checks.
+
+The public deployment remains unverified. GitHub Pages hosts static files. The full OpsLedger demo needs a running API, worker, receiver and isolated PostgreSQL storage. A launch entry requires supervisor-approved free hosting and a receipt from the exact deployed HTTPS URL covering the same synthetic submission, distinct-owner approval, retry, single stock effect and persisted audit trail. The local receipt is evidence for the loopback demo. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+
 ## Provider limits
 
 GitHub documents Pages availability for public repositories on GitHub Free, a 1 GB published-site maximum, a soft 100 GB/month bandwidth limit and a 10-minute deployment timeout. A soft limit of 10 builds per hour exempts custom Actions publishing workflows. Requests can be rate-limited. Pages serves the portfolio and synthetic browser demos. Flask, PostgreSQL, long-running workers and model serving require their own hosting decisions. This review checked the published limits on December 8, 2026. It did not measure account quota or entitlements for any future hosting. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)

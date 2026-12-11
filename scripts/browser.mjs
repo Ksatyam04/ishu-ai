@@ -140,12 +140,12 @@ try {
     assert.equal(viewportOnly, true);
     assert.equal(await page.locator('#scene').isVisible(), false);
     assert.equal(await page.locator('nav, footer, .hero').count(), 0);
-    const drawn = await page.locator('#core').evaluate(canvas => {
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#core');
       const pixels = canvas.getContext('2d').getImageData(canvas.width * .3, canvas.height * .3,
         canvas.width * .4, canvas.height * .4).data;
       return pixels.some((value, index) => index % 4 === 3 && value > 24);
     });
-    assert.equal(drawn, true);
     const composition = await page.evaluate(() => {
       const core = document.querySelector('#core').getBoundingClientRect();
       const input = document.querySelector('#ask').getBoundingClientRect();
@@ -408,6 +408,16 @@ try {
       'opsledger', caseStudies.opsledger.code, openPublicFiles);
     assert.equal(await list.getByRole('link', { name: 'Public test report at snapshot revision' }).getAttribute('href'),
       `https://github.com/Ksatyam04/opsledger/blob/${snapshot.projects.opsledger.commit}/docs/test-results.md`);
+    await page.keyboard.press('Escape');
+    assert.equal(await heading.innerText(), 'OpsLedger');
+    const openPages = page.context().pages().length;
+    await ask(browserPrompts.liveApplication);
+    assert.equal(await heading.innerText(), 'OpsLedger');
+    await list.getByText('A verified live application is pending.', { exact: true }).waitFor();
+    assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
+    assert.equal(page.context().pages().length, openPages);
+    await auditEvidenceView(page);
+    await page.screenshot({ path: resolve(evidenceAssets, `opsledger-launch-pending-${viewport.width}.png`) });
     await page.keyboard.press('Escape');
     assert.equal(await heading.innerText(), 'OpsLedger');
     await page.keyboard.press('Escape');

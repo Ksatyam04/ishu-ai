@@ -5,6 +5,9 @@ import { approvedDeployment } from '../site/deployments.mjs';
 const sha = /^[0-9a-f]{64}$/;
 const revision = /^[0-9a-f]{40}$/;
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const unverifiedFields = new Set([
+  'name', 'category', 'status', 'url', 'source', 'availability', 'previousVerifiedUrl', 'originalUrl',
+]);
 
 function verifyTarget(review, route, url) {
   const target = review.targets?.[route];
@@ -46,6 +49,9 @@ export function validateDeployments(registry, review) {
       } else {
         assert.equal(entry.availability, 'unverified', label);
         assert.equal(entry.status, 'in-development', label);
+        assert.equal(entry.source, 'https://github.com/' + owner + '/' + key, label);
+        assert.ok(Object.keys(entry).every(field => unverifiedFields.has(field)),
+          'Unverified deployment includes launch metadata: ' + project.name);
       }
       continue;
     }

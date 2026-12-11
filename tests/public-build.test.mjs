@@ -185,6 +185,22 @@ test('the build withholds launch controls when the exact target lacks a matching
   assert.deepEqual(await readdir(join(checkout, 'dist')), []);
 });
 
+test('the build rejects launch metadata on the unverified OpsLedger entry', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'live-project-registry.json');
+  const registry = JSON.parse(await readFile(path, 'utf8'));
+  Object.assign(registry.projects.opsledger, {
+    provider: 'GitHub Pages',
+    verifiedAt: registry.reviewReceipt,
+    verified: ['Synthetic claim without a deployment receipt'],
+  });
+  await writeFile(path, JSON.stringify(registry));
+  const result = build(checkout);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Unverified deployment includes launch metadata: OpsLedger/);
+  assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+});
+
 test('an offline deployment retains its previous URL without offering it as a launch', async () => {
   const registry = JSON.parse(await readFile(join(root, 'site', 'knowledge', 'live-project-registry.json'), 'utf8'));
   const review = JSON.parse(await readFile(join(root, 'docs', 'deployment-smoke.json'), 'utf8'));
