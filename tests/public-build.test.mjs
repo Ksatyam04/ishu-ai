@@ -201,6 +201,18 @@ test('the build rejects launch metadata on the unverified OpsLedger entry', asyn
   assert.deepEqual(await readdir(join(checkout, 'dist')), []);
 });
 
+test('the build rejects launch metadata outside the reviewed registry fields', async t => {
+  const checkout = await fixture(t);
+  const path = join(checkout, 'site', 'knowledge', 'live-project-registry.json');
+  const registry = JSON.parse(await readFile(path, 'utf8'));
+  registry.launchCandidates = { opsledger: 'https://synthetic.invalid/opsledger/' };
+  await writeFile(path, JSON.stringify(registry));
+  const result = build(checkout);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /Unrecognized deployment registry fields/);
+  assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+});
+
 test('a generic Pages receipt cannot promote OpsLedger to online or offline', async t => {
   const checkout = await fixture(t);
   const registryPath = join(checkout, 'site', 'knowledge', 'live-project-registry.json');

@@ -307,19 +307,24 @@ function renderDetail(action) {
     }
   } else if (action.type === 'demo') {
     const live = verifiedLive(project);
+    const opsLedger = project.id === 'opsledger';
     if (live) {
       links.append(external('Launch live application', live.url));
     } else if (deploymentOffline(project)) {
       content.append(node('p', 'The last registry review recorded this deployment as offline.'));
-    } else {
+    } else if (!opsLedger) {
       content.append(node('p', 'A verified live application is pending.'));
     }
-    if (project.id === 'opsledger') {
+    if (opsLedger) {
       content.append(node('p', 'On local PostgreSQL, a separate owner approved a synthetic inventory adjustment. The receiver recorded one stock change after a delivery retry, and the audit trail remained visible after reload.'));
-      links.append(external('Read the local release evidence',
-        `${repository}/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/o11-release-evidence.md`));
+      const releaseDocs = `${repository}/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/`;
+      links.append(
+        external('Read the local release evidence', releaseDocs + 'o11-release-evidence.md'),
+        external('Follow the local demo walkthrough', releaseDocs + 'release-runbook.md'),
+      );
+    } else {
+      content.append(node('p', 'A verified product video is pending.'));
     }
-    content.append(node('p', 'A verified product video is pending.'));
   } else {
     content.append(node('p', project.summary, 'project-lede'), node('p', project.problem),
       node('p', project.stack.join(' · '), 'technical'));

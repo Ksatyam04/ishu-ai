@@ -26,6 +26,8 @@ export function validateDeployments(registry, review) {
   const catalog = [...projects, ...earlierProjects, selfProject];
   const keys = catalog.map(project => project.repository ?? project.id);
   assert.equal(registry.schema, 2);
+  assert.deepEqual(Object.keys(registry).sort(), ['projects', 'reviewReceipt', 'schema'],
+    'Unrecognized deployment registry fields.');
   assert.match(review.checkedAt, instant);
   assert.ok(Number.isFinite(Date.parse(review.checkedAt)));
   assert.equal(registry.reviewReceipt, review.checkedAt);

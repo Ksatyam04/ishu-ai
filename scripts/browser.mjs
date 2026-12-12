@@ -22,6 +22,10 @@ await mkdir(evidenceAssets, { recursive: true });
 
 async function verifyEvidenceLink(page, link, id, path, open = false) {
   const expected = `https://github.com/Ksatyam04/${id}/blob/${caseStudies[id].commit}/${path}`;
+  await verifyPublicFileLink(page, link, expected, open);
+}
+
+async function verifyPublicFileLink(page, link, expected, open) {
   assert.equal(await link.getAttribute('href'), expected);
   assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
   assert.equal(await link.getAttribute('target'), '_blank');
@@ -31,7 +35,7 @@ async function verifyEvidenceLink(page, link, id, path, open = false) {
   try {
     await popup.waitForLoadState('domcontentloaded');
     assert.equal(popup.url(), expected);
-    assert.ok((await popup.title()).includes(path.split('/').at(-1)), 'Public GitHub file did not render');
+    assert.ok((await popup.title()).includes(expected.split('/').at(-1)), 'Public GitHub file did not render');
   } finally {
     await popup.close();
   }
@@ -413,13 +417,15 @@ try {
     const openPages = page.context().pages().length;
     await ask(browserPrompts.liveApplication);
     assert.equal(await heading.innerText(), 'OpsLedger');
-    await list.getByText('A verified live application is pending.', { exact: true }).waitFor();
+    await list.getByText('In development · live application pending', { exact: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),
       'https://github.com/Ksatyam04/opsledger');
     await list.getByText(/On local PostgreSQL.*audit trail remained visible after reload/).waitFor();
-    const releaseEvidence = list.getByRole('link', { name: 'Read the local release evidence' });
-    assert.equal(await releaseEvidence.getAttribute('href'),
-      'https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/o11-release-evidence.md');
+    const releaseDocs = 'https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/';
+    await verifyPublicFileLink(page, list.getByRole('link', { name: 'Read the local release evidence' }),
+      releaseDocs + 'o11-release-evidence.md', openPublicFiles);
+    await verifyPublicFileLink(page, list.getByRole('link', { name: 'Follow the local demo walkthrough' }),
+      releaseDocs + 'release-runbook.md', openPublicFiles);
     assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
     assert.equal(page.context().pages().length, openPages);
     await auditEvidenceView(page);
