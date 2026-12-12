@@ -56,6 +56,8 @@ export function validateDeployments(registry, review) {
         assert.equal(entry.source, 'https://github.com/' + owner + '/' + key, label);
         assert.ok(Object.keys(entry).every(field => unverifiedFields.has(field)),
           'Unverified deployment includes launch metadata: ' + project.name);
+        assert.ok(entry.name === project.name && typeof entry.category === 'string' &&
+          /^[A-Za-z ]{1,32}$/.test(entry.category), 'Invalid unverified deployment labels: ' + project.name);
       }
       continue;
     }

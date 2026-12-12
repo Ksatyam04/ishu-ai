@@ -189,16 +189,23 @@ test('the build rejects launch metadata on the unverified OpsLedger entry', asyn
   const checkout = await fixture(t);
   const path = join(checkout, 'site', 'knowledge', 'live-project-registry.json');
   const registry = JSON.parse(await readFile(path, 'utf8'));
-  Object.assign(registry.projects.opsledger, {
-    provider: 'GitHub Pages',
-    verifiedAt: registry.reviewReceipt,
-    verified: ['Synthetic claim without a deployment receipt'],
-  });
-  await writeFile(path, JSON.stringify(registry));
-  const result = build(checkout);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Unverified deployment includes launch metadata: OpsLedger/);
-  assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  const sourceListing = registry.projects.opsledger;
+  const candidate = 'https://synthetic.invalid/opsledger/';
+  for (const [metadata, error] of [
+    [{ provider: 'GitHub Pages', verifiedAt: registry.reviewReceipt, verified: ['Synthetic launch claim'] },
+      /Unverified deployment includes launch metadata: OpsLedger/],
+    [{ name: { label: 'OpsLedger', launchUrl: candidate } }, /Invalid unverified deployment labels: OpsLedger/],
+    [{ category: { label: 'Backend engineering', launchUrl: candidate } }, /Invalid unverified deployment labels: OpsLedger/],
+    [{ category: candidate }, /Invalid unverified deployment labels: OpsLedger/],
+  ]) {
+    registry.projects.opsledger = { ...sourceListing, ...metadata };
+    await writeFile(path, JSON.stringify(registry));
+    const result = build(checkout);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, error);
+    assert.doesNotMatch(result.stderr, /synthetic\.invalid/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
 });
 
 test('the build rejects launch metadata outside the reviewed registry fields', async t => {
