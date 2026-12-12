@@ -4,9 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { browserPrompts, unsupportedPrompts } from '../evaluation/regression-prompts.mjs';
 import { earlierProjects, owner, selfProject } from '../site/catalog.mjs';
+import { pagesLaunchUrl as rootUrl, pagesProjects } from '../site/deployments.mjs';
 
-const pages = 'https://ksatyam04.github.io/';
-const rootUrl = project => pages + project.repository + '/';
 const watched = {
   'ishu-ai': ['app.mjs', 'catalog.mjs', 'intelligence.mjs', 'knowledge/live-project-registry.json'],
   bookwise: ['browse.js', 'shortlist.js', 'library.css', 'bookwise.svg', 'book-low-tide.html',
@@ -24,13 +23,14 @@ const json = async url => (await fetchExact(url)).json();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const receiptPath = new URL('../docs/deployment-smoke.json', import.meta.url);
 const args = process.argv.slice(2);
-const selectors = args.filter(arg => ['--bookwise', '--billsense', '--inventory'].includes(arg));
+const selectableProjects = pagesProjects.filter(project => project !== selfProject);
+const selectors = args.filter(arg => selectableProjects.some(project => arg === '--' + project.id));
 assert.ok(args.every(arg => arg === '--pinned' || selectors.includes(arg)) &&
   new Set(args).size === args.length && selectors.length <= 1,
   'Usage: registry-smoke.mjs [--pinned] [--bookwise | --billsense | --inventory]');
 const pin = args.includes('--pinned') ? JSON.parse(await readFile(receiptPath, 'utf8')) : null;
-const collection = selectors.length ? earlierProjects.filter(project => project.id === selectors[0].slice(2))
-  : [selfProject, ...earlierProjects];
+const collection = selectors.length ? selectableProjects.filter(project => project.id === selectors[0].slice(2))
+  : pagesProjects;
 
 async function providerDeployment(project) {
   const api = `https://api.github.com/repos/${owner}/${project.repository}`;

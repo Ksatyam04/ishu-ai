@@ -314,6 +314,11 @@ function renderDetail(action) {
     } else {
       content.append(node('p', 'A verified live application is pending.'));
     }
+    if (project.id === 'opsledger') {
+      content.append(node('p', 'On local PostgreSQL, a separate owner approved a synthetic inventory adjustment. The receiver recorded one stock change after a delivery retry, and the audit trail remained visible after reload.'));
+      links.append(external('Read the local release evidence',
+        `${repository}/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/o11-release-evidence.md`));
+    }
     content.append(node('p', 'A verified product video is pending.'));
   } else {
     content.append(node('p', project.summary, 'project-lede'), node('p', project.problem),

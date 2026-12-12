@@ -82,9 +82,19 @@ Repeat the local checks from the OpsLedger checkout with its existing Python 3.1
 .\.venv\Scripts\python.exe -B -m unittest backend.integration.test_o09 -v
 ```
 
-In the local ISHU build, selecting OpsLedger and asking to open its live application showed **Media and live** with the pending state, the repository link and no launch control. Installed Chrome passed this check at 360, 390, 768, 1440 and 1920 pixels. The build regression rejected a claimed provider and verification results on the unverified registry entry. Run `npm run accept:public` from ISHU to repeat the browser and build checks.
+### I20 verification on December 12, 2026
 
-The public deployment remains unverified. GitHub Pages hosts static files. The full OpsLedger demo needs a running API, worker, receiver and isolated PostgreSQL storage. A launch entry requires supervisor-approved free hosting and a receipt from the exact deployed HTTPS URL covering the same synthetic submission, distinct-owner approval, retry, single stock effect and persisted audit trail. The local receipt is evidence for the loopback demo. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+The local OpsLedger checkout ran on Python 3.12.10, Node 24.18.0 and Edge 159.0.4402.55. The harness used the existing frontend build and fresh synthetic schemas on native PostgreSQL 17.12 at `127.0.0.1:5433`.
+
+| Check | Observed result |
+| --- | --- |
+| `scripts.project db-check` | Exit 0. Both configured roles passed read-only probes. |
+| `scripts.release_smoke` | Exit 0, four tests passed. The request moved from submission to approval by a separate owner. Self-approval and reuse of the submission key with a changed payload were rejected. The receiver committed the decrease from 25 to 21, then replayed its receipt after the harness dropped the first acknowledgment. SQL confirmed one adjustment, one receipt, and persisted retry and acknowledgment events. The browser reloaded a completed request and verified tenant isolation. The 1,000-row synthetic import reached review. |
+| `backend.integration.test_o09` | Exit 0, three tests passed. The installed browser submitted, approved and recovered the adjustment at 390, 768, 1440 and 1920 pixels. After reload, the acknowledgment showed 23 units in every fixture. SQL confirmed one adjustment and one receipt per fixture. The Activity timeline retained submission, approval, retry and acknowledgment and linked back to the request. |
+
+In the local ISHU build, asking to open OpsLedger's live application showed **Media and live** with its pending status, local verification summary and a revision-pinned link to the published O11 report. The report returned HTTP 200. Edge checked the presentation and absence of a launch control at 360, 390, 768, 1440 and 1920 pixels. Run `npm run accept:public` from ISHU to repeat the browser and build checks. [Published OpsLedger O11 report](https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/o11-release-evidence.md)
+
+The build and browser resolve Pages deployment states only for the projects supported by the Pages smoke runner. The registry lists OpsLedger as unverified with its public source link. The full demo needs a running API, worker, receiver and isolated PostgreSQL storage. A launch entry requires supervisor-approved free hosting and a deployment check for the exact deployed HTTPS URL. Its receipt must identify the tested release and cover synthetic submission, distinct-owner approval, retry, a single committed stock adjustment and the persisted audit trail. The local run verified the loopback workflow. Hosting approval and the public HTTPS receipt are pending. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
 ## Provider limits
 

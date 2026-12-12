@@ -4,8 +4,8 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile }
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { approvedDeployment } from '../site/deployments.mjs';
-import { earlierProjects } from '../site/catalog.mjs';
+import { approvedDeployment, deploymentRecord } from '../site/deployments.mjs';
+import { byId, earlierProjects } from '../site/catalog.mjs';
 import { validateDeployments } from '../scripts/validate-deployments.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -201,6 +201,37 @@ test('the build rejects launch metadata on the unverified OpsLedger entry', asyn
   assert.deepEqual(await readdir(join(checkout, 'dist')), []);
 });
 
+test('a generic Pages receipt cannot promote OpsLedger to online or offline', async t => {
+  const checkout = await fixture(t);
+  const registryPath = join(checkout, 'site', 'knowledge', 'live-project-registry.json');
+  const reviewPath = join(checkout, 'docs', 'deployment-smoke.json');
+  const registry = JSON.parse(await readFile(registryPath, 'utf8'));
+  const review = JSON.parse(await readFile(reviewPath, 'utf8'));
+  const url = 'https://ksatyam04.github.io/opsledger/';
+  const pagesEntry = registry.projects['ishu-ai'];
+  const pagesReceipt = review.projects['ishu-ai'];
+  assert.equal(approvedDeployment(registry, { ...byId.opsledger, repository: 'ishu-ai' }), null);
+  const online = { ...pagesEntry, name: 'OpsLedger', url, previousVerifiedUrl: null,
+    source: `https://github.com/Ksatyam04/opsledger/tree/${pagesEntry.version}` };
+  const onlineReceipt = { ...pagesReceipt, targets: { './': { ...pagesReceipt.targets['./'], url } } };
+  const offline = { ...registry.projects.opsledger, status: 'offline', availability: 'offline' };
+  for (const [entry, receipt] of [
+    [online, onlineReceipt],
+    [offline, { offlineUrl: url, observation: 'Synthetic outage fixture' }],
+  ]) {
+    registry.projects.opsledger = entry;
+    review.projects.opsledger = receipt;
+    assert.equal(approvedDeployment(registry, byId.opsledger), null);
+    assert.equal(deploymentRecord(registry, byId.opsledger), null);
+    await writeFile(registryPath, JSON.stringify(registry));
+    await writeFile(reviewPath, JSON.stringify(review));
+    const result = build(checkout);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /No supported deployment receipt for OpsLedger/);
+    assert.deepEqual(await readdir(join(checkout, 'dist')), []);
+  }
+});
+
 test('an offline deployment retains its previous URL without offering it as a launch', async () => {
   const registry = JSON.parse(await readFile(join(root, 'site', 'knowledge', 'live-project-registry.json'), 'utf8'));
   const review = JSON.parse(await readFile(join(root, 'docs', 'deployment-smoke.json'), 'utf8'));
@@ -215,6 +246,7 @@ test('an offline deployment retains its previous URL without offering it as a la
     url: null, originalUrl: null });
   review.projects[project.repository] = { offlineUrl: previous, observation: 'Synthetic outage fixture' };
   validateDeployments(registry, review);
+  assert.equal(deploymentRecord(registry, project), entry);
   assert.equal(approvedDeployment(registry, project), null);
   entry.url = previous;
   assert.equal(approvedDeployment(registry, project), null);

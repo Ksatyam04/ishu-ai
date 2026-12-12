@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { earlierProjects, owner, projects, selfProject } from '../site/catalog.mjs';
-import { approvedDeployment } from '../site/deployments.mjs';
+import { approvedDeployment, pagesLaunchUrl } from '../site/deployments.mjs';
 
 const sha = /^[0-9a-f]{64}$/;
 const revision = /^[0-9a-f]{40}$/;
@@ -36,7 +36,9 @@ export function validateDeployments(registry, review) {
     const entry = registry.projects[key];
     const receipt = review.projects[key];
     const label = project.name + ' deployment';
-    const exact = 'https://ksatyam04.github.io/' + key + '/';
+    const exact = pagesLaunchUrl(project);
+    assert.ok(exact || entry.availability === 'unverified',
+      'No supported deployment receipt for ' + project.name);
     assert.ok(entry.previousVerifiedUrl === null || entry.previousVerifiedUrl === exact, label);
     if (entry.availability !== 'online') {
       assert.equal(entry.url, null, label);

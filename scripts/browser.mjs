@@ -414,6 +414,12 @@ try {
     await ask(browserPrompts.liveApplication);
     assert.equal(await heading.innerText(), 'OpsLedger');
     await list.getByText('A verified live application is pending.', { exact: true }).waitFor();
+    assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),
+      'https://github.com/Ksatyam04/opsledger');
+    await list.getByText(/On local PostgreSQL.*audit trail remained visible after reload/).waitFor();
+    const releaseEvidence = list.getByRole('link', { name: 'Read the local release evidence' });
+    assert.equal(await releaseEvidence.getAttribute('href'),
+      'https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/o11-release-evidence.md');
     assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
     assert.equal(page.context().pages().length, openPages);
     await auditEvidenceView(page);
