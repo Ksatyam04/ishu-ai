@@ -216,7 +216,9 @@ export function interpret(input, context = {}) {
   }
   if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
   const id = chosen.id;
-  if (/video|play|demo|वीडियो/u.test(text)) return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
+  if (/video|play|demo|वीडियो|\blive (?:apps?|applications?|versions?)\b/u.test(text)) {
+    return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
+  }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
     return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
   }

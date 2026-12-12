@@ -406,6 +406,14 @@ try {
     assert.match(await opsLedger.innerText(), /stable request identity.*lost acknowledgment/s);
     await verifyEvidenceLink(page, opsLedger.getByRole('link', { name: 'Read OpsLedger tests' }),
       'opsledger', caseStudies.opsledger.tests, openPublicFiles);
+    const beforeNamedLaunch = page.context().pages().length;
+    await ask(browserPrompts.namedLiveApplication);
+    assert.equal(await heading.innerText(), 'OpsLedger');
+    await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
+    assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
+    assert.equal(page.context().pages().length, beforeNamedLaunch);
+    await page.keyboard.press('Escape');
+    assert.equal(await heading.innerText(), 'Compare projects');
     await opsLedger.getByRole('button', { name: 'Open OpsLedger' }).press('Enter');
     await page.getByRole('button', { name: 'Source', exact: true }).press('Enter');
     await verifyEvidenceLink(page, list.getByRole('link', { name: 'Read the implementation' }),
