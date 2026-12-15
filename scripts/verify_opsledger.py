@@ -1,0 +1,136 @@
+"""Repeat the I20 local demo gate with the reviewed sibling OpsLedger checkout."""
+
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+OPSLEDGER = ROOT.parent / "opsledger"
+FRONTEND = OPSLEDGER / "frontend"
+REVIEWED_REVISION = "f379d878326d6a62673452c7cdc7d68690f30d2a"
+WIDTHS = [390, 768, 1440, 1920]
+SCENARIOS = (
+    "backend.integration.test_o04.WorkflowGate.test_postgresql_worker_and_receiver_journey",
+    "backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial",
+    "backend.integration.test_o09",
+)
+
+
+class VerificationError(Exception):
+    pass
+
+
+def run(label, command, *, cwd=OPSLEDGER, timeout=30):
+    try:
+        result = subprocess.run(
+            command, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace",
+            stdin=subprocess.DEVNULL, timeout=timeout,
+            env={**os.environ, "OPSLEDGER_CAPTURE_BROWSER": "0"},
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise VerificationError(f"{label} could not finish within its local runtime prerequisites.") from None
+    if result.returncode != 0:
+        probe_code = re.search(r"^(?:DB|CONFIG|TOOL)_[A-Z_]+:", result.stderr + result.stdout, re.MULTILINE)
+        reason = probe_code[0].removesuffix(":") if probe_code else f"exit code {result.returncode}"
+        raise VerificationError(f"{label} failed ({reason}).")
+    return result
+
+
+def verify_source():
+    git = ["git", "--no-optional-locks", "-c", f"safe.directory={OPSLEDGER.as_posix()}"]
+    revision = run("OpsLedger revision check", [*git, "rev-parse", "HEAD"]).stdout.strip()
+    changes = run("OpsLedger source check", [*git, "status", "--porcelain", "--untracked-files=no"]).stdout
+    if revision != REVIEWED_REVISION or changes.strip():
+        raise VerificationError("Use the reviewed OpsLedger revision with no changes to tracked source.")
+    return revision
+
+
+def asset_hashes(directory):
+    hashes = {path.relative_to(directory).as_posix(): sha256(path.read_bytes()).hexdigest()
+              for path in sorted(directory.rglob("*")) if path.is_file()}
+    if "index.html" not in hashes or not any(name.endswith(".js") for name in hashes) or not any(
+        name.endswith(".css") for name in hashes
+    ):
+        raise VerificationError("The frontend build must contain HTML, JavaScript and CSS.")
+    return hashes
+
+
+def verify_frontend():
+    run("OpsLedger TypeScript check",
+        ["node", "node_modules/typescript/bin/tsc", "--noEmit"], cwd=FRONTEND)
+    cache = ROOT / ".cache"
+    cache.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix="i20-frontend-", dir=cache) as directory:
+        run("OpsLedger Vite build",
+            ["node", "node_modules/vite/bin/vite.js", "build", "--configLoader", "native",
+             "--outDir", directory], cwd=FRONTEND, timeout=90)
+        expected = asset_hashes(Path(directory))
+    if expected != asset_hashes(FRONTEND / "dist"):
+        raise VerificationError("The existing OpsLedger integration build differs from the fresh build.")
+    return expected
+
+
+def verify_workflow(python):
+    probes = run("Restricted PostgreSQL probes", [python, "-B", "-m", "scripts.project", "db-check"])
+    database_version = re.fullmatch(
+        r"DATABASE_URL: PostgreSQL (17\.\d+), opsledger_dev, read-only probe, restricted login\.\n"
+        r"MIGRATION_DATABASE_URL: PostgreSQL \1, opsledger_dev, read-only probe, restricted login\.",
+        probes.stdout.strip(),
+    )
+    if not database_version:
+        raise VerificationError("Both configured roles must pass their native PostgreSQL 17 probes.")
+
+    result = run("OpsLedger synthetic workflow suite",
+                 [python, "-B", "-m", "unittest", *SCENARIOS, "-q"], timeout=300)
+    browser_record = re.findall(r"^O09_BROWSER=(.+)$", result.stdout, re.MULTILINE)
+    if len(browser_record) != 1 or not re.search(r"^Ran 5 tests in [0-9.]+s\n\s*OK$", result.stderr, re.MULTILINE):
+        raise VerificationError("The suite did not report five passes and browser evidence.")
+    try:
+        browser = json.loads(browser_record[0])
+        version = browser["browser"]
+        if (browser["widths"] != WIDTHS or browser["audit"] != "persisted submission, approval, retry and acknowledgment"
+                or not re.fullmatch(r"\d+(?:\.\d+){3}", version)):
+            raise ValueError
+    except (TypeError, ValueError, KeyError):
+        raise VerificationError("The browser receipt did not match the reviewed audit journey.") from None
+    return database_version[1], version
+
+
+def main():
+    revision = verify_source()
+    python = str(OPSLEDGER / ".venv" / "Scripts" / "python.exe")
+    node_version = run("Node version check", ["node", "--version"]).stdout.strip()
+    python_version = run("Python version check", [python, "--version"]).stdout.strip()
+    if not re.fullmatch(r"v24\.\d+\.\d+", node_version) or not re.fullmatch(r"Python 3\.12\.\d+", python_version):
+        raise VerificationError("Use Node 24 and the OpsLedger Python 3.12 environment.")
+    expected = verify_frontend()
+    database, browser = verify_workflow(python)
+    if revision != verify_source() or expected != asset_hashes(FRONTEND / "dist"):
+        raise VerificationError("The OpsLedger source or integration build changed during the run.")
+    print(json.dumps({
+        "scope": "local synthetic verification",
+        "verifiedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "revision": revision,
+        "node": node_version,
+        "python": python_version,
+        "postgresql": database,
+        "browserVersion": browser,
+        "browserWidths": WIDTHS,
+        "frontendSha256": expected,
+        "testsPassed": 5,
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (VerificationError, OSError) as error:
+        message = str(error) if isinstance(error, VerificationError) else "A local verification file could not be accessed."
+        sys.exit(message)
