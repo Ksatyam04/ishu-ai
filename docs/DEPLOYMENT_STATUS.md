@@ -106,6 +106,21 @@ The build and browser resolve Pages deployment states for the projects supported
 
 The full demo needs a hosted API, worker, receiver and isolated PostgreSQL storage. A launch entry requires supervisor-approved free hosting and a verification receipt for the exact deployed HTTPS URL. Record the tested release revision, provider approval, viewport and workflow results. Submit a fresh synthetic adjustment as an editor, approve it as a separate owner, retry the delivery under the same event ID and check for one persisted receipt and stock adjustment. After reloading, follow Activity back to the request and confirm a different tenant is denied access. Keep fixture credentials, raw logs and captures outside the public receipt. Hosting approval and the HTTPS receipt are pending. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
+### I20 verification on December 15, 2026
+
+The focused suite below passed all five tests in 127.821 seconds at OpsLedger revision `f379d878326d6a62673452c7cdc7d68690f30d2a`. Both configured roles passed the read-only `db-check` using the installed `psql` on PostgreSQL 17.12 at `127.0.0.1:5433`. The harness applied migrations in disposable synthetic schemas and served FastAPI and the cooperating receiver over loopback. On Node 24.18.0, TypeScript checking and a fresh Vite production build passed. All three fresh asset files matched the integration-test build by SHA-256.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.project db-check
+.\.venv\Scripts\python.exe -B -m unittest backend.integration.test_o04.WorkflowGate.test_postgresql_worker_and_receiver_journey backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial backend.integration.test_o09 -q
+```
+
+The API tests replayed an identical submission, rejected the same key with a changed payload, rejected self-approval and let a separate owner approve the exact request. A simulated lost acknowledgment occurred after the receiver committed the adjustment and stored the receipt in one transaction. The worker retried the same event and recovered the stored receipt. Edge 159.0.4402.55 verified request reload and tenant denial. At 390, 768, 1440 and 1920 pixels, the recovery journey ended at 23 units. Each fixture had one adjustment and one receipt, and Activity showed the persisted submission, approval, retry and acknowledgment and linked to the request.
+
+In ISHU, `npm run accept:public` passed with 61 Node tests. The local Edge run opened **Media and live**, checked the revision-pinned evidence link destinations and confirmed the pending status and absence of a launch control at all five widths from 360 to 1920 pixels. The 1440 and 390 pixel captures were reviewed locally.
+
+The verified revision's native startup requires loopback PostgreSQL and uses a loopback receiver. A public release needs an approved hosting configuration for the API, worker, receiver and durable isolated PostgreSQL. The ISHU launch allowlist currently supports the reviewed Pages targets. Add the OpsLedger target with its provider-specific verification only after approval and a successful end-to-end run at the exact HTTPS URL. The registry still lists OpsLedger as unverified with its canonical source link.
+
 ## Provider limits
 
 GitHub documents Pages availability for public repositories on GitHub Free, a 1 GB published-site maximum, a soft 100 GB/month bandwidth limit and a 10-minute deployment timeout. A soft limit of 10 builds per hour exempts custom Actions publishing workflows. Requests can be rate-limited. Pages serves the portfolio and synthetic browser demos. Flask, PostgreSQL, long-running workers and model serving require their own hosting decisions. This review checked the published limits on December 8, 2026. It did not measure account quota or entitlements for any future hosting. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)

@@ -316,7 +316,7 @@ function renderDetail(action) {
       content.append(node('p', 'A verified live application is pending.'));
     }
     if (opsLedger) {
-      content.append(node('p', 'On local PostgreSQL, a separate owner approved a synthetic inventory adjustment. The receiver recorded one stock change after a delivery retry, and the audit trail remained visible after reload.'));
+      content.append(node('p', 'On local PostgreSQL, an editor submitted a synthetic inventory adjustment and a separate owner approved it. The receiver committed the stock change before the first acknowledgment was lost. A retry returned the stored receipt, and the audit trail remained visible after reload.'));
       const releaseDocs = `${repository}/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/`;
       links.append(
         external('Read the local release evidence', releaseDocs + 'o11-release-evidence.md'),
