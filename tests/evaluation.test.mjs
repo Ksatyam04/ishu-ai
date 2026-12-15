@@ -82,7 +82,7 @@ test('navigation scores the ordered project IDs behind a comparison action', () 
   }
 });
 
-test('the holdout fingerprint binds project evidence and voice pronunciation bytes', async t => {
+test('the holdout fingerprint binds project evidence, deployment records and voice pronunciation bytes', async t => {
   const work = fileURLToPath(new URL('../test-results/', import.meta.url));
   await mkdir(work, { recursive: true });
   const checkout = await mkdtemp(join(work, '.fingerprint-'));
@@ -93,8 +93,9 @@ test('the holdout fingerprint binds project evidence and voice pronunciation byt
   const evaluator = await import(pathToFileURL(join(checkout, 'evaluation', 'holdout.mjs')));
   const exposedCorpus = { digests: [] }; // The pack bytes are held constant in this regression.
   let previous = await evaluator.systemFingerprint(exposedCorpus);
-  for (const file of ['site/project-evidence.mjs', 'site/speech.mjs', 'site/state.mjs', 'evaluation/conversation-corpus.mjs']) {
-    await writeFile(join(checkout, file), '\n// Synthetic freeze change.\n', { flag: 'a' });
+  for (const file of ['site/project-evidence.mjs', 'site/deployments.mjs', 'site/knowledge/live-project-registry.json',
+    'site/speech.mjs', 'site/state.mjs', 'evaluation/conversation-corpus.mjs']) {
+    await writeFile(join(checkout, file), '\n ', { flag: 'a' });
     const current = await evaluator.systemFingerprint(exposedCorpus);
     assert.notEqual(current, previous, file);
     previous = current;

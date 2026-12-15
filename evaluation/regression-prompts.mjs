@@ -62,6 +62,8 @@ export const browserPrompts = Object.freeze({
   liveApplication: 'Open the live application',
   namedLiveApplication: 'Open the OpsLedger live application',
   opsLedgerAvailability: 'Is OpsLedger live?',
+  opsLedgerDeployment: 'Is OpsLedger deployed?',
+  opsLedgerTry: 'Where can I try OpsLedger?',
   liveAvailabilityFollowUp: 'Is it live yet?',
   liveLink: 'Open the live link',
   back: 'Go back',

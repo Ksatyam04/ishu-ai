@@ -1,6 +1,8 @@
 import { byId, earlierById, owner, projects } from './catalog.mjs';
 import { answerProfile, ownerOverview, publicProfile } from './profile.mjs';
 import { caseStudies } from './project-evidence.mjs';
+import { approvedDeployment, deploymentRecord } from './deployments.mjs';
+import deployments from './knowledge/live-project-registry.json' with { type: 'json' };
 
 const technical = [
   [/\bpost[\s-]*gress?(?:[\s-]*(?:s\s*q\s*l|sql))?\b/gu, 'postgresql'],
@@ -88,7 +90,7 @@ const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet
 const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
 const persistenceTopic = /\b(?:persist\w*|reload\w*|storage|localstorage|sav(?:e|es|ed|ing)|sync\w*|databases?|another (?:browser|device)|across devices)\b/u;
 const earlierArchitecture = /\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?|co-ratings?|generative model|how (?:does|do))\b/u;
-const liveTopic = /\blive (?:apps?|applications?|versions?|demos?|links?)\b|\b(?:is|are)\b.*\blive(?: (?:now|yet))?[?!.]*$/u;
+const liveTopic = /\b(?:live (?:apps?|applications?|versions?|demos?|links?)|public deployment|can (?:i|we) try)\b|\b(?:is|are)\b.*\b(?:live|deployed|hosted)(?: (?:now|yet|online))?[?!.]*$/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -219,6 +221,15 @@ export function interpret(input, context = {}) {
   if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
   const id = chosen.id;
   if (liveRequest || /video|play|demo|वीडियो/u.test(text)) {
+    if (liveRequest) {
+      const name = chosen.name;
+      const answer = approvedDeployment(deployments, chosen)
+        ? `The Media and live panel has the verified public link for ${name}.`
+        : deploymentRecord(deployments, chosen)?.availability === 'offline'
+          ? `The last registry review recorded ${name} as offline.`
+          : `${name} has no verified public launch yet. See Media and live for its current evidence.`;
+      return reply(answer, { type: 'demo', id }, [id], 'demo');
+    }
     return reply('The Media and live panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
   }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {

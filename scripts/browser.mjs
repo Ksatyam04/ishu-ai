@@ -407,8 +407,9 @@ try {
     await verifyEvidenceLink(page, opsLedger.getByRole('link', { name: 'Read OpsLedger tests' }),
       'opsledger', caseStudies.opsledger.tests, openPublicFiles);
     const beforeNamedLaunch = page.context().pages().length;
-    await ask(browserPrompts.opsLedgerAvailability);
+    await ask(browserPrompts.opsLedgerDeployment);
     assert.equal(await heading.innerText(), 'OpsLedger');
+    await page.locator('#response').filter({ hasText: /OpsLedger has no verified public launch yet/ }).waitFor();
     await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
     assert.equal(page.context().pages().length, beforeNamedLaunch);

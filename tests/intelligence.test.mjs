@@ -30,11 +30,16 @@ test('OpsLedger availability and link questions resolve to its reviewed media pa
   const action = { type: 'demo', id: 'opsledger' };
   const otherProject = { project: 'commerceiq' };
   const currentProject = { project: 'opsledger' };
-  for (const prompt of [browserPrompts.namedLiveApplication, browserPrompts.opsLedgerAvailability]) {
-    assert.deepEqual(interpret(prompt, otherProject).action, action);
+  for (const prompt of [browserPrompts.namedLiveApplication, browserPrompts.opsLedgerAvailability,
+    browserPrompts.opsLedgerDeployment, browserPrompts.opsLedgerTry]) {
+    const result = interpret(prompt, otherProject);
+    assert.deepEqual(result.action, action);
+    assert.match(result.text, /OpsLedger has no verified public launch yet/);
   }
   for (const prompt of [browserPrompts.liveApplication, browserPrompts.liveAvailabilityFollowUp, browserPrompts.liveLink]) {
-    assert.deepEqual(interpret(prompt, currentProject).action, action);
+    const result = interpret(prompt, currentProject);
+    assert.deepEqual(result.action, action);
+    assert.match(result.text, /OpsLedger has no verified public launch yet/);
   }
   assert.deepEqual(interpret(interpreterPrompts.liveActivity, currentProject).action, { type: 'architecture', id: 'opsledger' });
 });
