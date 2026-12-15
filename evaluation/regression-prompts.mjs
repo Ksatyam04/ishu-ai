@@ -68,6 +68,8 @@ export const browserPrompts = Object.freeze({
   opsLedgerLaunch: 'Launch OpsLedger',
   opsLedgerOnline: 'Is OpsLedger online?',
   opsLedgerPublicUrl: 'Show the OpsLedger public URL',
+  opsLedgerWalkthrough: 'Show me the OpsLedger walkthrough',
+  localRunFollowUp: 'How do I run it locally?',
   liveAvailabilityFollowUp: 'Is it live yet?',
   onlineFollowUp: 'Is it online?',
   launchFollowUp: 'Launch it',

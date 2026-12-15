@@ -215,24 +215,27 @@ export function interpret(input, context = {}) {
   if (!explicit.length && /(?:his |the |all |portfolio |engineering )?projects|showcase|प्रोजेक्ट|portfolio/u.test(text) && !grounded) {
     return reply('Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS. Pick a project to inspect its architecture and public source.', { type: 'projects' }, projects.map(project => project.id), 'projects');
   }
-  const contextual = liveRequest || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
+  const local = (explicit[0]?.id ?? context.project) === 'opsledger' && !text.includes('video') &&
+    (/\b(?:walkthrough|release evidence|run it locally)\b/u.test(text) || liveRequest && text.includes('locally'));
+  const contextual = local || liveRequest || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
   const chosen = explicit[0] ?? (contextual ? byId[context.project] : null) ?? grounded;
   if (explicit.length > 1 || (!chosen && /show|which|one|dikhao|दिखाओ|बताओ|technical|works/u.test(text))) {
     return reply('Which project do you mean? You can choose CommerceIQ, OpsLedger, Sentinel Signals or EvidenceOS.', { type: 'projects' }, [], 'clarify');
   }
   if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
   const id = chosen.id;
-  if (liveRequest || /video|play|demo|वीडियो/u.test(text)) {
-    if (liveRequest) {
+  if (local || liveRequest || /video|play|demo|वीडियो/u.test(text)) {
+    let answer = 'See verified demo status in Media and live.';
+    if (local) answer = 'Media and live has the local walkthrough and PostgreSQL release evidence.';
+    else if (liveRequest) {
       const name = chosen.name;
-      const answer = approvedDeployment(deployments, chosen)
+      answer = approvedDeployment(deployments, chosen)
         ? `The Media and live panel has the verified public link for ${name}.`
         : deploymentRecord(deployments, chosen)?.availability === 'offline'
           ? `The last registry review recorded ${name} as offline.`
           : `${name} has no verified public launch yet.`;
-      return reply(answer, { type: 'demo', id }, [id], 'demo');
     }
-    return reply('See verified demo status in Media and live.', { type: 'demo', id }, [id], 'demo');
+    return reply(answer, { type: 'demo', id }, [id], 'demo');
   }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
     return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');

@@ -415,6 +415,14 @@ try {
     assert.equal(page.context().pages().length, beforeNamedLaunch);
     await page.keyboard.press('Escape');
     assert.equal(await heading.innerText(), 'Compare projects');
+    await ask(browserPrompts.opsLedgerWalkthrough);
+    assert.equal(await heading.innerText(), 'OpsLedger');
+    await page.locator('#response').filter({ hasText: /local walkthrough and PostgreSQL release evidence/ }).waitFor();
+    await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
+    assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
+    assert.equal(page.context().pages().length, beforeNamedLaunch);
+    await page.keyboard.press('Escape');
+    assert.equal(await heading.innerText(), 'Compare projects');
     await opsLedger.getByRole('button', { name: 'Open OpsLedger' }).press('Enter');
     await page.getByRole('button', { name: 'Source', exact: true }).press('Enter');
     await verifyEvidenceLink(page, list.getByRole('link', { name: 'Read the implementation' }),
@@ -428,6 +436,9 @@ try {
     assert.equal(await heading.innerText(), 'OpsLedger');
     await page.locator('#response').filter({ hasText: /OpsLedger has no verified public launch yet/ }).waitFor();
     await list.getByText('In development · live application pending', { exact: true }).waitFor();
+    await ask(browserPrompts.localRunFollowUp);
+    await page.locator('#response').filter({ hasText: /local walkthrough and PostgreSQL release evidence/ }).waitFor();
+    await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),
       'https://github.com/Ksatyam04/opsledger');
     await list.getByText(/local PostgreSQL demo.*audit trail persisted after reload/).waitFor();

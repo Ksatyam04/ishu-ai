@@ -6,8 +6,8 @@ const live = process.argv[2];
 if (live && live !== 'https://ksatyam04.github.io/ishu-ai/') throw new Error('Use the exact approved public deployment URL.');
 const local = 'http://127.0.0.1:5117/ishu-ai/';
 const results = [];
-const check = (name, args) => {
-  const result = spawnSync(process.execPath, args, { stdio: 'inherit', timeout: 120_000 });
+const check = (name, args, timeout = 120_000) => {
+  const result = spawnSync(process.execPath, args, { stdio: 'inherit', timeout });
   const exit = result.status ?? 1;
   results.push({ name, exit });
   if (result.error) throw result.error;
@@ -34,7 +34,7 @@ try {
     }
     if (!ready || preview.exitCode !== null) throw new Error('The controlled preview did not start.');
   }
-  check('browser navigation and voice controls', ['scripts/browser.mjs', live ?? local]);
+  check('browser navigation and voice controls', ['scripts/browser.mjs', live ?? local], 180_000);
   check('profile and project conversations', ['scripts/profile-journey.mjs', live ?? local]);
   check('deployment identity and isolation', ['scripts/deployment.mjs', live ?? local]);
 } finally {

@@ -48,6 +48,23 @@ test('OpsLedger availability and link questions resolve to its reviewed media pa
   assert.equal(interpret(browserPrompts.launchFollowUp).action, null);
 });
 
+test('OpsLedger local demo questions reach the pinned material without changing availability', () => {
+  const currentProject = { project: 'opsledger' };
+  for (const [prompt, context] of [
+    [browserPrompts.opsLedgerWalkthrough, { project: 'commerceiq' }],
+    [browserPrompts.localRunFollowUp, currentProject],
+    ['Can I try OpsLedger locally?'],
+    ['Show me the local release evidence', currentProject],
+  ]) {
+    const result = interpret(prompt, context);
+    assert.deepEqual(result.action, { type: 'demo', id: 'opsledger' });
+    assert.match(result.text, /local walkthrough and PostgreSQL release evidence/);
+  }
+  assert.equal(interpret(browserPrompts.localRunFollowUp).action, null);
+  assert.deepEqual(interpret('How does OpsLedger run the worker locally?', currentProject).action,
+    { type: 'architecture', id: 'opsledger' });
+});
+
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {
   const docs = [{ name: 'a', text: 'migrations postgres schema' }, { name: 'b', text: 'visual art frame' }];
   assert.equal(rank(interpreterPrompts.lexicalRanking, docs)[0].document.name, 'a');
