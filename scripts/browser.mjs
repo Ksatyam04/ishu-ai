@@ -8,7 +8,6 @@ import { browserPrompts, browserSearchQueries } from '../evaluation/regression-p
 import { earlierProjects, projects, selfProject } from '../site/catalog.mjs';
 import { caseStudies } from '../site/project-evidence.mjs';
 import deployments from '../site/knowledge/live-project-registry.json' with { type: 'json' };
-import snapshot from '../site/knowledge/snapshot.json' with { type: 'json' };
 
 const base = process.argv[2] || 'http://127.0.0.1:5105/ishu-ai/';
 const assets = resolve('test-results');
@@ -135,7 +134,10 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const start = performance.now();
+    const snapshotResponse = page.waitForResponse(response =>
+      response.url() === new URL('knowledge/snapshot.json', base).href && response.ok());
     await page.goto(base, { waitUntil: 'load' });
+    const snapshot = await (await snapshotResponse).json();
     await page.locator('#workspace[data-state="STANDBY"]').waitFor();
     await page.evaluate(axe);
     const readyMs = Math.round(performance.now() - start);
@@ -427,6 +429,8 @@ try {
     await page.getByRole('button', { name: 'Source', exact: true }).press('Enter');
     await verifyEvidenceLink(page, list.getByRole('link', { name: 'Read the implementation' }),
       'opsledger', caseStudies.opsledger.code, openPublicFiles);
+    // Pages refreshes public project revisions as part of its build.
+    assert.match(snapshot.projects.opsledger.commit, /^[a-f0-9]{40}$/);
     assert.equal(await list.getByRole('link', { name: 'Public test report at snapshot revision' }).getAttribute('href'),
       `https://github.com/Ksatyam04/opsledger/blob/${snapshot.projects.opsledger.commit}/docs/test-results.md`);
     await page.keyboard.press('Escape');
