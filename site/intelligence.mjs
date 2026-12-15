@@ -215,8 +215,10 @@ export function interpret(input, context = {}) {
   if (!explicit.length && /(?:his |the |all |portfolio |engineering )?projects|showcase|प्रोजेक्ट|portfolio/u.test(text) && !grounded) {
     return reply('Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS. Pick a project to inspect its architecture and public source.', { type: 'projects' }, projects.map(project => project.id), 'projects');
   }
+  const setupTarget = /\b(?:run|start|set up) (.+?) locally\b/u.exec(text)?.[1];
   const local = (explicit[0]?.id ?? context.project) === 'opsledger' && !text.includes('video') &&
-    (/\b(?:walkthrough|release evidence|run it locally)\b/u.test(text) || liveRequest && text.includes('locally'));
+    (/\b(?:walkthrough|release evidence)\b/u.test(text) || liveRequest && text.includes('locally') ||
+      ['it', 'opsledger', ...byId.opsledger.aliases].includes(setupTarget));
   const contextual = local || liveRequest || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
   const chosen = explicit[0] ?? (contextual ? byId[context.project] : null) ?? grounded;
   if (explicit.length > 1 || (!chosen && /show|which|one|dikhao|दिखाओ|बताओ|technical|works/u.test(text))) {
@@ -226,7 +228,7 @@ export function interpret(input, context = {}) {
   const id = chosen.id;
   if (local || liveRequest || /video|play|demo|वीडियो/u.test(text)) {
     let answer = 'See verified demo status in Media and live.';
-    if (local) answer = 'Media and live has the local walkthrough and PostgreSQL release evidence.';
+    if (local) answer = 'Local walkthrough and PostgreSQL evidence.';
     else if (liveRequest) {
       const name = chosen.name;
       answer = approvedDeployment(deployments, chosen)

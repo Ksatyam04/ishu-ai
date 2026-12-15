@@ -52,15 +52,20 @@ test('OpsLedger local demo questions reach the pinned material without changing 
   const currentProject = { project: 'opsledger' };
   for (const [prompt, context] of [
     [browserPrompts.opsLedgerWalkthrough, { project: 'commerceiq' }],
+    [browserPrompts.opsLedgerLocalSetup, { project: 'commerceiq' }],
     [browserPrompts.localRunFollowUp, currentProject],
+    ['How do I set up Ops Ledger locally?'],
+    ['How can I start it locally?', currentProject],
     ['Can I try OpsLedger locally?'],
     ['Show me the local release evidence', currentProject],
   ]) {
     const result = interpret(prompt, context);
     assert.deepEqual(result.action, { type: 'demo', id: 'opsledger' });
-    assert.match(result.text, /local walkthrough and PostgreSQL release evidence/);
+    assert.match(result.text, /local walkthrough and PostgreSQL evidence/i);
   }
   assert.equal(interpret(browserPrompts.localRunFollowUp).action, null);
+  assert.deepEqual(interpret('How do I run the OpsLedger worker locally?', currentProject).action,
+    { type: 'architecture', id: 'opsledger' });
   assert.deepEqual(interpret('How does OpsLedger run the worker locally?', currentProject).action,
     { type: 'architecture', id: 'opsledger' });
 });

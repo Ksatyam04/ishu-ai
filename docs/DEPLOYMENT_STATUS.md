@@ -145,6 +145,10 @@ The verifier checks the tracked source, runs TypeScript and builds the maintaine
 
 The December 15 run at 12:13:48 UTC matched the three frontend assets and passed all five tests with Node 24.18.0, Python 3.12.10, PostgreSQL 17.12 and Edge 159.0.4402.55 at 390, 768, 1440 and 1920 pixels. The browser showed 23 units after reload and Activity retained submission, approval, retry and acknowledgment. The database checks confirmed one adjustment and one receipt per browser fixture. A separate synthetic check confirmed that the verifier rejects a stale JavaScript bundle.
 
+The December 15 recheck at 12:19:48 UTC passed the same five tests and matched all three frontend assets at the reviewed revision. The API rejected self-approval and conflicting reuse of a submission key. The browser checked tenant denial and returned from the persisted Activity trail to the same request. After receipt replay, SQL confirmed 23 units, one adjustment and one receipt per browser fixture.
+
+In the local ISHU build, **How do I run OpsLedger locally?** from project comparison and **How do I run it locally?** with OpsLedger selected both opened **Media and live** in Edge at 360, 390, 768, 1440 and 1920 px. The panel showed the pending launch status and the two revision-pinned links. It offered no public launch control. The desktop and mobile captures were inspected locally. The full public acceptance check, 63 Node tests, four Python monitor tests and exposed evaluations passed.
+
 Use the local receipt for I20’s synthetic workflow evidence. The launch gate requires a separate receipt from the exact public HTTPS deployment and supervisor approval of the free hosting for its API, worker, receiver and durable isolated PostgreSQL. [Hosting requirements](HOSTING_AUTHORIZATION_REQUIRED.md#opsledger)
 
 ## Provider limits
