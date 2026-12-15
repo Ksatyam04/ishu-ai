@@ -119,6 +119,10 @@ The API tests replayed an identical submission, rejected the same key with a cha
 
 In ISHU, `npm run accept:public` passed with 61 Node tests. The local Edge run opened **Media and live**, checked the revision-pinned evidence link destinations and confirmed the pending status and absence of a launch control at all five widths from 360 to 1920 pixels. The 1440 and 390 pixel captures were reviewed locally.
 
+The later December 15 recheck passed the same five OpsLedger tests in 115.545 seconds on the same revision. Both restricted roles passed the PostgreSQL 17.12 probes. The freshly built HTML, JavaScript and CSS matched the served assets by SHA-256. The browser assertions verified the complete audit sequence and its request link across all four OpsLedger viewport sizes. The capture run also passed at all four sizes. The desktop Activity view and the mobile retry dialog were visually inspected. Captures are kept in the ignored local cache.
+
+In the updated ISHU preview, **Is OpsLedger live?** opened **Media and live** from another project. **Open the live link** reached the same panel from the OpsLedger overview. `npm run accept:public` passed all 62 Node tests and checked the pending status, pinned links and absence of a public launch control in Edge at all five viewport widths. `scripts.project verify` also passed the exposed conversation evaluation and the static build.
+
 The verified revision's native startup requires loopback PostgreSQL and uses a loopback receiver. A public release needs an approved hosting configuration for the API, worker, receiver and durable isolated PostgreSQL. The ISHU launch allowlist currently supports the reviewed Pages targets. Add the OpsLedger target with its provider-specific verification only after approval and a successful end-to-end run at the exact HTTPS URL. The registry still lists OpsLedger as unverified with its canonical source link.
 
 ## Provider limits

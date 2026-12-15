@@ -407,7 +407,7 @@ try {
     await verifyEvidenceLink(page, opsLedger.getByRole('link', { name: 'Read OpsLedger tests' }),
       'opsledger', caseStudies.opsledger.tests, openPublicFiles);
     const beforeNamedLaunch = page.context().pages().length;
-    await ask(browserPrompts.namedLiveApplication);
+    await ask(browserPrompts.opsLedgerAvailability);
     assert.equal(await heading.innerText(), 'OpsLedger');
     await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'Launch live application' }).count(), 0);
@@ -423,7 +423,7 @@ try {
     await page.keyboard.press('Escape');
     assert.equal(await heading.innerText(), 'OpsLedger');
     const openPages = page.context().pages().length;
-    await ask(browserPrompts.liveApplication);
+    await ask(browserPrompts.liveLink);
     assert.equal(await heading.innerText(), 'OpsLedger');
     await list.getByText('In development · live application pending', { exact: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),

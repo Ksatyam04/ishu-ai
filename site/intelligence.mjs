@@ -88,6 +88,7 @@ const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet
 const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
 const persistenceTopic = /\b(?:persist\w*|reload\w*|storage|localstorage|sav(?:e|es|ed|ing)|sync\w*|databases?|another (?:browser|device)|across devices)\b/u;
 const earlierArchitecture = /\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?|co-ratings?|generative model|how (?:does|do))\b/u;
+const liveTopic = /\blive (?:apps?|applications?|versions?|demos?|links?)\b|\b(?:is|are)\b.*\blive(?: (?:now|yet))?[?!.]*$/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -155,7 +156,8 @@ export function interpret(input, context = {}) {
     return { ...reply('For related public portfolio work, see OpsLedger for transactional workflows and EvidenceOS for document processing.',
       { type: 'projects' }, ['opsledger', 'evidenceos'], 'projects'), relatedProjects: true };
   }
-  const contextRequest = /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
+  const liveRequest = liveTopic.test(text);
+  const contextRequest = liveRequest || /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
   if (/\b(?:compare|comparison|difference)\b|तुलना/u.test(text) && earlier.length + explicit.length > 0) {
     const named = orderByMention([...earlier, ...explicit], phrase);
     const previous = earlierById[context.project] ?? byId[context.project];
@@ -209,15 +211,15 @@ export function interpret(input, context = {}) {
   if (!explicit.length && /(?:his |the |all |portfolio |engineering )?projects|showcase|प्रोजेक्ट|portfolio/u.test(text) && !grounded) {
     return reply('Explore CommerceIQ, OpsLedger, Sentinel Signals and EvidenceOS. Pick a project to inspect its architecture and public source.', { type: 'projects' }, projects.map(project => project.id), 'projects');
   }
-  const contextual = /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
+  const contextual = liveRequest || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
   const chosen = explicit[0] ?? (contextual ? byId[context.project] : null) ?? grounded;
   if (explicit.length > 1 || (!chosen && /show|which|one|dikhao|दिखाओ|बताओ|technical|works/u.test(text))) {
     return reply('Which project do you mean? You can choose CommerceIQ, OpsLedger, Sentinel Signals or EvidenceOS.', { type: 'projects' }, [], 'clarify');
   }
   if (!chosen) return reply('I couldn’t find a supported answer in the public portfolio. Try asking about a project or its architecture.', null, [], 'unsupported');
   const id = chosen.id;
-  if (/video|play|demo|वीडियो|\blive (?:apps?|applications?|versions?)\b/u.test(text)) {
-    return reply('The project’s media panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
+  if (liveRequest || /video|play|demo|वीडियो/u.test(text)) {
+    return reply('The Media and live panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
   }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
     return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');

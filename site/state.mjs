@@ -82,7 +82,6 @@ export function createConversation() {
     if (!text) return null;
     const { selected, prior, profileContext } = current;
     const matched = shortcuts.find(([pattern]) => pattern.test(text));
-    const contextLive = byId[selected] && /^(?:launch|open|show)(?: me)? (?:the |its )?live (?:app|application|version)[?!.]*$/u.test(text);
     const comparePrior = byId[selected] && byId[prior] &&
       /^compare (?:it|this)(?: project)? with (?:the other|the previous)(?: one| project)?[?!.]*$/u.test(text);
     const technology = /^which projects use ([a-z0-9.+-]{1,24})[?!.]*$/u.exec(text);
@@ -90,9 +89,6 @@ export function createConversation() {
     if (matched) {
       const [, intent, text, action] = matched;
       result = { intent, text, action };
-    } else if (contextLive) {
-      result = { intent: 'demo', text: 'The project’s media and live panel lists verified options.',
-        action: { type: 'demo', id: selected } };
     } else if (comparePrior) {
       result = { intent: 'compare', text: byId[selected].name + ' and ' + byId[prior].name + ' are ready to compare.',
         action: { type: 'comparison', ids: [selected, prior] } };
