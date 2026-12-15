@@ -31,17 +31,21 @@ test('OpsLedger availability and link questions resolve to its reviewed media pa
   const otherProject = { project: 'commerceiq' };
   const currentProject = { project: 'opsledger' };
   for (const prompt of [browserPrompts.namedLiveApplication, browserPrompts.opsLedgerAvailability,
-    browserPrompts.opsLedgerDeployment, browserPrompts.opsLedgerTry]) {
+    browserPrompts.opsLedgerDeployment, browserPrompts.opsLedgerTry, browserPrompts.opsLedgerLaunch,
+    browserPrompts.opsLedgerOnline, browserPrompts.opsLedgerPublicUrl]) {
     const result = interpret(prompt, otherProject);
     assert.deepEqual(result.action, action);
     assert.match(result.text, /OpsLedger has no verified public launch yet/);
   }
-  for (const prompt of [browserPrompts.liveApplication, browserPrompts.liveAvailabilityFollowUp, browserPrompts.liveLink]) {
+  for (const prompt of [browserPrompts.liveApplication, browserPrompts.liveAvailabilityFollowUp, browserPrompts.liveLink,
+    browserPrompts.onlineFollowUp, browserPrompts.launchFollowUp]) {
     const result = interpret(prompt, currentProject);
     assert.deepEqual(result.action, action);
     assert.match(result.text, /OpsLedger has no verified public launch yet/);
   }
   assert.deepEqual(interpret(interpreterPrompts.liveActivity, currentProject).action, { type: 'architecture', id: 'opsledger' });
+  assert.deepEqual(interpret(interpreterPrompts.launchWorker, currentProject).action, { type: 'architecture', id: 'opsledger' });
+  assert.equal(interpret(browserPrompts.launchFollowUp).action, null);
 });
 
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {

@@ -90,7 +90,7 @@ const unavailableFacts = /\b(?:resume|résumé|marksheet scan|original marksheet
 const fileImportTopic = /\b(?:files?|formats?|csv|txt|pdf|(?:import|upload)(?:s|ed|ing)?)\b/u;
 const persistenceTopic = /\b(?:persist\w*|reload\w*|storage|localstorage|sav(?:e|es|ed|ing)|sync\w*|databases?|another (?:browser|device)|across devices)\b/u;
 const earlierArchitecture = /\b(?:recommend\w*|works?|method|algorithm|internally|ranking|architecture|limitations?|co-ratings?|generative model|how (?:does|do))\b/u;
-const liveTopic = /\b(?:live (?:apps?|applications?|versions?|demos?|links?)|public deployment|can (?:i|we) try)\b|\b(?:is|are)\b.*\b(?:live|deployed|hosted)(?: (?:now|yet|online))?[?!.]*$/u;
+const liveTopic = /\b(?:live (?:apps?|applications?|versions?|demos?|links?)|public (?:deployment|urls?|links?)|can (?:i|we) try)\b|\b(?:is|are)\b.*\b(?:live|deployed|hosted|online)(?: (?:now|yet|online))?[?!.]*$/u;
 const languageOf = text => /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
 const projectWords = text => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const flagshipAliases = project => [project.name, project.id, ...project.aliases];
@@ -158,7 +158,9 @@ export function interpret(input, context = {}) {
     return { ...reply('For related public portfolio work, see OpsLedger for transactional workflows and EvidenceOS for document processing.',
       { type: 'projects' }, ['opsledger', 'evidenceos'], 'projects'), relatedProjects: true };
   }
-  const liveRequest = liveTopic.test(text);
+  const launchTarget = /^(?:please )?launch (.+)$/u.exec(phrase.trim())?.[1];
+  const liveRequest = liveTopic.test(text) || launchTarget === 'it' ||
+    explicit.some(({ id, aliases }) => launchTarget === id || aliases.includes(launchTarget));
   const contextRequest = liveRequest || /\b(?:it|its|that|this|recommend\w*|work\w*|demo|limitations?)\b/u.test(text);
   if (/\b(?:compare|comparison|difference)\b|तुलना/u.test(text) && earlier.length + explicit.length > 0) {
     const named = orderByMention([...earlier, ...explicit], phrase);
@@ -227,10 +229,10 @@ export function interpret(input, context = {}) {
         ? `The Media and live panel has the verified public link for ${name}.`
         : deploymentRecord(deployments, chosen)?.availability === 'offline'
           ? `The last registry review recorded ${name} as offline.`
-          : `${name} has no verified public launch yet. See Media and live for its current evidence.`;
+          : `${name} has no verified public launch yet.`;
       return reply(answer, { type: 'demo', id }, [id], 'demo');
     }
-    return reply('The Media and live panel shows whether a verified demo is available.', { type: 'demo', id }, [id], 'demo');
+    return reply('See verified demo status in Media and live.', { type: 'demo', id }, [id], 'demo');
   }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
     return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');

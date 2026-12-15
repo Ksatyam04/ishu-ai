@@ -407,7 +407,7 @@ try {
     await verifyEvidenceLink(page, opsLedger.getByRole('link', { name: 'Read OpsLedger tests' }),
       'opsledger', caseStudies.opsledger.tests, openPublicFiles);
     const beforeNamedLaunch = page.context().pages().length;
-    await ask(browserPrompts.opsLedgerDeployment);
+    await ask(browserPrompts.opsLedgerLaunch);
     assert.equal(await heading.innerText(), 'OpsLedger');
     await page.locator('#response').filter({ hasText: /OpsLedger has no verified public launch yet/ }).waitFor();
     await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
@@ -424,12 +424,13 @@ try {
     await page.keyboard.press('Escape');
     assert.equal(await heading.innerText(), 'OpsLedger');
     const openPages = page.context().pages().length;
-    await ask(browserPrompts.liveLink);
+    await ask(browserPrompts.onlineFollowUp);
     assert.equal(await heading.innerText(), 'OpsLedger');
+    await page.locator('#response').filter({ hasText: /OpsLedger has no verified public launch yet/ }).waitFor();
     await list.getByText('In development · live application pending', { exact: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),
       'https://github.com/Ksatyam04/opsledger');
-    await list.getByText(/On local PostgreSQL.*audit trail remained visible after reload/).waitFor();
+    await list.getByText(/local PostgreSQL demo.*audit trail persisted after reload/).waitFor();
     const releaseDocs = 'https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/';
     await verifyPublicFileLink(page, list.getByRole('link', { name: 'Read the local release evidence' }),
       releaseDocs + 'o11-release-evidence.md', openPublicFiles);
