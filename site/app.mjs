@@ -316,7 +316,7 @@ function renderDetail(action) {
       content.append(node('p', 'A verified live application is pending.'));
     }
     if (opsLedger) {
-      content.append(node('p', 'Locally verified separate-owner approval, receipt replay and audit history.'));
+      content.append(node('p', 'Local demo verified approval, one stock adjustment and a durable audit trail.'));
       const releaseDocs = `${repository}/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/`;
       links.append(
         external('Read the local release evidence', releaseDocs + 'o11-release-evidence.md'),

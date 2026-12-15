@@ -441,7 +441,7 @@ try {
     await list.getByRole('button', { name: 'Media and live', pressed: true }).waitFor();
     assert.equal(await list.getByRole('link', { name: 'GitHub repository' }).getAttribute('href'),
       'https://github.com/Ksatyam04/opsledger');
-    await list.getByText(/Locally verified separate-owner approval, receipt replay and audit history/).waitFor();
+    await list.getByText(/Local demo verified approval, one stock adjustment and a durable audit trail/).waitFor();
     const releaseDocs = 'https://github.com/Ksatyam04/opsledger/blob/193932286aacf1ab17bfff12ec8bda81087565b8/docs/';
     await verifyPublicFileLink(page, list.getByRole('link', { name: 'Read the local release evidence' }),
       releaseDocs + 'o11-release-evidence.md', openPublicFiles);

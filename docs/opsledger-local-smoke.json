@@ -1,0 +1,31 @@
+{
+  "scope": "local synthetic verification",
+  "verifiedAt": "2026-12-15T12:29:12+00:00",
+  "revision": "f379d878326d6a62673452c7cdc7d68690f30d2a",
+  "node": "v24.18.0",
+  "python": "Python 3.12.10",
+  "postgresql": "17.12",
+  "browserVersion": "159.0.4402.55",
+  "browserWidths": [
+    390,
+    768,
+    1440,
+    1920
+  ],
+  "frontendSha256": {
+    "assets/index-BMLpFbim.js": "427e9e1b5ba64222a7d8dec58ad91d638e44e6b304c8a716ae299b91c82ab8fd",
+    "assets/index-Diw_xd9U.css": "7069136b21ef3fbfbd9ff3c24ab3f92e95a11ca881210513dea54616ace9d2dd",
+    "index.html": "629eca9bb42145b355fcfdcc5cc992a734c8cd6d96241cecd6a8ac5ef858a462"
+  },
+  "testsPassed": 5,
+  "passedScenarios": [
+    "backend.integration.test_o04.WorkflowGate.test_postgresql_worker_and_receiver_journey",
+    "backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial",
+    "backend.integration.test_o09.ReportsGate.test_live_report_denominators_windows_and_runtime_authorization",
+    "backend.integration.test_o09.ReportsGate.test_open_attempt_lease_and_finalized_outcomes_are_distinct",
+    "backend.integration.test_o09.ReportsGate.test_playwright_each_width_completes_the_four_journeys"
+  ],
+  "suiteSeconds": 96.967,
+  "browserAudit": "persisted submission, approval, retry and acknowledgment",
+  "browserAccessibility": "WCAG 2 A/AA and 2.1 AA axe rule tags"
+}
