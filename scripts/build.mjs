@@ -57,6 +57,7 @@ for (const path of images.keys()) allowed.add(path);
 await mkdir(outputRoot, { recursive: true });
 await inventory(outputRoot);
 
+const compactKnowledge = new Set(['knowledge/public-profile.json', 'knowledge/snapshot.json']);
 const assets = new Map();
 let size = 0;
 for (const relative of allowed) {
@@ -70,9 +71,10 @@ for (const relative of allowed) {
       throw new Error('The reviewed screenshot does not match its approved hash: ' + relative);
     }
   } else if (privateMarkers.test(data.toString('utf8'))) throw new Error('Sensitive value found in a public build input.');
-  size += data.byteLength;
+  const output = compactKnowledge.has(relative) ? Buffer.from(JSON.stringify(JSON.parse(data))) : data;
+  size += output.byteLength;
   if (size > budget) throw new Error('Public static budget exceeded.');
-  assets.set(relative, data);
+  assets.set(relative, output);
 }
 const snapshot = JSON.parse(assets.get('knowledge/snapshot.json'));
 const snapshotFields = new Set(['schema', 'asOf', 'projects', 'earlier', 'collection']);

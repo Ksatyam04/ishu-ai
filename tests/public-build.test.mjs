@@ -37,7 +37,7 @@ function build(cwd) {
   return result;
 }
 
-test('the public artifact contains exactly the reviewed files with their source bytes', async t => {
+test('the public artifact preserves the reviewed files and knowledge values', async t => {
   const checkout = await fixture(t);
   for (const path of ['private/monitor.py', 'site/private/monitor.py', 'site/knowledge/internal.json',
     '.portfolio/autopilot/state.json', 'evidence/checks/sample.json']) {
@@ -54,7 +54,13 @@ test('the public artifact contains exactly the reviewed files with their source 
   assert.deepEqual(actual, expected);
   for (const path of actual) {
     const bytes = await readFile(join(output, path));
-    assert.deepEqual(bytes, await readFile(join(checkout, 'site', path)), path);
+    const source = await readFile(join(checkout, 'site', path));
+    if (['knowledge/public-profile.json', 'knowledge/snapshot.json'].includes(path)) {
+      assert.deepEqual(JSON.parse(bytes), JSON.parse(source), path);
+      assert.ok(bytes.length < source.length, path);
+    } else {
+      assert.deepEqual(bytes, source, path);
+    }
     assert.equal(bytes.includes(internal), false, path);
   }
 });

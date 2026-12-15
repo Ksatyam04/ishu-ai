@@ -101,6 +101,21 @@ try {
     assert.deepEqual(await comparedProjects.allTextContents(), ['Sentinel Signals', 'CommerceIQ']);
     await ask('Compare CommerceIQ with the book recommender', /CommerceIQ.*BookWise/);
     assert.deepEqual(await comparedProjects.allTextContents(), ['CommerceIQ', 'BookWise']);
+    await ask('Tell me about OpsLedger', /OpsLedger/);
+    await page.getByRole('button', { name: 'What was tested?', exact: true }).click();
+    const proof = page.locator('.answer-evidence');
+    await proof.getByRole('heading', { name: 'What was tested', exact: true }).waitFor();
+    assert.match(await proof.innerText(), /exact bytes, hashes and ambiguous JSON rejection/);
+    assert.match(await proof.innerText(), /local approval and replay after a lost acknowledgment/);
+    const tests = proof.getByRole('link', { name: 'Read the regression tests' });
+    assert.match(await tests.getAttribute('href'), /opsledger\/blob\/[a-f0-9]{40}\/backend\/tests\/test_canonical\.py$/);
+    await page.evaluate(axe);
+    const proofIssues = await page.evaluate(() => window.axe.run());
+    assert.deepEqual(proofIssues.violations.map(issue => issue.id), []);
+    await page.screenshot({ path: 'test-results/evidence-' + size.width + '.png' });
+    await ask('What are the limitations in EvidenceOS?', /document extraction.*separate retrieval and generation evaluations/);
+    await proof.getByRole('heading', { name: 'Scope and limitations' }).waitFor();
+    assert.match(await proof.getByRole('link', { name: 'Read the implementation' }).getAttribute('href'), /evidenceos\/blob\/[a-f0-9]{40}\//);
     await ask('Return to standby', /Standing by/);
     assert.equal(await page.locator('#scene').isVisible(), false);
     assert.deepEqual(errors, []);
@@ -108,7 +123,7 @@ try {
     const issues = await page.evaluate(() => window.axe.run());
     assert.deepEqual(issues.violations.map(issue => issue.id), []);
     await page.close();
-    console.log(JSON.stringify({ viewport: size, academic: 'pass', employment: 'pass', demoContext: 'pass', axeViolations: 0 }));
+    console.log(JSON.stringify({ viewport: size, academic: 'pass', employment: 'pass', demoContext: 'pass', detailedEvidence: 'pass', axeViolations: 0 }));
   }
 } finally {
   await browser.close();

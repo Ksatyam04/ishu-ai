@@ -108,6 +108,11 @@ function orderByMention(projects, phrase) {
   }).sort((left, right) => left.position - right.position).map(({ project }) => project);
 }
 
+const tested = /\b(?:test(?:s|ed|ing)?|regressions?|proof|prove[ds]?|verif(?:y|ied|ication))\b/u;
+const fullFlow = /\bend to end\b|\b(?:whole|entire|full)\s+(?:workflow|pipeline|data flow)\b|\b(?:walk me through|trace)\b.*\bfrom\b.*\bto\b/u;
+const tradeoff = /\btrade[\s-]?offs?\b/u;
+const limits = /\b(?:limitations?|scope|what remains|what is still missing)\b/u;
+
 export function interpret(input, context = {}) {
   const text = normalize(input);
   const language = languageOf(text);
@@ -219,7 +224,8 @@ export function interpret(input, context = {}) {
   const local = (explicit[0]?.id ?? context.project) === 'opsledger' && !text.includes('video') &&
     (/\b(?:walkthrough|release evidence)\b/u.test(text) || liveRequest && text.includes('locally') ||
       ['it', 'opsledger', ...byId.opsledger.aliases].includes(setupTarget));
-  const contextual = local || liveRequest || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
+  const evidenceQuestion = tested.test(text) || tradeoff.test(text) || limits.test(text);
+  const contextual = local || liveRequest || evidenceQuestion || fullFlow.test(phrase) || /\b(?:that|it|this|internally|under the hood)\b|code|architecture|database|demo|github|kaise|कैसे|कोड/u.test(text);
   const chosen = explicit[0] ?? (contextual ? byId[context.project] : null) ?? grounded;
   if (explicit.length > 1 || (!chosen && /show|which|one|dikhao|दिखाओ|बताओ|technical|works/u.test(text))) {
     return reply('Which project do you mean? You can choose CommerceIQ, OpsLedger, Sentinel Signals or EvidenceOS.', { type: 'projects' }, [], 'clarify');
@@ -239,8 +245,29 @@ export function interpret(input, context = {}) {
     }
     return reply(answer, { type: 'demo', id }, [id], 'demo');
   }
+  if (evidenceQuestion) {
+    const study = caseStudies[id];
+    const focus = tested.test(text) ? 'What was tested' : tradeoff.test(text) ? 'Engineering trade-off' : 'Scope and limitations';
+    const facts = {
+      'What was tested': [study.checks, study.boundary, study.decision, study.tradeoff],
+      'Engineering trade-off': [study.tradeoff, study.decision, study.checks, study.boundary],
+      'Scope and limitations': [study.boundary, study.checks, study.decision, study.tradeoff],
+    };
+    const lead = chosen.name + ' \u2014 ' + facts[focus][0];
+    return {
+      ...reply([lead, ...facts[focus].slice(1)].join(' '), { type: 'architecture', id }, [id], 'architecture'),
+      answerFocus: focus,
+      answerLead: lead,
+    };
+  }
   if (/github|\bcode\b|source\s+(?:files?|panel|kholo)|\b(?:open|show|inspect)(?: me)? (?:the |its )?source\b|कोड/u.test(text)) {
     return reply('I’ve opened the source panel. It links to the repository and reviewed project files.', { type: 'code', id }, [id], 'code');
+  }
+  if (fullFlow.test(phrase)) {
+    const study = caseStudies[id];
+    const steps = chosen.components.map(([name, detail]) => name + '. ' + detail);
+    return reply([chosen.name + ' has ' + steps.length + ' stages in its published architecture.',
+      ...steps, study.boundary].join(' '), { type: 'architecture', id }, [id], 'architecture');
   }
   if (/architect|database|internally|pipeline|design|work(?:s|ing)?|data flow|walk me through|\bhow (?:does|do)\b|kaise|कैसे/u.test(text)) {
     const passages = rank(text, chosen.components.map(([name, passage]) => ({ name, text: passage })));

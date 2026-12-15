@@ -170,7 +170,7 @@ try {
       await page.getByRole('heading', { name: 'Live applications' }).waitFor();
       await page.getByRole('button', { name: 'Back', exact: true }).click();
       await page.getByRole('button', { name: 'Academic record' }).click();
-      await page.getByRole('heading', { name: 'Satyam Kumar' }).waitFor();
+      await page.getByRole('heading', { name: 'Satyam Kumar', exact: true }).waitFor();
       assert.match(await page.locator('#scene-content').innerText(), /6\.98/);
       await page.getByRole('button', { name: 'Back', exact: true }).click();
     }

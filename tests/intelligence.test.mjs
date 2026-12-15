@@ -70,6 +70,27 @@ test('OpsLedger local demo questions reach the pinned material without changing 
     { type: 'architecture', id: 'opsledger' });
 });
 
+test('explains test scope, trade-offs and limitations using the selected project', () => {
+  const selected = { project: 'opsledger' };
+  const tests = interpret('What was actually tested?', selected);
+  assert.equal(tests.answerFocus, 'What was tested');
+  assert.deepEqual(tests.action, { type: 'architecture', id: 'opsledger' });
+  assert.match(tests.text, /exact bytes, hashes and ambiguous JSON rejection/);
+  assert.match(tests.text, /local approval and replay after a lost acknowledgment/);
+  const limits = interpret('What are its limitations?', { project: 'sentinel-signals' });
+  assert.equal(limits.answerFocus, 'Scope and limitations');
+  assert.match(limits.text, /independently evaluated held-out experiment/);
+  const tradeoff = interpret('What are the trade-offs in CommerceIQ?', selected);
+  assert.equal(tradeoff.answerFocus, 'Engineering trade-off');
+  assert.equal(tradeoff.action.id, 'commerceiq');
+  assert.match(tradeoff.text, /explicit mapping and precision rules/);
+  assert.equal(interpret('What password is used in the tests?', selected).intent, 'unsupported');
+  const flow = interpret('Walk me through the entire workflow', selected);
+  assert.deepEqual(flow.action, { type: 'architecture', id: 'opsledger' });
+  assert.match(flow.text, /stages in its published architecture.*Request gateway/);
+  assert.match(flow.text, /local approval and replay after a lost acknowledgment/);
+});
+
 test('retrieval ranks matching terms over documents filled with unrelated text', () => {
   const docs = [{ name: 'a', text: 'migrations postgres schema' }, { name: 'b', text: 'visual art frame' }];
   assert.equal(rank(interpreterPrompts.lexicalRanking, docs)[0].document.name, 'a');

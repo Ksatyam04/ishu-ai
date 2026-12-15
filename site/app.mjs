@@ -281,7 +281,7 @@ function renderArchitecture(project, study) {
   content.append(flow);
 }
 
-function renderDetail(action) {
+function renderDetail(action, result) {
   const project = byId[action.id];
   const info = snapshot.projects[project.id];
   const study = caseStudies[project.id];
@@ -298,6 +298,15 @@ function renderDetail(action) {
   content.append(tabs, node('p', projectStatus(project), 'project-status'));
   const links = node('div', undefined, 'scene-links');
   if (action.type === 'architecture') {
+    if (result?.answerFocus) {
+      const answer = node('section', undefined, 'project-case answer-evidence');
+      const facts = [['Design decision', study.decision], ['Test coverage', study.checks],
+        ['Scope and limitations', study.boundary], ['Trade-off', study.tradeoff]];
+      const priorities = { 'What was tested': 1, 'Scope and limitations': 2, 'Engineering trade-off': 3 };
+      const [first] = facts.splice(priorities[result.answerFocus], 1);
+      answer.append(node('h3', result.answerFocus), factList([first, ...facts]), evidenceLinks(project, study));
+      content.append(answer);
+    }
     renderArchitecture(project, study);
   } else if (action.type === 'code') {
     if (study) content.append(evidenceLinks(project, study));
@@ -532,10 +541,22 @@ function projectSearch(sections) {
   return bar;
 }
 
-function render(action) {
+function render(action, result) {
   content.replaceChildren();
   content.scrollTop = 0;
-  if (action.id) { renderDetail(action); return; }
+  if (action.id) {
+    renderDetail(action, result);
+    if (action.type !== 'demo') {
+      const followups = node('div', undefined, 'scene-tabs answer-followups');
+      followups.setAttribute('role', 'group');
+      followups.setAttribute('aria-label', 'Ask a follow-up');
+      for (const question of ['What was tested?', 'What are the trade-offs?', 'What are the limitations?']) {
+        followups.append(button(question, () => ask(question)));
+      }
+      content.insertBefore(followups, content.children[result?.answerFocus ? 3 : 2]);
+    }
+    return;
+  }
   switch (action.type) {
     case 'profile': {
       const { profileResponse } = conversation;
@@ -628,7 +649,7 @@ function navigate(request) {
   if (transition) showView(transition.different);
 }
 
-function showView(different) {
+function showView(different, result) {
   const action = conversation.view;
   workspace.dataset.view = action.type;
   const showing = action.type !== 'home';
@@ -636,7 +657,7 @@ function showView(different) {
   scene.hidden = !showing;
   workspace.dataset.layout = showing ? 'scene' : 'standby';
   if (showing) {
-    render(action);
+    render(action, result);
     title.focus({ preventScroll: true });
     if (different) cues.play('open');
   } else {
@@ -655,13 +676,13 @@ function ask(question) {
   machine.set('UNDERSTANDING');
   const result = conversation.submit(message, () => machine.set('RETRIEVING'));
   machine.set('GENERATING');
-  response.textContent = result.text;
+  response.textContent = result.answerLead ?? result.text;
   attribution.textContent = result.evidence?.map(source => source.label).join(' · ') ?? '';
   attribution.hidden = !attribution.textContent;
   history.unshift({ message, answer: result.text });
   if (history.length > 12) history.pop();
   showHistory();
-  if (result.transition) showView(result.transition.different);
+  if (result.transition) showView(result.transition.different, result);
   else settle();
   say(result.text);
 }
