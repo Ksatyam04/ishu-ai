@@ -22,6 +22,9 @@ SCENARIOS = (
     "backend.integration.test_o09.ReportsGate.test_live_report_denominators_windows_and_runtime_authorization",
     "backend.integration.test_o09.ReportsGate.test_open_attempt_lease_and_finalized_outcomes_are_distinct",
     "backend.integration.test_o09.ReportsGate.test_playwright_each_width_completes_the_four_journeys",
+    "backend.integration.test_o10.SecurityAndConcurrencyGate.test_twenty_cold_submissions_commit_one_request_job_event_and_receipt",
+    "backend.integration.test_o10.SecurityAndConcurrencyGate.test_twenty_cold_receiver_deliveries_commit_one_effect_and_distinct_events_serialize",
+    "backend.integration.test_o10.SecurityAndConcurrencyGate.test_runtime_role_isolates_api_and_sql_even_for_known_foreign_ids",
 )
 AUDIT_PROOF = "persisted submission, approval, retry and acknowledgment"
 ACCESSIBILITY_PROOF = "WCAG 2 A/AA and 2.1 AA axe rule tags"
@@ -31,12 +34,14 @@ class VerificationError(Exception):
     pass
 
 
-def run(label, command, *, cwd=OPSLEDGER, timeout=30):
+def run(label, command, *, cwd=OPSLEDGER, timeout=30, scratch=None):
+    env = {**os.environ, "OPSLEDGER_CAPTURE_BROWSER": "0"}
+    if scratch:
+        env.update(TEMP=scratch, TMP=scratch, TMPDIR=scratch)
     try:
         result = subprocess.run(
             command, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace",
-            stdin=subprocess.DEVNULL, timeout=timeout,
-            env={**os.environ, "OPSLEDGER_CAPTURE_BROWSER": "0"},
+            stdin=subprocess.DEVNULL, timeout=timeout, env=env,
         )
     except (OSError, subprocess.TimeoutExpired):
         raise VerificationError(f"{label} could not finish within its local runtime prerequisites.") from None
@@ -91,7 +96,7 @@ def verify_frontend():
     return expected
 
 
-def verify_workflow(python):
+def verify_workflow(python, scratch):
     probes = run("Restricted PostgreSQL probes", [python, "-B", "-m", "scripts.project", "db-check"])
     database_version = re.fullmatch(
         r"DATABASE_URL: PostgreSQL (17\.\d+), opsledger_dev, read-only probe, restricted login\.\n"
@@ -102,7 +107,7 @@ def verify_workflow(python):
         raise VerificationError("Both configured roles must pass their native PostgreSQL 17 probes.")
 
     result = run("OpsLedger synthetic workflow suite",
-                 [python, "-B", "-m", "unittest", *SCENARIOS, "-v"], timeout=300)
+                 [python, "-B", "-m", "unittest", *SCENARIOS, "-v"], timeout=300, scratch=scratch)
     passed = re.findall(r"^\w+ \((backend\.integration\.[\w.]+)\) \.\.\. ok$", result.stderr, re.MULTILINE)
     timing = re.search(rf"^Ran {len(SCENARIOS)} tests in ([0-9.]+)s\n\s*OK$", result.stderr, re.MULTILINE)
     browser_record = re.findall(r"^O09_BROWSER=(.+)$", result.stdout, re.MULTILINE)
@@ -128,7 +133,8 @@ def main():
     if not re.fullmatch(r"v24\.\d+\.\d+", node_version) or not re.fullmatch(r"Python 3\.12\.\d+", python_version):
         raise VerificationError("Use Node 24 and the OpsLedger Python 3.12 environment.")
     expected = verify_frontend()
-    database, browser, duration = verify_workflow(python)
+    with TemporaryDirectory(prefix="i20-workflow-", dir=ROOT / ".cache") as scratch:
+        database, browser, duration = verify_workflow(python, scratch)
     if revision != verify_source() or expected != asset_hashes(FRONTEND / "dist"):
         raise VerificationError("The OpsLedger source or integration build changed during the run.")
     print(json.dumps({
