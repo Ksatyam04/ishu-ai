@@ -20,6 +20,7 @@ SCENARIOS = (
     "backend.integration.test_o04.WorkflowGate.test_postgresql_worker_and_receiver_journey",
     "backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial",
     "backend.integration.test_o06.RecoveryGate.test_concurrent_approve_reject_cancel_have_single_winner",
+    "backend.integration.test_o06.RecoveryGate.test_reclaim_before_send_and_fence_late_completion_after_send",
     "backend.integration.test_o06.RecoveryGate.test_receiver_commit_before_real_timeout_recovers_one_effect",
     "backend.integration.test_o07.QueueAndHistoryGate.test_destination_and_workflow_edits_preserve_pending_request_and_delivery",
     "backend.integration.test_o09.ReportsGate.test_live_report_denominators_windows_and_runtime_authorization",
@@ -187,7 +188,9 @@ def verify_recovery_evidence(stdout):
     try:
         records = [json.loads(line) for line in re.findall(r"^O06_EVIDENCE=(.*)$", stdout, re.MULTILINE)]
         by_scenario = {record["scenario"]: record for record in records}
-        if len(records) != 2 or by_scenario.keys() != {"commit_then_timeout", "decision_race"}:
+        if len(records) != 4 or by_scenario.keys() != {
+            "commit_then_timeout", "decision_race", "lease_before_send", "lease_after_send",
+        }:
             raise ValueError
 
         timeout = by_scenario["commit_then_timeout"]
@@ -205,11 +208,24 @@ def verify_recovery_evidence(stdout):
         if decision != {"winner": winner, "statuses": expected_statuses, "terminal": states[winner],
                         "receipts": 0, "adjustments": 0}:
             raise ValueError
+
+        lease_recovery = {}
+        # These two scenarios share a stock row. Each event adds three units to the original balance of 20.
+        for scenario, receipt_key, stock in (
+            ("lease_before_send", "beforeSend", 23),
+            ("lease_after_send", "afterSend", 26),
+        ):
+            record = by_scenario[scenario]
+            observation = {key: record[key] for key in ("outcomes", "receipts", "adjustments", "units", "terminal")}
+            if observation != {"outcomes": ["lease_expired", "succeeded"], "receipts": 1, "adjustments": 1,
+                               "units": stock, "terminal": "succeeded"}:
+                raise ValueError
+            lease_recovery[receipt_key] = observation
     except (TypeError, ValueError, KeyError):
         raise VerificationError("The recovery receipt did not match the reviewed PostgreSQL outcomes.") from None
-    for observation in (replay, decision):
+    for observation in (replay, decision, *lease_recovery.values()):
         observation["requestStatus"] = observation.pop("terminal")
-    return {"commitThenTimeout": replay, "decisionRace": decision}
+    return {"commitThenTimeout": replay, "decisionRace": decision, "leaseReplacement": lease_recovery}
 
 
 def verify_workflow(python, scratch):
