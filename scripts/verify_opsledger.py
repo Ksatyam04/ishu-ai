@@ -21,6 +21,7 @@ SCENARIOS = (
     "backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial",
     "backend.integration.test_o06.RecoveryGate.test_concurrent_approve_reject_cancel_have_single_winner",
     "backend.integration.test_o06.RecoveryGate.test_receiver_commit_before_real_timeout_recovers_one_effect",
+    "backend.integration.test_o07.QueueAndHistoryGate.test_destination_and_workflow_edits_preserve_pending_request_and_delivery",
     "backend.integration.test_o09.ReportsGate.test_live_report_denominators_windows_and_runtime_authorization",
     "backend.integration.test_o09.ReportsGate.test_open_attempt_lease_and_finalized_outcomes_are_distinct",
     "backend.integration.test_o09.ReportsGate.test_playwright_each_width_completes_the_four_journeys",
@@ -30,6 +31,12 @@ SCENARIOS = (
 )
 AUDIT_PROOF = "persisted submission, approval, retry and acknowledgment"
 ACCESSIBILITY_PROOF = "WCAG 2 A/AA and 2.1 AA axe rule tags"
+BROWSER_FAILURE_STAGE = re.compile(
+    r"^AssertionError: 1 != 0 : O09 browser: "
+    r"(startup|(?:390|768|1440|1920) (?:open sessions|submit|approve|recover|dismiss retry|confirm retry|"
+    r"reload recovery|import|reports|validate the persisted audit trail))(?= |$)",
+    re.MULTILINE,
+)
 ENTRY_ROUTES = ("/", "/workspaces/00000000-0000-4000-8000-000000000001/requests/00000000-0000-4000-8000-000000000002")
 MISSING_ASSET_ROUTE = "/assets/ishu-i20-missing-asset.js"
 ASSET_MEDIA_TYPES = {
@@ -109,6 +116,9 @@ def run(label, command, *, cwd=OPSLEDGER, timeout=120, scratch=None):
             )]
             if failed:
                 reason = ", ".join(failed)
+            stage = BROWSER_FAILURE_STAGE.search(result.stderr)
+            if stage:
+                reason += f" at browser stage {stage[1]}"
         raise VerificationError(f"{label} failed ({reason}).")
     return result
 
