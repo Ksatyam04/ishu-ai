@@ -73,11 +73,17 @@ async function verifyEarlierReview(viewport, label) {
     await box.press('Enter');
   };
   let reviewed = false;
-  await page.route(new URL('knowledge/snapshot.json', base).href, route => route.fulfill({
-    json: { ...snapshot, collection: [record, reviewedFork, archivedDemo, ...excluded],
-      earlier: reviewed
-        ? [record, reviewedFork, ...scopeExcluded].map(project => ({ id: project.name, commit: revision })) : [] },
-  }));
+  await page.route(new URL('knowledge/snapshot.json', base).href, async route => {
+    const response = await route.fetch();
+    assert.ok(response.ok(), 'The preview must serve its project snapshot.');
+    const snapshot = await response.json();
+    await route.fulfill({
+      response,
+      json: { ...snapshot, collection: [record, reviewedFork, archivedDemo, ...excluded],
+        earlier: reviewed
+          ? [record, reviewedFork, ...scopeExcluded].map(project => ({ id: project.name, commit: revision })) : [] },
+    });
+  });
   try {
     await page.goto(base);
     await ask(browserPrompts.allProjects);

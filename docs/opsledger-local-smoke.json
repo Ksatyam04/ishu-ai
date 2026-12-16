@@ -1,6 +1,6 @@
 {
   "scope": "local synthetic verification",
-  "verifiedAt": "2026-12-15T12:39:26+00:00",
+  "verifiedAt": "2026-12-16T08:00:46+00:00",
   "revision": "f379d878326d6a62673452c7cdc7d68690f30d2a",
   "node": "v24.18.0",
   "python": "Python 3.12.10",
@@ -17,10 +17,24 @@
     "assets/index-Diw_xd9U.css": "7069136b21ef3fbfbd9ff3c24ab3f92e95a11ca881210513dea54616ace9d2dd",
     "index.html": "629eca9bb42145b355fcfdcc5cc992a734c8cd6d96241cecd6a8ac5ef858a462"
   },
-  "testsPassed": 8,
+  "frontendHttpStatus": 200,
+  "frontendEntryRoutes": [
+    "/",
+    "/workspaces/00000000-0000-4000-8000-000000000001/requests/00000000-0000-4000-8000-000000000002"
+  ],
+  "frontendMediaTypes": {
+    "/": "text/html",
+    "/workspaces/00000000-0000-4000-8000-000000000001/requests/00000000-0000-4000-8000-000000000002": "text/html",
+    "/assets/index-BMLpFbim.js": "text/javascript",
+    "/assets/index-Diw_xd9U.css": "text/css"
+  },
+  "missingFrontendAssetHttpStatus": 404,
+  "testsPassed": 10,
   "passedScenarios": [
     "backend.integration.test_o04.WorkflowGate.test_postgresql_worker_and_receiver_journey",
     "backend.integration.test_o04.WorkflowGate.test_playwright_browser_reload_and_tenant_denial",
+    "backend.integration.test_o06.RecoveryGate.test_concurrent_approve_reject_cancel_have_single_winner",
+    "backend.integration.test_o06.RecoveryGate.test_receiver_commit_before_real_timeout_recovers_one_effect",
     "backend.integration.test_o09.ReportsGate.test_live_report_denominators_windows_and_runtime_authorization",
     "backend.integration.test_o09.ReportsGate.test_open_attempt_lease_and_finalized_outcomes_are_distinct",
     "backend.integration.test_o09.ReportsGate.test_playwright_each_width_completes_the_four_journeys",
@@ -28,7 +42,30 @@
     "backend.integration.test_o10.SecurityAndConcurrencyGate.test_twenty_cold_receiver_deliveries_commit_one_effect_and_distinct_events_serialize",
     "backend.integration.test_o10.SecurityAndConcurrencyGate.test_runtime_role_isolates_api_and_sql_even_for_known_foreign_ids"
   ],
-  "suiteSeconds": 86.886,
+  "suiteSeconds": 86.943,
+  "recovery": {
+    "commitThenTimeout": {
+      "attempts": [
+        "timeout",
+        200
+      ],
+      "receipts": 1,
+      "adjustments": 1,
+      "units": 23,
+      "requestStatus": "succeeded"
+    },
+    "decisionRace": {
+      "winner": "approve",
+      "statuses": {
+        "approve": 200,
+        "reject": 409,
+        "cancel": 409
+      },
+      "receipts": 0,
+      "adjustments": 0,
+      "requestStatus": "queued"
+    }
+  },
   "browserAudit": "persisted submission, approval, retry and acknowledgment",
   "browserAccessibility": "WCAG 2 A/AA and 2.1 AA axe rule tags"
 }
